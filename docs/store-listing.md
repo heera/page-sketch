@@ -26,7 +26,8 @@ Change
 - Works on React, Vue and other apps: changes stay when the page re-renders.
 
 Explain
-- Arrows, boxes, freehand and notes that point at what you mean.
+- Arrows, boxes, freehand and notes that point at what you mean, in thin, normal or bold lines.
+- Undo and redo every step.
 
 Share
 - Save a share file: one page anyone can open in a browser, with before/after pictures, numbered changes,

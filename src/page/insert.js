@@ -1,0 +1,437 @@
+/**
+ * New elements: ready-made pieces, pasted HTML or images, and duplicates.
+ *
+ * Added elements are real page elements (marked with data-ps-added), so they
+ * can be selected, moved, resized, styled and cut like any other. A re-render
+ * may throw them out; reattachInsertions() puts them back next to the same
+ * anchor element, found again by its CSS path.
+ */
+import { ADDED_ATTRIBUTE, ID_ATTRIBUTE } from '../config.js';
+import { state } from '../state.js';
+import { record } from '../core/history.js';
+import { setMode } from '../core/lifecycle.js';
+import { cssPath, overrideFor, overrides, resolvePath, writeOverrides } from './overrides.js';
+import { showToast } from '../ui/toolbar.js';
+
+/**
+ * Re-inserting more often than this within RETRY_WINDOW means the page keeps
+ * removing the element on purpose; we stop fighting it.
+ */
+const MAX_RETRIES = 20;
+const RETRY_WINDOW = 2000;
+
+/**
+ * Largest side of a pasted image, in CSS pixels, before it is scaled down.
+ */
+const MAX_IMAGE_SIDE = 600;
+
+export const insertions = [];
+
+/**
+ * Inserts `html` relative to the selection (or floating, mid-screen).
+ */
+export function insertHtml(html, position, point = null) {
+    const element = parseSingle(html);
+
+    if (!element) {
+        showToast('Nothing to add: the HTML has no element');
+        return null;
+    }
+
+    return place(element, position, { html, point });
+}
+
+/**
+ * Copies the selected element right after itself. Its moved/resized/styled
+ * look comes along; a floating original gets an offset so the copy shows.
+ */
+export function duplicateSelected() {
+    const original = state.selected;
+
+    if (!original?.isConnected || original === document.body || original === document.documentElement) {
+        showToast('Select an element to duplicate');
+        return null;
+    }
+
+    return pasteCopy(original, 'after', original);
+}
+
+/**
+ * Puts a copy of `original` next to `anchor` ('after', 'before', 'inside'),
+ * or floating at `point` (page coordinates) when there is no anchor.
+ * The copy keeps the original's size, styles and cuts.
+ */
+export function pasteCopy(original, position, anchor = null, point = null) {
+    const copy = original.cloneNode(true);
+
+    for (const node of [copy, ...copy.querySelectorAll('*')]) {
+        node.removeAttribute(ID_ATTRIBUTE);
+        node.removeAttribute('id');
+        [...node.attributes].filter((attribute) => attribute.name.startsWith('data-ps-')).forEach((attribute) => {
+            node.removeAttribute(attribute.name);
+        });
+    }
+
+    const insertion = place(copy, anchor ? position : 'float', { anchorElement: anchor, point, html: original.outerHTML });
+
+    if (!insertion) {
+        return null;
+    }
+
+    copyLook(original, copy);
+
+    return insertion;
+}
+
+/**
+ * Adds an image from a File (paste or drop). `point` is in page coordinates;
+ * without one, it goes relative to the selection like any other insert.
+ */
+export function insertImageFile(file, position, point = null) {
+    const reader = new FileReader();
+
+    reader.addEventListener('load', () => {
+        const image = new Image();
+
+        image.addEventListener('load', () => {
+            const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(image.naturalWidth, image.naturalHeight));
+
+            image.width = Math.round(image.naturalWidth * scale);
+            image.height = Math.round(image.naturalHeight * scale);
+            image.style.maxWidth = '100%';
+            image.style.height = 'auto';
+            place(image, point ? 'float' : position, { point, html: `<img alt="${file.name}">` });
+        });
+        image.addEventListener('error', () => showToast("This page's security settings block pasted images"));
+        image.alt = file.name;
+        image.src = reader.result;
+    });
+    reader.readAsDataURL(file);
+}
+
+/**
+ * Rebuilds added elements from a saved sketch (see persist.js). They go back
+ * next to their anchor as soon as the page shows it.
+ */
+export function restoreInsertions(saved) {
+    for (const entry of saved) {
+        const element = parseSingle(entry.html);
+
+        if (!element) {
+            continue;
+        }
+
+        element.setAttribute(ADDED_ATTRIBUTE, '');
+
+        const insertion = { ...entry, element, removed: false, gaveUp: false, retries: [] };
+
+        insertions.push(insertion);
+        attach(insertion);
+    }
+}
+
+/**
+ * Removes an added element (Delete key). Undo brings it back.
+ */
+export function removeInsertion(element) {
+    const insertion = insertions.find((item) => item.element === element);
+
+    if (!insertion) {
+        return false;
+    }
+
+    insertion.removed = true;
+    element.remove();
+
+    if (state.selected === element || element.contains(state.selected)) {
+        state.selected = null;
+    }
+
+    record(() => {
+        insertion.removed = false;
+        attach(insertion);
+        state.selected = insertion.element;
+    });
+
+    return true;
+}
+
+/**
+ * True for an added element that is out of the page only until the next re-attach.
+ */
+export function isPending(element) {
+    return insertions.some((item) => item.element === element && !item.removed && !item.gaveUp);
+}
+
+/**
+ * Puts added elements back after a re-render threw them out or moved their anchor.
+ */
+export function reattachInsertions() {
+    for (const insertion of insertions) {
+        if (insertion.removed || insertion.gaveUp || isInPlace(insertion)) {
+            continue;
+        }
+
+        const now = Date.now();
+
+        insertion.retries = insertion.retries.filter((time) => now - time < RETRY_WINDOW);
+
+        if (insertion.retries.length >= MAX_RETRIES) {
+            insertion.gaveUp = true;
+            showToast('The page keeps removing an added element, so it was left out');
+            continue;
+        }
+
+        if (attach(insertion)) {
+            insertion.retries.push(now);
+        }
+    }
+}
+
+/**
+ * Inserts `element` and records the undo. Returns the insertion, or null.
+ */
+function place(element, position, { html, anchorElement = null, point = null }) {
+    const anchor = anchorElement ?? (position === 'float' ? null : state.selected);
+
+    if (position !== 'float' && !anchor?.isConnected) {
+        position = 'float';
+    }
+
+    // Inside a void or replaced element (img, input...) is impossible: go after it.
+    if (position === 'inside' && !canHoldChildren(anchor)) {
+        position = 'after';
+    }
+
+    // Before or after <body> is outside the page; put it inside instead.
+    if (anchor === document.body && position !== 'inside') {
+        position = 'inside';
+    }
+
+    element.setAttribute(ADDED_ATTRIBUTE, '');
+
+    const insertion = {
+        element,
+        html,
+        position,
+        anchorPath: anchor ? cssPath(anchor) : null,
+        anchorId: anchor ? anchorIdOf(anchor) : null,
+        point: position === 'float' ? point ?? viewportCenter() : null,
+        removed: false,
+        gaveUp: false,
+        retries: [],
+    };
+
+    if (position === 'float') {
+        Object.assign(element.style, {
+            position: 'absolute',
+            left: `${insertion.point.x}px`,
+            top: `${insertion.point.y}px`,
+            zIndex: '2147483000',
+            margin: '0',
+        });
+    }
+
+    if (!attach(insertion)) {
+        showToast('Could not add the element here');
+        return null;
+    }
+
+    insertions.push(insertion);
+    state.selected = element;
+    setMode('move');
+    record(() => {
+        insertion.removed = true;
+        element.remove();
+
+        if (state.selected === element) {
+            state.selected = null;
+        }
+    });
+
+    return insertion;
+}
+
+/**
+ * Puts the element where it belongs. Returns false when the anchor is gone
+ * (another screen), so it waits until the anchor shows up again.
+ */
+function attach(insertion) {
+    const { element, position } = insertion;
+
+    if (position === 'float') {
+        if (!element.isConnected) {
+            document.body.append(element);
+        }
+
+        return true;
+    }
+
+    const anchor = findAnchor(insertion);
+
+    if (!anchor) {
+        element.remove();
+        return false;
+    }
+
+    if (position === 'before') {
+        anchor.before(element);
+    } else if (position === 'after') {
+        anchor.after(element);
+    } else {
+        anchor.append(element);
+    }
+
+    return true;
+}
+
+function isInPlace(insertion) {
+    const { element, position } = insertion;
+
+    if (position === 'float') {
+        return element.isConnected;
+    }
+
+    const anchor = findAnchor(insertion);
+
+    // Anchor gone: nothing to put it next to; leave it out until the anchor returns.
+    if (!anchor) {
+        return !element.isConnected;
+    }
+
+    if (!element.isConnected) {
+        return false;
+    }
+
+    if (position === 'inside') {
+        return element.parentElement === anchor;
+    }
+
+    // Other added elements may sit in between (several inserts after one anchor).
+    const step = position === 'after' ? 'previousElementSibling' : 'nextElementSibling';
+    let node = element[step];
+
+    while (node && node !== anchor && node.hasAttribute(ADDED_ATTRIBUTE)) {
+        node = node[step];
+    }
+
+    return node === anchor;
+}
+
+/**
+ * The anchor element: by the id we gave it, or by its CSS path after a re-render.
+ */
+function findAnchor(insertion) {
+    if (insertion.anchorId) {
+        const tagged = document.querySelector(`[${ID_ATTRIBUTE}="${insertion.anchorId}"]`);
+
+        if (tagged) {
+            return tagged;
+        }
+    }
+
+    const found = insertion.anchorPath ? resolvePath(insertion.anchorPath) : null;
+
+    // A re-rendered anchor: tag it so later lookups do not depend on the path.
+    if (found && insertion.anchorId && !found.hasAttribute(ID_ATTRIBUTE)) {
+        found.setAttribute(ID_ATTRIBUTE, insertion.anchorId);
+    }
+
+    return found;
+}
+
+/**
+ * Tags the anchor so it is found again even when siblings shift.
+ */
+function anchorIdOf(anchor) {
+    return overrideFor(anchor).id;
+}
+
+/**
+ * Gives the copy the original's size, styles and cuts (not its move).
+ */
+function copyLook(original, copy) {
+    const id = original.getAttribute(ID_ATTRIBUTE);
+    const source = id ? overrides.get(id) : null;
+    const floating = /^(absolute|fixed)$/.test(getComputedStyle(original).position);
+
+    if (!source && !floating) {
+        return;
+    }
+
+    const target = overrideFor(copy);
+
+    if (source) {
+        Object.assign(target, {
+            width: source.width,
+            height: source.height,
+            flexFixed: source.flexFixed,
+            inlineBlock: source.inlineBlock,
+            styles: { ...source.styles },
+            cuts: source.cuts.map((cut) => ({ ...cut })),
+        });
+    }
+
+    if (floating) {
+        const shift = source?.translate ?? { x: 0, y: 0 };
+
+        target.translate = { x: shift.x + 16, y: shift.y + 16 };
+    }
+
+    writeOverrides();
+}
+
+/**
+ * The first element of `html`, with scripts and inline event handlers removed.
+ */
+function parseSingle(html) {
+    const template = document.createElement('template');
+
+    try {
+        template.innerHTML = html.trim();
+    } catch {
+        showToast("This page's security settings block adding HTML");
+        return null;
+    }
+
+    const fragment = template.content;
+
+    fragment.querySelectorAll('script, iframe, object, embed').forEach((node) => node.remove());
+
+    for (const node of fragment.querySelectorAll('*')) {
+        for (const attribute of [...node.attributes]) {
+            const unsafe = attribute.name.startsWith('on') || /^\s*javascript:/i.test(attribute.value);
+
+            if (unsafe) {
+                node.removeAttribute(attribute.name);
+            }
+        }
+    }
+
+    const elements = [...fragment.children];
+
+    if (!elements.length) {
+        const text = fragment.textContent.trim();
+
+        return text ? Object.assign(document.createElement('p'), { textContent: text }) : null;
+    }
+
+    if (elements.length === 1) {
+        return elements[0];
+    }
+
+    // Several top-level elements: keep them together in one wrapper.
+    const wrapper = document.createElement('div');
+
+    wrapper.append(...elements);
+
+    return wrapper;
+}
+
+function canHoldChildren(element) {
+    return Boolean(element) && !/^(img|input|br|hr|area|base|col|embed|link|meta|source|track|wbr|textarea|select|video|audio|canvas|iframe|svg)$/.test(element.localName);
+}
+
+function viewportCenter() {
+    return { x: Math.round(scrollX + innerWidth / 2 - 60), y: Math.round(scrollY + innerHeight / 3) };
+}

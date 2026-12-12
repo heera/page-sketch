@@ -1,0 +1,135 @@
+/**
+ * Everything that teaches the tool: instant tooltips on toolbar buttons,
+ * the Help menu (how it works + shortcuts) and the one-time welcome card.
+ */
+import { SHORTCUTS } from '../config.js';
+import { canPersist } from '../core/persist.js';
+
+/**
+ * The four things to know, shown in the welcome card and the Help menu.
+ */
+const STEPS = [
+    ['Change', 'Select anything (V) and drag it, resize it from its corner, or double-click text to edit it. Styles (S) changes colours, sizes and spacing.'],
+    ['Add', 'Add ready-made buttons, cards or your own HTML; copy and paste elements; drop an image onto the page.'],
+    ['Explain', 'Draw arrows, boxes and notes (A, R, N) to say why.'],
+    ['Share', 'Share & export: a share file anyone can open, notes to paste in an issue or chat, or a picture.'],
+];
+
+const PRIVACY = 'Your sketch is saved only in this browser, for this page, and comes back when you open the tool again. Nothing is sent anywhere.';
+
+let ui;
+let tip;
+let showTimer = 0;
+
+/**
+ * Builds the tooltip, Help menu and welcome card inside the toolbar's shadow root.
+ */
+export function createHelp(shadowRoot, bar) {
+    ui = shadowRoot;
+    tip = Object.assign(document.createElement('div'), { className: 'tip-pop' });
+    tip.setAttribute('role', 'tooltip');
+    bar.append(tip);
+
+    const menu = ui.querySelector('.menu.help');
+
+    menu.innerHTML = `
+        <h3>How it works</h3>
+        <ol class="steps">${stepsHtml()}</ol>
+        <p class="privacy">${PRIVACY}</p>
+        <h3>Keyboard shortcuts</h3>
+        <table>${SHORTCUTS.map(([keys, text]) => `<tr><td><kbd>${keys}</kbd></td><td>${text}</td></tr>`).join('')}</table>
+        <button class="welcome-again">Show the welcome card again</button>`;
+    menu.querySelector('.welcome-again').addEventListener('click', () => {
+        menu.classList.remove('open');
+        showWelcome();
+    });
+
+    for (const button of bar.querySelectorAll('[data-tip]')) {
+        button.addEventListener('pointerenter', () => queueTip(button));
+        button.addEventListener('pointerleave', hideTip);
+        button.addEventListener('pointerdown', hideTip);
+    }
+
+    showWelcomeOnce();
+}
+
+/**
+ * Marks a toolbar button for the tooltip: its name, its key and one line on what it does.
+ */
+export function describe(button, name, key = '', detail = '') {
+    button.dataset.tip = name;
+    button.dataset.key = key;
+    button.dataset.detail = detail;
+    button.removeAttribute('title');
+    button.setAttribute('aria-label', key ? `${name} (${key})` : name);
+}
+
+function queueTip(button) {
+    clearTimeout(showTimer);
+
+    // Instant once one tip is showing, so moving along the bar reads like a list.
+    showTimer = setTimeout(() => showTip(button), tip.classList.contains('show') ? 0 : 250);
+}
+
+function showTip(button) {
+    if (ui.querySelector('.menu.open')) {
+        return;
+    }
+
+    const { tip: name, key, detail } = button.dataset;
+
+    tip.innerHTML = `<strong>${name}</strong>${key ? `<kbd>${key}</kbd>` : ''}${detail ? `<span>${detail}</span>` : ''}`;
+    tip.classList.add('show');
+
+    const bar = tip.parentElement.getBoundingClientRect();
+    const box = button.getBoundingClientRect();
+    const half = tip.offsetWidth / 2;
+    const center = box.left + box.width / 2 - bar.left;
+
+    tip.style.left = `${Math.min(Math.max(center, half), bar.width - half)}px`;
+}
+
+function hideTip() {
+    clearTimeout(showTimer);
+    tip.classList.remove('show');
+}
+
+function stepsHtml() {
+    return STEPS.map(([name, text]) => `<li><strong>${name}</strong> ${text}</li>`).join('');
+}
+
+/**
+ * The first time the tool opens (as the extension), a short card says what it does.
+ */
+async function showWelcomeOnce() {
+    if (!canPersist()) {
+        return;
+    }
+
+    const { welcomed } = await chrome.storage.local.get('welcomed');
+
+    if (!welcomed) {
+        showWelcome();
+        chrome.storage.local.set({ welcomed: true });
+    }
+}
+
+export function showWelcome() {
+    ui.querySelector('.welcome')?.remove();
+
+    const card = document.createElement('div');
+
+    card.className = 'welcome';
+    card.innerHTML = `
+        <h2>Try a change on any page, then share it</h2>
+        <p>Page Sketch changes how this page looks for you only, to show an idea before anyone builds it.</p>
+        <ol class="steps">${stepsHtml()}</ol>
+        <p class="privacy">${PRIVACY}</p>
+        <div class="actions">
+            <span>Help and shortcuts are under <b>?</b> on the toolbar.</span>
+            <button class="ok">Got it</button>
+        </div>`;
+    card.querySelector('.ok').addEventListener('click', () => card.remove());
+    ui.querySelector('.bar').append(card);
+    card.querySelector('.ok').focus();
+}

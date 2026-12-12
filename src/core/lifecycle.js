@@ -1,0 +1,90 @@
+/**
+ * Turning the tool on and off, minimizing, and switching tools.
+ */
+import { DRAW_MODES, MODES } from '../config.js';
+import { state } from '../state.js';
+import { root, sizeLayer } from '../draw/layer.js';
+import { clearPendingCut } from '../page/cut.js';
+import { unfreeze } from '../page/freeze.js';
+import { paintOutlines } from '../ui/outlines.js';
+import { bar, bubble, closeMenus, cutOptions, hint, modeButtons, uiHost } from '../ui/toolbar.js';
+
+/**
+ * Shows the toolbar and turns the current mode back on.
+ */
+export function activate() {
+    state.active = true;
+    uiHost.style.display = '';
+    sizeLayer();
+    setMode(state.mode);
+    state.frame ||= requestAnimationFrame(paintOutlines);
+}
+
+/**
+ * Hides the toolbar but leaves every change on the page.
+ */
+export function deactivate() {
+    state.active = false;
+    state.drag = null;
+    state.hovered = null;
+    state.selected = null;
+    uiHost.style.display = 'none';
+    root.classList.remove('drawing', 'erasing');
+    unfreeze();
+}
+
+/**
+ * Gets the toolbar out of the way: the page works normally, changes and
+ * drawings stay, and a small round button brings the toolbar back.
+ */
+export function minimize() {
+    closeMenus();
+    state.modeBeforeMinimize = state.mode;
+    setMode('browse');
+    state.minimized = true;
+    bar.classList.add('minimized');
+    bubble.classList.add('show');
+}
+
+export function restoreFromMinimized() {
+    state.minimized = false;
+    bar.classList.remove('minimized');
+    bubble.classList.remove('show');
+    setMode(state.modeBeforeMinimize);
+}
+
+/**
+ * Flips between active and closed; called when the script is injected again.
+ */
+export function toggle() {
+    state.active ? deactivate() : activate();
+}
+
+/**
+ * Switches tools and updates the toolbar to match.
+ */
+export function setMode(mode) {
+    state.mode = mode;
+    state.hovered = null;
+    clearPendingCut();
+
+    // Cut works on the selection, so switching to it keeps what is selected.
+    if (mode !== 'move' && mode !== 'cut') {
+        state.selected = null;
+    }
+
+    cutOptions.hidden = mode !== 'cut';
+
+    root.classList.toggle('drawing', DRAW_MODES.has(mode));
+    root.classList.toggle('erasing', mode === 'erase');
+
+    for (const [id, button] of modeButtons) {
+        button.classList.toggle('on', id === mode);
+    }
+
+    hint.textContent = MODES.find((item) => item.id === mode).hint;
+}
+
+export function pageModeOn() {
+    return state.active && (state.mode === 'move' || state.mode === 'text');
+}

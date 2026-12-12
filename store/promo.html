@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <!-- Chrome Web Store small promo tile, rendered at 440×280 to shots/promo-440x280.png. -->
+    <title>Page Sketch promo tile</title>
+    <style>
+        html, body { margin: 0; width: 440px; height: 280px; overflow: hidden; }
+        body {
+            background: #18181b;
+            color: #fafafa;
+            font: 15px/1.4 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+            display: grid;
+            grid-template-columns: 120px 1fr;
+            align-items: center;
+            gap: 22px;
+            padding: 0 34px;
+            box-sizing: border-box;
+            position: relative;
+        }
+        /* A faint page behind, with one element circled, like the tool in use. */
+        .page { position: absolute; inset: 22px 22px auto auto; width: 150px; opacity: .08; }
+        .page span { display: block; height: 10px; border-radius: 4px; background: #fff; margin-bottom: 9px; }
+        img { width: 120px; height: 120px; position: relative; }
+        h1 { margin: 0 0 8px; font-size: 34px; letter-spacing: -.02em; font-weight: 700; }
+        p { margin: 0; color: #d4d4d8; font-size: 16px; }
+        p b { color: #f43f5e; font-weight: 600; }
+    </style>
+</head>
+<body>
+    <div class="page"><span style="width:60%"></span><span></span><span style="width:80%"></span><span style="width:40%"></span></div>
+    <img src="../icons/icon.svg" alt="">
+    <div>
+        <h1>Page Sketch</h1>
+        <p>Try a design change on any web page, <b>then share it.</b></p>
+    </div>
+</body>
+</html>

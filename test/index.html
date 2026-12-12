@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <title>Page Sketch test page</title>
+        <style>
+            body { font-family: system-ui, sans-serif; margin: 0; }
+            header { display: flex; justify-content: space-between; align-items: center; padding: 16px 24px; background: #f4f4f5; }
+            .cta { padding: 10px 18px; background: #16a34a; color: #fff; border: 0; border-radius: 6px; }
+            .centered { position: relative; left: 50%; transform: translateX(-50%); width: 300px; background: #fde68a; padding: 12px; }
+            main { padding: 24px; height: 1800px; }
+            .cards { display: flex; gap: 16px; margin-top: 24px; }
+            .card { flex: 1; padding: 16px; background: #eef2ff; border-radius: 8px; }
+            .card p { margin: 4px 0 0; }
+        </style>
+    </head>
+    <body>
+        <header>
+            <h1 id="logo">Acme</h1>
+            <nav><a href="https://example.com" id="link">Pricing</a> · <a href="#">Docs</a></nav>
+            <button class="cta" id="cta" onclick="document.title = 'CLICKED'">Sign up</button>
+        </header>
+        <main>
+            <p id="para">This paragraph is here to be edited in Text mode.</p>
+            <div class="centered" id="centered">Centred with a transform</div>
+            <div class="cards">
+                <div class="card" id="card-a"><strong id="card-a-title">Plan A</strong><p>First card text that wraps onto more lines when the card gets narrower.</p></div>
+                <div class="card" id="card-b"><strong>Plan B</strong><p>Second card.</p></div>
+            </div>
+        </main>
+        <script type="module">
+            import { start } from '../src/main.js';
+
+            window.__pageSketch = start();
+        </script>
+    </body>
+</html>

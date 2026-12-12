@@ -1,0 +1,170 @@
+/**
+ * Styles for the toolbar, menus and outlines (inside its shadow root).
+ */
+export const TOOLBAR_STYLES = `
+    :host { all: initial; }
+    * { box-sizing: border-box; }
+    .bar {
+        position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); pointer-events: auto;
+        display: flex; flex-direction: column; align-items: stretch; gap: 0;
+        background: #18181b; color: #e4e4e7; border: 1px solid #3f3f46; border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, .35), 0 0 0 1px rgba(255, 255, 255, .04) inset;
+        font: 12px/1.35 system-ui, -apple-system, sans-serif; user-select: none;
+    }
+    .bar.minimized { display: none; }
+    .tools { display: flex; align-items: center; gap: 2px; padding: 5px; }
+    .divider { width: 1px; height: 20px; margin: 0 5px; background: #3f3f46; }
+    button {
+        all: unset; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+        min-width: 30px; height: 30px; padding: 0 7px; border-radius: 7px; cursor: pointer; color: #d4d4d8;
+        box-sizing: border-box;
+    }
+    button:hover { background: #27272a; color: #fff; }
+    button:focus-visible { outline: 2px solid #3b82f6; }
+    button.on { background: #2563eb; color: #fff; }
+    button:disabled { opacity: .35; cursor: default; background: none; }
+    [hidden] { display: none !important; }
+    button.freeze.on { background: #0284c7; }
+    svg.icon {
+        width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8;
+        stroke-linecap: round; stroke-linejoin: round;
+    }
+    .grip { cursor: grab; color: #71717a; min-width: 20px; padding: 0; }
+    .grip svg.icon { fill: currentColor; stroke: none; }
+    .swatch {
+        position: relative; width: 30px; height: 30px; border-radius: 7px; display: inline-flex;
+        align-items: center; justify-content: center; cursor: pointer;
+    }
+    .swatch:hover { background: #27272a; }
+    .swatch .palette { width: 20px; height: 20px; }
+    .swatch .palette .outline { fill: none; stroke: #d4d4d8; stroke-width: 1.6; stroke-linejoin: round; }
+    .swatch .palette circle { fill: #71717a; }
+    .swatch .palette .dot { stroke: #18181b; stroke-width: .8; }
+    .swatch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    .count { font-size: 11px; color: #a1a1aa; }
+    .status {
+        display: flex; flex-direction: column; gap: 5px; padding: 0 10px 8px; color: #a1a1aa;
+        /* The button row sets the toolbar's width; a long path bar scrolls inside it instead of stretching it. */
+        width: 0; min-width: 100%; box-sizing: border-box;
+    }
+    .status:empty { display: none; }
+    .crumbs { position: relative; display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+    /* Names keep their full width; the bar scrolls instead of squeezing them into each other. */
+    .crumbs > * { flex: none; }
+    .crumbs button {
+        height: 22px; min-width: 0; padding: 0 6px; font: 11px/1 ui-monospace, Menlo, monospace;
+        color: #a1a1aa; background: #232326; border-radius: 5px; white-space: nowrap;
+    }
+    .crumbs button.on { background: #2563eb; color: #fff; }
+    .crumbs .sep { color: #52525b; }
+    .menu {
+        position: absolute; bottom: calc(100% + 8px); right: 0; display: none; min-width: 230px; padding: 5px;
+        background: #18181b; border: 1px solid #3f3f46; border-radius: 10px;
+        box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+    }
+    .menu.open { display: block; }
+    .menu button { display: flex; justify-content: flex-start; width: 100%; height: 32px; padding: 0 10px; }
+    .menu button small { display: block; margin-top: 1px; font-size: 11px; color: #a1a1aa; white-space: normal; }
+    .menu button:has(small) { flex-direction: column; align-items: flex-start; justify-content: center; height: auto; padding: 7px 10px; gap: 0; }
+    .export-menu { width: 300px; }
+    .export-menu .tip { margin: 6px 8px 4px; color: #71717a; }
+    .menu button .check { margin-left: auto; color: #60a5fa; visibility: hidden; }
+    .menu button.checked .check { visibility: visible; }
+    .menu hr { border: 0; border-top: 1px solid #3f3f46; margin: 4px 2px; }
+    .menu.help { width: 400px; max-height: min(70vh, 560px); overflow-y: auto; padding: 10px 14px; color: #d4d4d8; }
+    .menu.help h3 { margin: 6px 0 6px; font-size: 12px; font-weight: 600; color: #fff; text-transform: none; }
+    .menu.help h3 + table { margin-bottom: 8px; }
+    .menu.help .welcome-again { height: 28px; margin-top: 6px; color: #93c5fd; }
+    .steps { margin: 0 0 8px; padding-left: 18px; display: grid; gap: 5px; }
+    .steps li { padding-left: 2px; }
+    .steps strong { color: #fff; margin-right: 3px; }
+    .privacy { margin: 0 0 8px; padding: 7px 9px; border-radius: 7px; background: #1e293b; color: #cbd5e1; }
+    .tip-pop {
+        position: absolute; bottom: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: 280px;
+        padding: 7px 10px; border-radius: 8px; background: #0b0b0d; border: 1px solid #3f3f46; color: #d4d4d8;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, .35); pointer-events: none; display: none; z-index: 2;
+    }
+    .tip-pop.show { display: block; }
+    .tip-pop strong { color: #fff; font-weight: 600; }
+    .tip-pop kbd { margin-left: 6px; }
+    .tip-pop span { display: block; margin-top: 3px; color: #a1a1aa; }
+    .welcome {
+        position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); width: 440px;
+        padding: 16px 18px 14px; border-radius: 12px; background: #18181b; border: 1px solid #3f3f46;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, .45); color: #d4d4d8; z-index: 3;
+    }
+    .welcome h2 { margin: 0 0 4px; font-size: 15px; color: #fff; }
+    .welcome > p { margin: 0 0 10px; color: #a1a1aa; }
+    .welcome .actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #a1a1aa; }
+    .welcome .ok { background: #2563eb; color: #fff; padding: 0 16px; }
+    .welcome .ok:hover { background: #1d4ed8; }
+    .help table { border-collapse: collapse; width: 100%; }
+    .help td { padding: 3px 0; vertical-align: top; }
+    .help td:first-child { padding-right: 12px; white-space: nowrap; }
+    kbd {
+        font: 11px ui-monospace, Menlo, monospace; padding: 1px 5px; border: 1px solid #52525b;
+        border-radius: 4px; color: #fff;
+    }
+    .toast {
+        position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+        padding: 6px 12px; border-radius: 8px; background: #2563eb; color: #fff; white-space: nowrap;
+        display: none;
+    }
+    .toast.show { display: block; }
+    .bubble {
+        position: fixed; right: 18px; bottom: 18px; width: 44px; height: 44px; border-radius: 50%;
+        display: none; pointer-events: auto; background: #18181b; color: #fff; border: 1px solid #3f3f46;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .35); cursor: pointer;
+    }
+    .bubble.show { display: inline-flex; }
+    .bubble .dot {
+        position: absolute; top: 3px; right: 3px; width: 9px; height: 9px; border-radius: 50%;
+        background: #38bdf8; display: none;
+    }
+    .bubble.frozen .dot { display: block; }
+    .box { position: fixed; pointer-events: none; display: none; }
+    .box.hover { outline: 1px dashed #3b82f6; background: rgba(59, 130, 246, .06); }
+    .box.sel { outline: 2px solid #3b82f6; }
+    .handle {
+        position: absolute; display: none; width: 10px; height: 10px;
+        background: #fff; border: 2px solid #3b82f6; border-radius: 2px; pointer-events: auto;
+    }
+    .sel.resizable .handle { display: block; }
+    /* Fully outside the edges, so a tiny element is never covered by its own handles. */
+    .handle[data-dir="e"] { right: -14px; top: calc(50% - 5px); cursor: ew-resize; }
+    .handle[data-dir="s"] { bottom: -14px; left: calc(50% - 5px); cursor: ns-resize; }
+    .handle[data-dir="se"] { right: -14px; bottom: -14px; cursor: nwse-resize; }
+    .tag {
+        position: absolute; top: -20px; left: -2px; padding: 3px 5px; border-radius: 3px; white-space: nowrap;
+        background: #2563eb; color: #fff; font: 10px/1 ui-monospace, Menlo, monospace;
+    }
+    .notice {
+        display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 8px;
+        background: #1e293b; color: #e2e8f0;
+    }
+    .notice[hidden] { display: none; }
+    .notice-text { flex: 1; }
+    .notice button { height: 24px; min-width: 24px; padding: 0 8px; font-size: 12px; }
+    .notice .notice-action { background: #2563eb; color: #fff; }
+    .options { display: flex; gap: 4px; }
+    .options[hidden] { display: none; }
+    .options button { height: 26px; padding: 0 8px; background: #232326; font-size: 12px; }
+    .options button.on { background: #2563eb; color: #fff; }
+    .options svg.icon { width: 15px; height: 15px; }
+    .add-menu { width: 280px; }
+    .add-menu .where { display: flex; align-items: center; gap: 2px; padding: 2px 4px 6px; color: #a1a1aa; }
+    .add-menu .where span { margin-right: 6px; }
+    .add-menu .where button { width: auto; height: 26px; padding: 0 8px; background: #232326; }
+    .add-menu .where button.on { background: #2563eb; color: #fff; }
+    .add-menu .presets { display: grid; grid-template-columns: 1fr 1fr; }
+    .add-menu .duplicate kbd { margin-left: auto; }
+    .add-menu textarea {
+        all: unset; box-sizing: border-box; display: block; width: 100%; height: 64px; margin: 4px 0; padding: 6px 8px;
+        border-radius: 6px; background: #232326; color: #f4f4f5; font: 11px/1.4 ui-monospace, Menlo, monospace;
+        white-space: pre-wrap; overflow: auto; user-select: text;
+    }
+    .add-menu textarea:focus { outline: 1px solid #3b82f6; }
+    .add-menu .add-html { justify-content: center; background: #2563eb; color: #fff; }
+    .add-menu .tip { margin: 6px 4px 2px; color: #71717a; }
+    .capturing .panel, .capturing .bar, .capturing .box, .capturing .bubble { visibility: hidden !important; }
+`;

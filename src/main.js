@@ -1,0 +1,71 @@
+/**
+ * Entry point: builds the tool and wires its listeners. Loaded by content.js.
+ */
+import { FREEZE_BLOCKED, ISOLATED } from './config.js';
+import { state } from './state.js';
+import { activate, toggle } from './core/lifecycle.js';
+import { restoreSaved } from './core/persist.js';
+import { createLayer, layerHost, sizeLayer } from './draw/layer.js';
+import { watchScreens } from './draw/screens.js';
+import { onKeyDown } from './input/keyboard.js';
+import { onCopy, onDragOver, onDrop, onPaste, trackPointer } from './input/paste.js';
+import { watchMaskPolicy } from './page/cut.js';
+import { blockWhileFrozen, createFreezeStyle } from './page/freeze.js';
+import { overrideStyle, overrides, startOverrides } from './page/overrides.js';
+import { onPagePointerDown, onPagePointerMove, onPagePointerUp, swallowPageEvent } from './page/pointer.js';
+import { createStylesPanel } from './ui/styles-panel.js';
+import { createToolbar, uiHost } from './ui/toolbar.js';
+
+/**
+ * Page Sketch: move elements, edit text, draw and pin notes on any page.
+ *
+ * Builds the toolbar and drawing layer, then listens on the window in the
+ * capture phase, so our handlers run before the page's and can keep its
+ * clicks, hovers and shortcuts quiet while you work.
+ */
+export function start() {
+    createToolbar();
+    createStylesPanel();
+    createLayer();
+    watchScreens();
+    createFreezeStyle();
+    startOverrides();
+    watchMaskPolicy();
+
+    window.addEventListener('pointerdown', onPagePointerDown, true);
+    window.addEventListener('pointermove', onPagePointerMove, true);
+    window.addEventListener('pointerup', onPagePointerUp, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('resize', sizeLayer);
+    window.addEventListener('copy', onCopy, true);
+    window.addEventListener('paste', onPaste, true);
+    window.addEventListener('pointermove', trackPointer, { capture: true, passive: true });
+    window.addEventListener('dragover', onDragOver, true);
+    window.addEventListener('drop', onDrop, true);
+
+    for (const type of ['mousedown', 'mouseup', 'click', 'dblclick', 'auxclick', 'touchstart', 'touchend']) {
+        window.addEventListener(type, swallowPageEvent, { capture: true, passive: false });
+    }
+
+    // Registered after our own handlers, so ours still run while the page's are held back.
+    for (const type of FREEZE_BLOCKED) {
+        window.addEventListener(type, blockWhileFrozen, true);
+    }
+
+    // Clicks and focus on our toolbar or notes never reach the page, so its "click outside" code stays quiet.
+    for (const host of [uiHost, layerHost]) {
+        for (const type of ISOLATED) {
+            host.addEventListener(type, (event) => event.stopPropagation());
+        }
+    }
+
+    new ResizeObserver(sizeLayer).observe(document.documentElement);
+    activate();
+    restoreSaved();
+
+    return {
+        toggle,
+        // For debugging in the console: what the tool is holding right now.
+        inspect: () => ({ overrides: [...overrides.values()], css: overrideStyle.textContent, frozen: state.frozen }),
+    };
+}

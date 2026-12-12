@@ -1,0 +1,73 @@
+# Current state (2026-12-12)
+
+v0.1.0, checked by hand in Chrome (test pages + the Agentimus dashboard on a local WordPress site):
+
+- Toolbar: one icon row at the bottom, ⋯ menu, shortcuts panel, minimize bubble (page works while
+  minimized), path bar when something is selected.
+- Select: component picking, path bar to any piece, double-click in / edit text, Alt+click exact,
+  resize handles (outside the edges so tiny elements stay draggable), Alt+arrows resize.
+- Freeze (F): Agentimus "4 more than yesterday" tooltip stays open, its text edited, the ↑ arrow
+  moved while frozen.
+- Re-render safety (`test/rerender.html`): moves and text survive.
+- Drawings with text, notes, eraser, undo, reset.
+
+NOT tested: PNG export (visible / full page / copy). It needs the unpacked extension loaded; the
+test pages load content.js as a plain script, where export is hidden.
+
+Testing tip: on Agentimus, navigating to the same URL with only the #hash changed does not reload,
+so a re-injected script just toggles the old copy. Add a query like `&reload=N`.
+
+2026-12-12: content.js split into ES modules under src/ (decision 002). Generated from the old
+file by a script, then checked with TypeScript (no missing/unused imports) and re-tested by hand:
+test page (drag, arrow text, note, resize), re-render page, Agentimus (freeze, Alt+click, move).
+Not yet run through the real extension loader (chrome.runtime.getURL + web_accessible_resources).
+
+2026-12-12 (later): added Cut out (X), Styles panel (S, Copy CSS), Add menu (presets, HTML,
+duplicate ⌘D, image paste/drop). Tested on test/index.html, test/rerender.html (cut, panel style,
+added + duplicated elements survive the rebuild; Delete/undo) and Agentimus (duplicate + cut).
+Fixed: test/serve.py dropped module requests (queue of 5); `npm run check` no longer falls back
+to the unrelated npm package "tsc".
+Not tested: CSP fallback for cuts (clip-path), Trusted Types pages, the real extension loader.
+
+Then: cuts wait for Delete (Esc cancels); ⌘C/⌘V copy and paste elements. Tested on
+test/index.html: mark/Esc/Delete, paste after selection, paste at pointer, undo. Fixed: with a big
+element selected (e.g. <main>), a click on a card inside it kept <main>; a plain click (no drag)
+now selects the component under the pointer, a drag still moves the selection.
+Not tested: pasting into another tab (arrives as HTML only).
+
+Then: export of the selected element (cropped, stitched when taller than the screen) and full
+page for inner-scroll layouts (biggest scrolling panel). Tested 2026-12-12 as the unpacked
+extension on test/long.html and test/panel.html (open them, click the extension icon): full
+page, tall element, panel page and both copies work. Fixed: a page with window scrolling
+switched off (overflow hidden) chose the window and exported a blank strip.
+
+Then: sharing. Copy notes (markdown: changes with readable name + searchable selector +
+from → to, notes with what they point at, CSS) and Save share file (.html, opens anywhere: before/after
+full-page pictures, numbered markers, list, notes, CSS, copy buttons; works without scripts except
+the copy buttons). Overrides now keep `initial` look and `originalStyles` for from → to.
+Tested: notes on test/index.html; share file as the unpacked extension on Agentimus (opened and read
+it); "before" capture restores the page even when the capture fails (test/rerender.html).
+Decided against: per-tool integrations, webhooks, share links, live replay (see the chat of 12-12:
+value too low or too fragile for now).
+
+Then (12-12): saved sketches (decision 004), eyedropper in the styles panel, tooltips on every button,
+? help menu, welcome card, paint-drop colour button (the dot looked like "record"), new icon,
+PRIVACY.md and docs/store-listing.md. Tested on test/long.html with a stand-in for chrome.storage:
+save, reload, restore (move, text, style, cut, added element, rectangle + label, note), one undo
+removes it, Start fresh clears it and the saved copy. Eyedropper not driven (native picker).
+Before the store: screenshots, promo tile, host PRIVACY.md, real test as the reloaded extension.
+
+Battle test (12-12, as the real extension): Agentimus (React, # screens) and GitHub (strict site).
+Restore after reload, Start fresh, share file, cut, text edits all good. Fixed on the way, each with a
+self-test that failed first: selectors counted added elements; drawings leaked to other screens, then
+hid on shared parts (rail shifted 11 px; dot on an edge). Also: ⌘A no longer selects the page, the cut
+hint hides once you cut, eyedropper errors are shown, the colour square updates after a pick, the drawing
+colour got its own icon (see store prep), unlimitedStorage, one saved sketch per page
+without #. test/selftest.html: 6/6.
+
+Store prep (12-13): version 1.0.0; screenshots, promo tile and upload zip ready (docs/store-listing.md).
+Colour button is now a painter's palette (dot read as "record", square as "stop"). Restore notice says
+"changed element". Cut fallback (clip-path, for sites that block data: images) proven by test/strict.html;
+Copy notes checked by pasting. test/selftest.html: 8/8.
+
+Ideas not built: save/restore per URL, line width picker, redo.

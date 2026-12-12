@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <title>Page Sketch re-render test</title>
+        <style>
+            body { font-family: system-ui, sans-serif; margin: 24px; }
+            .card { display: inline-block; padding: 16px; margin: 8px; background: #e0f2fe; border-radius: 8px; }
+            #tick { color: #666; }
+        </style>
+    </head>
+    <body>
+        <!--
+            Mimics a framework every second:
+            - #cards is rebuilt from scratch (like a keyed remount: new nodes),
+            - #title's text node is patched in place (like React/Vue text updates),
+            - #banner's inline style is reset (like a :style binding).
+        -->
+        <h1 id="title">Dashboard</h1>
+        <p id="banner" style="background: #fef3c7; padding: 8px;">Banner with a style binding</p>
+        <div id="cards"></div>
+        <p id="tick"></p>
+        <script>
+            let ticks = 0;
+            const title = document.getElementById('title').firstChild;
+            const banner = document.getElementById('banner');
+
+            function render() {
+                document.getElementById('cards').innerHTML =
+                    '<div class="card">Visitors</div><div class="card">Bots</div><div class="card">Pages</div>';
+                title.data = 'Dashboard';
+                banner.setAttribute('style', 'background: #fef3c7; padding: 8px;');
+                document.getElementById('tick').textContent = `re-rendered ${++ticks} times`;
+            }
+
+            render();
+            setInterval(render, 1000);
+        </script>
+        <script type="module">
+            import { start } from '../src/main.js';
+
+            window.__pageSketch = start();
+        </script>
+    </body>
+</html>

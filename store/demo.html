@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Plumline · Plan the quarter in an afternoon</title>
+    <!--
+        A made-up product page for the Chrome Web Store screenshots. No real brand.
+        store/scenes.js puts the tool in each scene (#change, #explain, #add, #help).
+    -->
+    <style>
+        :root {
+            --ink: #14121f; --muted: #5d5a6e; --line: #e7e4ef; --paper: #fbfaf7; --plum: #5b2a86;
+            --plum-soft: #efe7f7; --sun: #f4b740; --mint: #2f9e7a;
+        }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+        a { color: inherit; text-decoration: none; }
+        .wrap { width: min(1120px, 100% - 64px); margin: 0 auto; }
+
+        nav { display: flex; align-items: center; gap: 32px; height: 72px; }
+        .logo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; letter-spacing: -.01em; }
+        .logo i { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(140deg, var(--plum), #9b59c9); position: relative; }
+        .logo i::after { content: ""; position: absolute; left: 7px; top: 6px; width: 12px; height: 12px; border: 2.5px solid #fff; border-radius: 50% 50% 50% 2px; }
+        .links { display: flex; gap: 26px; color: var(--muted); font-size: 15px; }
+        .nav-end { margin-left: auto; display: flex; align-items: center; gap: 18px; font-size: 15px; }
+        .btn { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 18px; border-radius: 10px; font-weight: 600; font-size: 15px; }
+        .btn.dark { background: var(--ink); color: #fff; }
+        .btn.ghost { border: 1px solid var(--line); background: #fff; }
+
+        .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: 56px; align-items: center; padding: 56px 0 72px; }
+        .pill { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 99px; background: #fff; border: 1px solid var(--line); font-size: 13px; color: var(--muted); }
+        .pill b { background: var(--plum-soft); color: var(--plum); border-radius: 99px; padding: 2px 8px; font-size: 12px; }
+        h1 { font: 600 56px/1.04 ui-serif, Georgia, "Times New Roman", serif; letter-spacing: -.025em; margin: 20px 0 18px; }
+        h1 em { font-style: italic; color: var(--plum); }
+        .lede { font-size: 19px; color: var(--muted); max-width: 30em; margin: 0 0 30px; }
+        .ctas { display: flex; gap: 12px; align-items: center; }
+        .cta { height: 48px; padding: 0 22px; border-radius: 12px; font-size: 16px; }
+        .trust { margin-top: 26px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+        .faces { display: flex; }
+        .faces span { width: 28px; height: 28px; border-radius: 50%; border: 2px solid var(--paper); margin-left: -8px; }
+        .faces span:first-child { margin-left: 0; }
+
+        .board { background: #fff; border: 1px solid var(--line); border-radius: 18px; box-shadow: 0 30px 60px -30px rgba(40, 20, 70, .25); padding: 18px; }
+        .board-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 13px; color: var(--muted); }
+        .board-top strong { color: var(--ink); font-size: 15px; }
+        .lanes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+        .lane { background: #f6f4fa; border-radius: 12px; padding: 10px; }
+        .lane h4 { margin: 2px 4px 10px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+        .task { background: #fff; border-radius: 9px; padding: 9px 10px; margin-bottom: 8px; font-size: 13px; box-shadow: 0 1px 0 var(--line); }
+        .task small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+        .tag { display: block; width: 26px; height: 5px; border-radius: 4px; margin-bottom: 6px; }
+        .chart { margin-top: 12px; display: flex; align-items: end; gap: 6px; height: 64px; padding: 8px 10px; background: #f6f4fa; border-radius: 12px; }
+        .chart span { flex: 1; border-radius: 4px 4px 2px 2px; background: linear-gradient(var(--plum), #9b59c9); }
+
+        .logos { display: flex; justify-content: space-between; align-items: center; padding: 22px 0 64px; color: #a19db0; font-weight: 700; font-size: 19px; letter-spacing: .02em; }
+
+        section h2 { font: 600 40px/1.1 ui-serif, Georgia, serif; letter-spacing: -.02em; margin: 0 0 12px; }
+        .sub { color: var(--muted); margin: 0 0 36px; font-size: 18px; }
+        .features { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; padding-bottom: 88px; }
+        .feature { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+        .feature .ic { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; margin-bottom: 16px; font-size: 20px; }
+        .feature h3 { margin: 0 0 6px; font-size: 18px; }
+        .feature p { margin: 0; color: var(--muted); font-size: 15px; }
+
+        .pricing { padding-bottom: 96px; }
+        .plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; align-items: start; }
+        .plan { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 26px; }
+        .plan h3 { margin: 0; font-size: 17px; }
+        .plan .for { color: var(--muted); font-size: 14px; margin: 4px 0 18px; }
+        .price { font: 600 44px/1 ui-serif, Georgia, serif; letter-spacing: -.02em; }
+        .price small { font: 15px ui-sans-serif, system-ui, sans-serif; color: var(--muted); }
+        .plan ul { list-style: none; padding: 0; margin: 20px 0 24px; font-size: 14.5px; }
+        .plan li { padding: 6px 0 6px 24px; position: relative; }
+        .plan li::before { content: "✓"; position: absolute; left: 0; color: var(--mint); font-weight: 700; }
+        .plan .btn { width: 100%; justify-content: center; }
+        footer { border-top: 1px solid var(--line); padding: 28px 0 40px; color: var(--muted); font-size: 14px; display: flex; justify-content: space-between; }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <nav>
+            <a class="logo" href="#"><i></i>Plumline</a>
+            <div class="links"><a href="#">Product</a><a href="#">Templates</a><a href="#">Pricing</a><a href="#">Changelog</a></div>
+            <div class="nav-end"><a href="#">Sign in</a><a class="btn dark" href="#">Start free</a></div>
+        </nav>
+
+        <header class="hero">
+            <div>
+                <span class="pill"><b>New</b> Roadmaps that update themselves</span>
+                <h1 id="headline">Plan the quarter <em>in an afternoon</em></h1>
+                <p class="lede">Plumline turns scattered goals, tickets and docs into one calm plan your whole team can follow, and keeps it current as work moves.</p>
+                <div class="ctas">
+                    <a class="btn dark cta" id="start" href="#">Start planning free</a>
+                    <a class="btn ghost cta" href="#">Watch a 2-min tour</a>
+                </div>
+                <div class="trust">
+                    <div class="faces">
+                        <span style="background:#f4b740"></span><span style="background:#9b59c9"></span><span style="background:#2f9e7a"></span><span style="background:#e5735a"></span>
+                    </div>
+                    Loved by 4,000+ product teams
+                </div>
+            </div>
+            <div class="board" id="board">
+                <div class="board-top"><strong>Q3 roadmap</strong><span>12 goals · 3 teams</span></div>
+                <div class="lanes">
+                    <div class="lane"><h4>Now</h4>
+                        <div class="task"><span class="tag" style="background:#9b59c9"></span>Self-serve onboarding<small>Growth · 8 tasks</small></div>
+                        <div class="task"><span class="tag" style="background:#f4b740"></span>Billing v2<small>Platform · 5 tasks</small></div>
+                    </div>
+                    <div class="lane"><h4>Next</h4>
+                        <div class="task"><span class="tag" style="background:#2f9e7a"></span>Mobile planner<small>Apps · 11 tasks</small></div>
+                        <div class="task"><span class="tag" style="background:#e5735a"></span>Audit log<small>Platform · 3 tasks</small></div>
+                    </div>
+                    <div class="lane"><h4>Later</h4>
+                        <div class="task"><span class="tag" style="background:#9b59c9"></span>Team templates<small>Growth · 6 tasks</small></div>
+                    </div>
+                </div>
+                <div class="chart">
+                    <span style="height:30%"></span><span style="height:45%"></span><span style="height:38%"></span><span style="height:60%"></span>
+                    <span style="height:52%"></span><span style="height:74%"></span><span style="height:68%"></span><span style="height:88%"></span>
+                </div>
+            </div>
+        </header>
+
+        <div class="logos"><span>NORTHFIELD</span><span>Kestrel&amp;Co</span><span>bramble</span><span>OAKSHORE</span><span>Lumenade</span></div>
+
+        <section>
+            <h2>Everything in one calm plan</h2>
+            <p class="sub">No more roadmap decks that are out of date by Friday.</p>
+            <div class="features">
+                <div class="feature"><div class="ic" style="background:#efe7f7">◎</div><h3>Goals that link to work</h3><p>Connect each goal to the tickets behind it. Progress fills in on its own.</p></div>
+                <div class="feature"><div class="ic" style="background:#fdf1d8">⇄</div><h3>Drag to re-plan</h3><p>Move a goal and see what slips, before you promise a date.</p></div>
+                <div class="feature"><div class="ic" style="background:#dff3ec">✦</div><h3>Weekly digest</h3><p>One short email tells everyone what changed and what is at risk.</p></div>
+            </div>
+        </section>
+
+        <section class="pricing" id="pricing">
+            <h2>Simple pricing</h2>
+            <p class="sub">Start free. Upgrade when your plan grows.</p>
+            <div class="plans">
+                <div class="plan" id="plan-free"><h3>Starter</h3><p class="for">For small teams trying it out</p><div class="price">$0<small> / month</small></div>
+                    <ul><li>Up to 3 roadmaps</li><li>5 members</li><li>Weekly digest</li></ul><a class="btn ghost" href="#">Start free</a></div>
+                <div class="plan" id="plan-pro"><h3>Team</h3><p class="for">For product teams shipping every week</p><div class="price" id="pro-price">$12<small> / member / month</small></div>
+                    <ul id="pro-features"><li>Unlimited roadmaps</li><li>Linked tickets and docs</li><li>Re-plan with what-if dates</li><li>Guest access</li><li>Priority support</li><li>Single sign-on</li><li>Audit log</li></ul><a class="btn ghost" href="#">Try Team free</a></div>
+                <div class="plan" id="plan-biz"><h3>Business</h3><p class="for">For many teams and portfolios</p><div class="price">$24<small> / member / month</small></div>
+                    <ul><li>Everything in Team</li><li>Portfolio views</li><li>Advanced permissions</li></ul><a class="btn ghost" href="#">Talk to us</a></div>
+            </div>
+        </section>
+
+        <footer><span>© Plumline, a made-up product for this demo</span><span>Privacy · Terms · Status</span></footer>
+    </div>
+
+    <script type="module" src="./scenes.js"></script>
+</body>
+</html>

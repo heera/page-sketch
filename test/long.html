@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <title>Page Sketch export: long page</title>
+        <style>
+            body { margin: 0; font: 16px system-ui, sans-serif; }
+            header {
+                position: fixed; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center;
+                padding: 0 24px; background: #111827; color: #fff; z-index: 10;
+            }
+            main { padding: 80px 24px 24px; }
+            .band { height: 400px; display: flex; align-items: center; justify-content: center; font-size: 40px; color: #fff; }
+            .tall { height: 1400px; margin: 24px 0; border-radius: 12px; background: linear-gradient(#f97316, #7c3aed); }
+        </style>
+    </head>
+    <body>
+        <!-- Export test: a fixed header, coloured numbered bands, and one card taller than the screen. -->
+        <header>Fixed header: should appear once, at the top</header>
+        <main>
+            <div class="band" style="background:#ef4444">1</div>
+            <div class="band" style="background:#f59e0b">2</div>
+            <div class="band" style="background:#10b981">3</div>
+            <div id="tall" class="tall"></div>
+            <div class="band" style="background:#3b82f6">4</div>
+            <div class="band" style="background:#8b5cf6">5 (end)</div>
+        </main>
+    </body>
+</html>

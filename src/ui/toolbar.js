@@ -1,0 +1,401 @@
+/**
+ * The toolbar, its menus and toast, and the minimized bubble (fixed to the viewport).
+ */
+import { TOOLBAR_STYLES } from './toolbar-styles.js';
+import { CUT_SHAPES, ICONS, INSERT_POSITIONS, INSERT_PRESETS, MODES, Z_TOOLBAR } from '../config.js';
+import { state } from '../state.js';
+import { undo } from '../core/history.js';
+import { startFresh } from '../core/persist.js';
+import { createHelp, describe } from './help.js';
+import { deactivate, minimize, restoreFromMinimized, setMode } from '../core/lifecycle.js';
+import { root } from '../draw/layer.js';
+import { canCapture, exportPng } from '../export/png.js';
+import { copyNotes } from '../share/notes.js';
+import { saveShareFile } from '../share/share-file.js';
+import { freezeAfterCountdown, unfreeze } from '../page/freeze.js';
+import { duplicateSelected, insertHtml } from '../page/insert.js';
+import { resetSize, startResize } from '../page/resize.js';
+import { makeHost } from '../util/dom.js';
+import { toggleStylesPanel } from './styles-panel.js';
+
+export let uiHost;
+export let ui;
+export let bar;
+export let tools;
+export let hoverBox;
+export let selBox;
+export let hint;
+export let crumbs;
+export let toast;
+export let bubble;
+export let modeButtons;
+export let colorInput;
+export let undoButton;
+export let freezeButton;
+export let exportButton;
+export let moreButton;
+export let addButton;
+export let stylesButton;
+export let cutOptions;
+
+/**
+ * Builds the toolbar and outlines; called once by main.js.
+ */
+export function createToolbar() {
+    uiHost = makeHost('position:fixed;top:0;left:0;width:0;height:0;', Z_TOOLBAR);
+    ui = uiHost.attachShadow({ mode: 'open' });
+
+    ui.innerHTML = `
+        <style>${TOOLBAR_STYLES}</style>
+        <div class="box hover"></div>
+        <div class="box sel">
+            <span class="tag"></span>
+            <span class="handle" data-dir="e" title="Drag to change width · double-click resets"></span>
+            <span class="handle" data-dir="s" title="Drag to change height · double-click resets"></span>
+            <span class="handle" data-dir="se" title="Drag to resize · Shift keeps the shape · double-click resets"></span>
+        </div>
+        <button class="bubble" title="Open Page Sketch">${icon('sketch')}<span class="dot"></span></button>
+        <div class="bar">
+            <div class="tools">
+                <button class="grip" title="Drag to move the toolbar">${icon('grip')}</button>
+            </div>
+            <div class="status">
+                <div class="crumbs"></div>
+                <div class="notice" hidden><span class="notice-text"></span><button class="notice-action" hidden></button><button class="notice-close" title="Dismiss">×</button></div>
+                <div class="options cut-options" hidden></div>
+                <div class="hint"></div>
+            </div>
+            <div class="toast"></div>
+            <div class="menu export-menu">
+                <button class="share-file" data-capture>Save share file<small>One file anyone can open: before/after, numbered changes, notes, CSS</small></button>
+                <button class="copy-notes">Copy notes<small>What changed, from → to, notes and CSS, as text for an issue or chat</small></button>
+                <hr data-capture>
+                <button data-export="copy" data-capture>Copy picture of visible area</button>
+                <button data-export="copy-element" data-capture>Copy picture of selected element</button>
+                <hr data-capture>
+                <button data-export="visible" data-capture>Save visible area as PNG</button>
+                <button data-export="full" data-capture>Save full page as PNG</button>
+                <button data-export="element" data-capture>Save selected element as PNG</button>
+                <p class="tip" data-no-capture>Pictures and the share file need the extension: click its icon in Chrome's toolbar.</p>
+            </div>
+            <div class="menu add-menu">
+                <div class="where"><span>Put it</span></div>
+                <button class="duplicate">Duplicate selected<kbd>⌘D</kbd></button>
+                <hr>
+                <div class="presets"></div>
+                <hr>
+                <textarea class="html" spellcheck="false" placeholder="Paste or type HTML, e.g. <button>Buy</button>"></textarea>
+                <button class="add-html">Add this HTML</button>
+                <p class="tip">Tip: paste or drop an image straight onto the page.</p>
+            </div>
+            <div class="menu more-menu">
+                <button class="marks">Show drawings<span class="check">✓</span></button>
+                <button class="auto">Ask for text after drawing<span class="check">✓</span></button>
+                <hr>
+                <button class="reset">Start fresh<small>Remove all changes and drawings on this page, and its saved sketch</small></button>
+            </div>
+            <div class="menu help"></div>
+        </div>`;
+
+    bar = ui.querySelector('.bar');
+    tools = ui.querySelector('.tools');
+    hoverBox = ui.querySelector('.box.hover');
+    selBox = ui.querySelector('.box.sel');
+    hint = ui.querySelector('.hint');
+    crumbs = ui.querySelector('.crumbs');
+    toast = ui.querySelector('.toast');
+    bubble = ui.querySelector('.bubble');
+    modeButtons = new Map();
+
+    for (const handle of ui.querySelectorAll('.handle')) {
+        handle.addEventListener('pointerdown', (event) => startResize(handle.dataset.dir, event));
+        handle.addEventListener('dblclick', () => resetSize(handle.dataset.dir));
+    }
+
+    let lastGroup = null;
+
+    for (const mode of MODES) {
+        if (lastGroup && mode.group !== lastGroup) {
+            tools.append(divider());
+        }
+
+        lastGroup = mode.group;
+        modeButtons.set(mode.id, toolButton(mode.id, mode.label, () => setMode(mode.id), mode.key.toUpperCase(), mode.hint));
+    }
+
+    tools.append(divider());
+
+    const swatch = document.createElement('label');
+
+    swatch.className = 'swatch';
+    describe(swatch, 'Drawing colour', '', 'For pen, arrows, boxes, notes and text on drawings');
+    // A painter's palette whose big paint dot is the current colour. Plain red shapes read as media
+    // buttons (a dot as "record", a square as "stop"), a drop as an eyedropper; a palette only means colour.
+    swatch.innerHTML = `
+        <svg class="palette" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="outline" d="M12 2.5a9.5 9.5 0 1 0 0 19c1.4 0 2.2-.9 2.2-2 0-.6-.3-1.1-.6-1.5-.3-.4-.6-.9-.6-1.5 0-1.1.9-2 2-2h2.3c2.6 0 4.2-1.9 4.2-4.4C21.5 6 17.2 2.5 12 2.5Z"/>
+            <circle class="dot" cx="7.6" cy="12.6" r="2.4"/>
+            <circle cx="8.4" cy="7.4" r="1.3"/><circle cx="12.6" cy="5.8" r="1.3"/><circle cx="16.6" cy="8.2" r="1.3"/>
+        </svg><input type="color">`;
+    tools.append(swatch);
+
+    colorInput = swatch.querySelector('input');
+    const showColor = () => (swatch.querySelector('.dot').style.fill = state.color);
+
+    colorInput.value = state.color;
+    showColor();
+    colorInput.addEventListener('input', () => {
+        state.color = colorInput.value;
+        showColor();
+    });
+
+    undoButton = toolButton('undo', 'Undo', undo, '⌘Z', 'Takes back the last change, one step at a time');
+    freezeButton = toolButton('freeze', 'Freeze', () => (state.frozen ? unfreeze() : freezeAfterCountdown()), 'F',
+        'Keeps hover menus and tooltips open so you can change them. The button waits 3 s: open the menu meanwhile.');
+    addButton = toolButton('add', 'Add', () => toggleMenu('.add-menu'), '',
+        'A ready-made button, card or image, your own HTML, or a copy of the selected element');
+    stylesButton = toolButton('styles', 'Styles', toggleStylesPanel, 'S',
+        'Colours, sizes, spacing and fonts of the selected element, without DevTools');
+    exportButton = toolButton('export', 'Share & export', () => toggleMenu('.export-menu'), '',
+        'A share file anyone can open, notes for an issue or chat, or a picture');
+    const helpButton = toolButton('help', 'Help', () => toggleMenu('.help'), '', 'How it works and keyboard shortcuts');
+    moreButton = toolButton('more', 'More', () => toggleMenu('.more-menu'), '', 'Show or hide drawings, start fresh');
+
+    exportButton.dataset.menu = 'export';
+    addButton.dataset.menu = 'add';
+    helpButton.dataset.menu = 'help';
+    moreButton.dataset.menu = 'more';
+
+    freezeButton.classList.add('freeze');
+    undoButton.append(Object.assign(document.createElement('span'), { className: 'count' }));
+    ui.querySelectorAll('[data-capture]').forEach((item) => (item.hidden = !canCapture()));
+    ui.querySelectorAll('[data-no-capture]').forEach((item) => (item.hidden = canCapture()));
+    ui.querySelector('.share-file').addEventListener('click', () => {
+        closeMenus();
+        saveShareFile();
+    });
+    ui.querySelector('.copy-notes').addEventListener('click', () => {
+        closeMenus();
+        copyNotes();
+    });
+    tools.append(divider());
+    toolButton('minimize', 'Minimize', minimize, '', 'Use the page normally; the round button brings the toolbar back');
+    toolButton('close', 'Close', deactivate, '', 'Your changes stay and are saved. Click the extension icon to reopen.');
+
+    ui.querySelector('.marks').classList.add('checked');
+    ui.querySelector('.auto').classList.toggle('checked', state.autoLabel);
+    ui.querySelector('.marks').addEventListener('click', (event) => {
+        const hidden = root.classList.toggle('hidden');
+
+        event.currentTarget.classList.toggle('checked', !hidden);
+    });
+    ui.querySelector('.auto').addEventListener('click', (event) => {
+        state.autoLabel = !state.autoLabel;
+        event.currentTarget.classList.toggle('checked', state.autoLabel);
+    });
+    ui.querySelector('.reset').addEventListener('click', () => {
+        closeMenus();
+        startFresh();
+    });
+
+    for (const item of ui.querySelectorAll('[data-export]')) {
+        item.addEventListener('click', () => {
+            closeMenus();
+            exportPng(item.dataset.export);
+        });
+    }
+
+    bubble.addEventListener('click', restoreFromMinimized);
+    buildAddMenu();
+    buildCutOptions();
+
+    // A press anywhere except inside a menu or on the button that opened it closes open menus.
+    window.addEventListener(
+        'pointerdown',
+        (event) => {
+            const path = event.composedPath();
+            const keep = path.some((node) => node.classList?.contains('menu') || node.dataset?.menu);
+
+            if (!keep) {
+                closeMenus();
+            }
+        },
+        true,
+    );
+    makeToolbarDraggable(ui.querySelector('.grip'));
+    describe(ui.querySelector('.grip'), 'Move the toolbar', '', 'Drag it anywhere on the screen');
+    createHelp(ui, bar);
+
+}
+
+/**
+ * Where to put new elements, the ready-made list, and the HTML box.
+ */
+function buildAddMenu() {
+    const menu = ui.querySelector('.add-menu');
+    const where = menu.querySelector('.where');
+    const presets = menu.querySelector('.presets');
+    const html = menu.querySelector('.html');
+    let position = 'after';
+
+    for (const item of INSERT_POSITIONS) {
+        const button = document.createElement('button');
+
+        button.textContent = item.label;
+        button.dataset.position = item.id;
+        button.title = item.id === 'float' ? 'Floating, in the middle of the screen' : `${item.label} the selected element`;
+        button.classList.toggle('on', item.id === position);
+        button.addEventListener('click', () => {
+            position = item.id;
+            where.querySelectorAll('button').forEach((other) => other.classList.toggle('on', other === button));
+        });
+        where.append(button);
+    }
+
+    for (const preset of INSERT_PRESETS) {
+        const button = document.createElement('button');
+
+        button.textContent = preset.label;
+        button.addEventListener('click', () => {
+            closeMenus();
+            insertHtml(preset.html, position);
+        });
+        presets.append(button);
+    }
+
+    menu.querySelector('.duplicate').addEventListener('click', () => {
+        closeMenus();
+        duplicateSelected();
+    });
+    menu.querySelector('.add-html').addEventListener('click', () => {
+        if (!html.value.trim()) {
+            html.focus();
+            return;
+        }
+
+        closeMenus();
+
+        if (insertHtml(html.value, position)) {
+            html.value = '';
+        }
+    });
+}
+
+/**
+ * Shape buttons shown under the toolbar while the Cut tool is on.
+ */
+function buildCutOptions() {
+    cutOptions = ui.querySelector('.cut-options');
+
+    for (const shape of CUT_SHAPES) {
+        const button = document.createElement('button');
+
+        button.innerHTML = `${icon(shape.icon)}<span>${shape.label}</span>`;
+        button.dataset.shape = shape.id;
+        button.addEventListener('click', () => setCutShape(shape.id));
+        cutOptions.append(button);
+    }
+
+    setCutShape(state.cutShape);
+}
+
+export function setCutShape(shape) {
+    state.cutShape = shape;
+    cutOptions.querySelectorAll('button').forEach((button) => button.classList.toggle('on', button.dataset.shape === shape));
+}
+
+/**
+ * Adds an icon button to the toolbar row.
+ */
+export function toolButton(name, label, onClick, key = '', detail = '') {
+    const button = document.createElement('button');
+
+    button.innerHTML = icon(name);
+    describe(button, label, key, detail);
+    button.addEventListener('click', onClick);
+    tools.append(button);
+
+    return button;
+}
+
+export function icon(name) {
+    return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+}
+
+export function divider() {
+    return Object.assign(document.createElement('span'), { className: 'divider' });
+}
+
+export function toggleMenu(selector) {
+    const menu = ui.querySelector(selector);
+    const open = !menu.classList.contains('open');
+
+    closeMenus();
+    menu.classList.toggle('open', open);
+}
+
+export function closeMenus() {
+    ui.querySelectorAll('.menu.open').forEach((menu) => menu.classList.remove('open'));
+}
+
+/**
+ * A message that stays until dismissed (unlike a toast), with an optional button.
+ */
+export function showNotice(message, button = null) {
+    const notice = ui.querySelector('.notice');
+    const action = notice.querySelector('.notice-action');
+
+    notice.querySelector('.notice-text').textContent = message;
+    action.hidden = !button;
+    action.textContent = button?.label ?? '';
+    action.onclick = button
+        ? () => {
+            notice.hidden = true;
+            button.action();
+        }
+        : null;
+    notice.querySelector('.notice-close').onclick = () => (notice.hidden = true);
+    notice.hidden = false;
+}
+
+export function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add('show');
+    clearTimeout(showToast.timer);
+    showToast.timer = setTimeout(() => toast.classList.remove('show'), 2500);
+}
+
+/**
+ * Takes a hint away once it no longer applies (the cut it asked for was made).
+ */
+export function hideToast() {
+    clearTimeout(showToast.timer);
+    toast.classList.remove('show');
+}
+
+export function makeToolbarDraggable(grip) {
+    grip.addEventListener('pointerdown', (event) => {
+        event.preventDefault();
+        grip.setPointerCapture(event.pointerId);
+
+        const rect = bar.getBoundingClientRect();
+        const offset = { x: event.clientX - rect.left, y: event.clientY - rect.top };
+
+        const move = (moveEvent) => {
+            Object.assign(bar.style, {
+                left: `${moveEvent.clientX - offset.x}px`,
+                top: `${moveEvent.clientY - offset.y}px`,
+                bottom: 'auto',
+                transform: 'none',
+            });
+        };
+
+        const stop = () => {
+            grip.removeEventListener('pointermove', move);
+            grip.removeEventListener('pointerup', stop);
+        };
+
+        grip.addEventListener('pointermove', move);
+        grip.addEventListener('pointerup', stop);
+    });
+}

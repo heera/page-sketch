@@ -1,0 +1,4 @@
+# Built by bin/package.sh for the store upload.
+dist/
+node_modules/
+.DS_Store

@@ -1,0 +1,12 @@
+{
+    "name": "page-sketch",
+    "private": true,
+    "type": "module",
+    "scripts": {
+        "check": "node bin/check.js"
+    },
+    "devDependencies": {
+        "typescript": "^5.4.0"
+    },
+    "license": "MIT"
+}

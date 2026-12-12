@@ -1,0 +1,82 @@
+# Page Sketch
+
+A Chrome extension for trying out layout ideas on any web page: move elements,
+edit text, draw shapes and pin notes, then share it. Your sketch is kept in this browser only.
+
+## Install
+
+1. Open `chrome://extensions` and turn on **Developer mode** (top right).
+2. Click **Load unpacked** and pick this folder.
+3. Pin the extension, then click its icon (or press **Alt+Shift+S**) on any page.
+   Click again to close the toolbar; your changes stay, and come back after a reload when you reopen it.
+
+## Toolbar
+
+One row at the bottom of the window (drag it by its dotted grip). Hover any icon for its name and key.
+
+| Icon | Key | What it does |
+|------|-----|--------------|
+| Select | V | Click selects a component (card, button, section). Drag moves it; handles resize it. |
+| Interact | B | The page works normally: open menus, dropdowns, tooltips. |
+| Edit text | T | Click any text and type. |
+| Cut out | X | Drag over the selected element to mark a part (rectangle, circle or freehand; X again switches), then press Delete to cut it. Esc cancels. |
+| Pen, Arrow, Rectangle, Circle | D A R C | Draw. Arrows, rectangles and circles ask for their message right away. |
+| Note | N | A note box with a line to what it points at. |
+| Text on drawing | L | Give any drawing a text, or click empty space for free text. |
+| Eraser | E | Remove a drawing, text or note. |
+| Freeze | F | Keep open menus, dropdowns and tooltips open while you edit them. |
+| Add | ⌘D | Add a ready-made element or your own HTML before/after/inside the selection, or free on the page; ⌘D duplicates the selection; ⌘C copies it and ⌘V pastes it after the selection (or at the pointer when nothing is selected), also into another tab, where it arrives as HTML without that page's CSS. Paste or drop an image onto the page. Delete removes an added element. |
+| Styles | S | Side panel with the selection's current styles. Type a value (a bare number means px), ↑/↓ step it, drag a property name to scrub, × removes the change. "All properties" lists every style and adds any other (also `--variables`). "Copy CSS" copies every change on the page. |
+| Share & export | | **Save share file**: one `.html` anyone can open in a browser (no extension): before/after pictures of the full page, numbered markers on what changed, the list of changes (from → to, with a selector to search for), notes and what they point at, and the CSS. **Copy notes**: the same as text for an issue, PR or chat (works without the extension). Plus pictures: copy or save the visible area, full page or selected element. |
+| ⋯ | | Show/hide drawings, ask for text after drawing, reset everything, keyboard shortcuts. |
+| – | | Minimize to a round button; the page works normally until you reopen. |
+
+Reaching any piece: after a click, the path bar under the tools lists every element from the
+component down to the exact piece under the pointer; click one to select it. Double-click goes
+one level inside; double-click on text edits it. Alt+click selects the exact piece. U / I go out / in.
+
+Editing a menu or tooltip: switch to Interact (B), open it, press F, then Select (V) and edit.
+
+## Saved sketches and help
+
+- Your sketch is saved in this browser for each page and comes back when you open the tool there again.
+  A notice says what came back; **Start fresh** (also under More) removes it. Nothing is sent anywhere
+  (see [PRIVACY.md](PRIVACY.md)).
+- Hover any toolbar button for what it does; **?** has how it works and all shortcuts.
+- Colour fields in the styles panel have an eyedropper to pick a colour from the page.
+
+## Known limits
+
+- Does not run on `chrome://` pages, the Chrome Web Store or the PDF viewer.
+- Export needs the extension (it uses the browser's screenshot); it is hidden when `content.js` is
+  loaded as a plain script, as on the test pages. Full-page export scrolls the window, so pages
+  that scroll an inner box export only what is visible. Max height about 32,000 px.
+- Freeze copies `:hover`/`:focus` styles from same-site stylesheets only, and cannot hold the
+  browser's own `title` tooltips. Text drawn by CSS (`::before`/`::after`) cannot be selected.
+- Elements inside iframes cannot be moved.
+- React/Vue pages: moves, hides and text edits come back after the page re-renders
+  (see `docs/decisions/001-overrides-survive-rerenders.md`). Text inside an element that
+  also holds other elements is not restored. If the app rebuilds an element with different
+  text (another screen), the change is not applied to it.
+- On pages that scroll an inner box instead of the window, drawings do not scroll with the content.
+
+- Cut out only hides pixels: the element keeps its size and nothing moves into the gap.
+- On pages whose security rules block `data:` images, cuts fall back to a clip, where overlapping cuts may fill in again.
+- Added elements are put back after a re-render; if the page removes one again and again (20 times in 2 s), it is left out.
+
+## Development
+
+Self-test: run `python3 test/serve.py` and open http://127.0.0.1:8765/test/selftest.html. The page title
+reads `PASS n/n` when everything passes.
+
+- Code lives in `src/` as ES modules, one folder per area (see `AGENTS.md`). No build step.
+- `python3 test/serve.py` serves the folder on `http://127.0.0.1:8765` (with CORS), then open
+  `test/index.html` or `test/rerender.html` (rebuilds itself every second, like a framework).
+- To try it on another local site without reloading the extension, run in that page's console:
+  `import('http://127.0.0.1:8765/src/main.js').then((m) => (window.__pageSketch = m.start()))`
+- `npm install` once, then `npm run check` finds missing or unused imports.
+- After editing, reload the extension on `chrome://extensions`, then reload the page.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Built for my own work. Shared with everyone, free.

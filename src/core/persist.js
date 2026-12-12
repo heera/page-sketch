@@ -7,7 +7,7 @@
  * development does not save.
  */
 import { state } from '../state.js';
-import { record, refreshUndoButton } from './history.js';
+import { clearHistory, record } from './history.js';
 import { arrowHead } from '../draw/shapes.js';
 import { createLabel, labels } from '../draw/labels.js';
 import { defs, root, svg } from '../draw/layer.js';
@@ -95,7 +95,7 @@ export async function restoreSaved() {
     }
 
     // One undo step takes the whole restored sketch away again.
-    record(wipe);
+    record();
 
     // Give the page a moment to render what the changes point at, then report.
     setTimeout(() => {
@@ -126,16 +126,47 @@ export async function restoreSaved() {
  */
 export function startFresh() {
     wipe();
-    state.undo.length = 0;
-    refreshUndoButton();
+    clearHistory();
     saveSoon();
     showNotice('Started fresh: this page has no saved sketch now.');
 }
 
 /**
- * Everything the tool added or changed, as plain data.
+ * The whole sketch as plain data, detached from the live objects (for redo).
  */
-function collect() {
+export function sketchSnapshot() {
+    rememberTargets();
+
+    return JSON.parse(JSON.stringify(collect({ typedLabels: false })));
+}
+
+/**
+ * Replaces what is on the page with a snapshot from sketchSnapshot().
+ */
+export function showSketch(sketch) {
+    restoring = true;
+
+    try {
+        wipe();
+
+        for (const saved of sketch.overrides) {
+            loadOverride(saved);
+        }
+
+        restoreDrawings(sketch);
+        restoreInsertions(sketch.insertions);
+        reapplyOverrides();
+        writeOverrides();
+    } finally {
+        restoring = false;
+    }
+}
+
+/**
+ * Everything the tool added or changed, as plain data. Without typedLabels, a
+ * label still being typed for the first time is left out: it is not a change yet.
+ */
+function collect({ typedLabels = true } = {}) {
     const shapes = [...svg.querySelectorAll('.shape')];
 
     return {
@@ -156,6 +187,7 @@ function collect() {
         labels: [...root.querySelectorAll('.label')]
             .map((element) => labels.get(element))
             .filter((item) => item?.element.querySelector('.label-text').textContent.trim())
+            .filter((item) => typedLabels || item.recorded)
             .map((item) => ({
                 shape: item.shape ? shapes.indexOf(item.shape) : -1,
                 text: item.element.querySelector('.label-text').textContent,

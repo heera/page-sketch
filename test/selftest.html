@@ -324,6 +324,77 @@
             equal(state.mode, 'move', 'Select again: ');
         });
 
+        // Undo and redo go back and forth through the same steps; a new change ends what could be redone.
+        test('undo and redo step back and forth', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const { state } = await import('/src/state.js');
+            const { nudge } = await import('/src/page/move.js');
+            const { redo, undo } = await import('/src/core/history.js');
+            const { createNote } = await import('/src/draw/notes.js');
+            const { createLabel } = await import('/src/draw/labels.js');
+            const layer = await import('/src/draw/layer.js');
+            const box = Object.assign(document.createElement('div'), { textContent: 'Undo box' });
+            const shift = () => parseFloat(getComputedStyle(box).translate) || 0;
+            const noteTexts = () => [...layer.root.querySelectorAll('.note-text')].map((node) => node.textContent);
+            const labelTexts = () => [...layer.root.querySelectorAll('.label-text')].map((node) => node.textContent);
+
+            box.style.cssText = 'width:80px;height:30px';
+            document.body.append(box);
+            state.undo.length = 0;
+            state.redo.length = 0;
+
+            nudge(box, 10, 0);
+            nudge(box, 10, 0);
+            undo();
+            equal(shift(), 10, 'after one undo: ');
+            redo();
+            equal(shift(), 20, 'after redo: ');
+            undo();
+            undo();
+            equal(shift(), 0, 'after two undos: ');
+            redo();
+            redo();
+            equal(shift(), 20, 'after two redos: ');
+
+            // A note typed after it was made keeps its text when a later step is undone.
+            const item = createNote(300, 300, 340, 340, '#e5484d');
+            const text = item.note.querySelector('.note-text');
+
+            text.textContent = 'Keep me';
+            text.dispatchEvent(new Event('input', { bubbles: true }));
+            nudge(box, 5, 0);
+            undo();
+            equal(noteTexts().includes('Keep me'), true, 'typed note kept: ');
+            undo();
+            equal(noteTexts().includes('Keep me'), false, 'note undone: ');
+            redo();
+            equal(noteTexts().includes('Keep me'), true, 'note redone with its text: ');
+
+            // A label is one step once typed: undo takes it away, redo brings it back.
+            const label = createLabel({ shape: null, x: 200, y: 400, side: 'right' });
+            const labelText = label.element.querySelector('.label-text');
+
+            labelText.textContent = 'Label me';
+            labelText.dispatchEvent(new Event('input', { bubbles: true }));
+            labelText.dispatchEvent(new FocusEvent('focusout'));
+            await wait(50);
+            undo();
+            equal(labelTexts().includes('Label me'), false, 'label undone: ');
+            redo();
+            equal(labelTexts().includes('Label me'), true, 'label redone: ');
+
+            // A new change after an undo ends what could be redone.
+            undo();
+            nudge(box, 1, 0);
+            equal(state.redo.length, 0, 'redo cleared by a new change: ');
+
+            while (state.undo.length) {
+                undo();
+            }
+
+            box.remove();
+        });
+
         let failed = 0;
 
         for (const { name, run } of tests) {

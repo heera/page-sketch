@@ -24,7 +24,7 @@ freeze menus/tooltips, export PNG. No build step.
 - Our UI fields get keys via `element.onPageSketchKey`: keyboard.js stops every key at the window.
 - Two shadow-DOM hosts on `<html>`: toolbar (z 2147483647) above the drawing layer (z 2147483646).
 - Page changes are overrides in our own stylesheet so framework re-renders cannot erase them (decision 001).
-- Every change pushes a reverse function onto `state.undo`.
+- Every change calls `record()` once it is done; undo/redo swap whole-sketch snapshots (`core/history.js`, decision 005).
 - Tests are manual: `python3 test/serve.py`, then `test/index.html` and `test/rerender.html`; export needs the unpacked extension on `test/long.html` and `test/panel.html` (those pages do not start the tool themselves).
 - Check imports: `npm install` once, then `npm run check` (or `TSC=/path/to/tsc npm run check`).
 - `store/`: Chrome Web Store assets (demo page, scenes, promo tile, `shots/`); `bin/package.sh` builds the upload zip in `dist/`.

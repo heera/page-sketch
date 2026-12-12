@@ -2,9 +2,9 @@
  * The toolbar, its menus and toast, and the minimized bubble (fixed to the viewport).
  */
 import { TOOLBAR_STYLES } from './toolbar-styles.js';
-import { CUT_SHAPES, ICONS, INSERT_POSITIONS, INSERT_PRESETS, MODES, Z_TOOLBAR } from '../config.js';
+import { CUT_SHAPES, ICONS, INSERT_POSITIONS, INSERT_PRESETS, LINE_WIDTHS, MODES, Z_TOOLBAR } from '../config.js';
 import { state } from '../state.js';
-import { undo } from '../core/history.js';
+import { redo, undo } from '../core/history.js';
 import { startFresh } from '../core/persist.js';
 import { createHelp, describe } from './help.js';
 import { deactivate, minimize, restoreFromMinimized, setMode } from '../core/lifecycle.js';
@@ -31,6 +31,8 @@ export let bubble;
 export let modeButtons;
 export let colorInput;
 export let undoButton;
+export let redoButton;
+export let lineOptions;
 export let freezeButton;
 export let exportButton;
 export let moreButton;
@@ -63,6 +65,7 @@ export function createToolbar() {
                 <div class="crumbs"></div>
                 <div class="notice" hidden><span class="notice-text"></span><button class="notice-action" hidden></button><button class="notice-close" title="Dismiss">×</button></div>
                 <div class="options cut-options" hidden></div>
+                <div class="options line-options" hidden></div>
                 <div class="hint"></div>
             </div>
             <div class="toast"></div>
@@ -153,6 +156,7 @@ export function createToolbar() {
     });
 
     undoButton = toolButton('undo', 'Undo', undo, '⌘Z', 'Takes back the last change, one step at a time');
+    redoButton = toolButton('redo', 'Redo', redo, '⇧⌘Z', 'Brings back what Undo took away');
     freezeButton = toolButton('freeze', 'Freeze', () => (state.frozen ? unfreeze() : freezeAfterCountdown()), 'F',
         'Keeps hover menus and tooltips open so you can change them. The button waits 3 s: open the menu meanwhile.');
     addButton = toolButton('add', 'Add', () => toggleMenu('.add-menu'), '',
@@ -300,6 +304,25 @@ function buildCutOptions() {
     }
 
     setCutShape(state.cutShape);
+
+    lineOptions = ui.querySelector('.line-options');
+
+    for (const option of LINE_WIDTHS) {
+        const button = document.createElement('button');
+
+        // A sample of the line itself, so the choice needs no reading.
+        button.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16" style="stroke-width:${option.width}"/></svg><span>${option.label}</span>`;
+        button.dataset.width = String(option.width);
+        button.addEventListener('click', () => setLineWidth(option.width));
+        lineOptions.append(button);
+    }
+
+    setLineWidth(state.lineWidth);
+}
+
+export function setLineWidth(width) {
+    state.lineWidth = width;
+    lineOptions.querySelectorAll('button').forEach((button) => button.classList.toggle('on', Number(button.dataset.width) === width));
 }
 
 export function setCutShape(shape) {

@@ -12,6 +12,17 @@ export const DRAW_MODES = new Set(['pen', 'arrow', 'box', 'circle', 'note', 'lab
 export const AUTO_LABEL_MODES = new Set(['arrow', 'box', 'circle']);
 
 /**
+ * Tools that draw a line, and the widths they offer (the middle one is the default).
+ */
+export const LINE_MODES = new Set(['pen', 'arrow', 'box', 'circle']);
+
+export const LINE_WIDTHS = [
+    { width: 2, label: 'Thin' },
+    { width: 3, label: 'Normal' },
+    { width: 6, label: 'Bold' },
+];
+
+/**
  * Toolbar icons: 24x24 stroke paths, drawn in the current text colour.
  */
 export const ICONS = {
@@ -26,6 +37,7 @@ export const ICONS = {
     label: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
     erase: '<path d="M8 20h12M5 15l9-9 5 5-8 8H8z"/>',
     undo: '<path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/>',
+    redo: '<path d="M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3"/>',
     freeze: '<path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9 4l3 2 3-2M9 20l3-2 3 2"/>',
     export: '<path d="M12 3v12m-5-5l5 5 5-5M5 21h14"/>',
     styles: '<path d="M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
@@ -93,6 +105,7 @@ export const SHORTCUTS = [
     ['Alt + arrows', 'Resize 1 px (Shift: 10 px)'],
     ['Delete', 'Hide the selected element (added ones are removed)'],
     ['⌘/Ctrl + Z', 'Undo'],
+    ['⌘/Ctrl + Shift + Z', 'Redo'],
     ['Esc', 'Deselect, finish typing'],
 ];
 

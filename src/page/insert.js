@@ -147,11 +147,7 @@ export function removeInsertion(element) {
         state.selected = null;
     }
 
-    record(() => {
-        insertion.removed = false;
-        attach(insertion);
-        state.selected = insertion.element;
-    });
+    record();
 
     return true;
 }
@@ -240,14 +236,7 @@ function place(element, position, { html, anchorElement = null, point = null }) 
     insertions.push(insertion);
     state.selected = element;
     setMode('move');
-    record(() => {
-        insertion.removed = true;
-        element.remove();
-
-        if (state.selected === element) {
-            state.selected = null;
-        }
-    });
+    record();
 
     return insertion;
 }

@@ -35,7 +35,7 @@ export function startShape(event) {
         clearPendingCut();
     }
 
-    const stroke = { stroke: state.color, 'stroke-width': 3, fill: 'none', class: 'shape' };
+    const stroke = { stroke: state.color, 'stroke-width': state.lineWidth, fill: 'none', class: 'shape' };
     const round = { 'stroke-linecap': 'round', 'stroke-linejoin': 'round' };
     const shapes = {
         pen: () => svgElement('polyline', { ...stroke, ...round, points: `${x},${y}` }),
@@ -129,7 +129,7 @@ export function finishShape(event) {
         return;
     }
 
-    record(() => removeShape(draft.node));
+    record();
 
     if (state.autoLabel && AUTO_LABEL_MODES.has(draft.mode)) {
         createLabel({ shape: draft.node, ...labelAnchor(draft.node), recorded: true });

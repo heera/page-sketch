@@ -7,6 +7,7 @@ import { eraseUnderPointer } from './erase.js';
 import { finishShape, growShape, startShape } from './shapes.js';
 import { makeHost } from '../util/dom.js';
 import { saveSoon } from '../core/persist.js';
+import { keepTyping } from '../core/history.js';
 
 export let layerHost;
 export let layer;
@@ -38,8 +39,11 @@ export function createLayer() {
     capture.addEventListener('pointermove', growShape);
     capture.addEventListener('pointerup', finishShape);
     root.addEventListener('pointerdown', eraseUnderPointer, true);
-    // Typing in notes and labels does not pass through undo; save it too.
-    root.addEventListener('input', saveSoon);
+    // Typing in notes and labels is not an undo step; keep it for the next step and save it.
+    root.addEventListener('input', () => {
+        keepTyping();
+        saveSoon();
+    });
 }
 
 export function sizeLayer() {

@@ -4,7 +4,7 @@
 import { state } from '../state.js';
 import { record } from '../core/history.js';
 import { removeInsertion } from './insert.js';
-import { overrideFor, restore, snapshot, writeOverrides } from './overrides.js';
+import { overrideFor, snapshot, writeOverrides } from './overrides.js';
 
 /**
  * Moves with the CSS `translate` property, which stacks on top of any
@@ -57,12 +57,11 @@ export function finishMove() {
         return;
     }
 
-    record(() => restore(override, before));
+    record();
 }
 
 export function nudge(element, dx, dy) {
     const override = overrideFor(element);
-    const before = snapshot(override);
     const base = override.translate ?? readTranslate(element);
 
     if (getComputedStyle(element).display === 'inline') {
@@ -71,7 +70,7 @@ export function nudge(element, dx, dy) {
 
     override.translate = { x: base.x + dx, y: base.y + dy };
     writeOverrides();
-    record(() => restore(override, before));
+    record();
 }
 
 export function hide(element) {
@@ -81,12 +80,11 @@ export function hide(element) {
     }
 
     const override = overrideFor(element);
-    const before = snapshot(override);
 
     override.hidden = true;
     writeOverrides();
     state.selected = null;
-    record(() => restore(override, before));
+    record();
 }
 
 export function readTranslate(element) {

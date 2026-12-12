@@ -3,7 +3,7 @@
  */
 import { CUT_SHAPES, MODES } from '../config.js';
 import { state } from '../state.js';
-import { undo } from '../core/history.js';
+import { redo, undo } from '../core/history.js';
 import { setMode } from '../core/lifecycle.js';
 import { clearPendingCut, cutPending } from '../page/cut.js';
 import { toggleFreeze } from '../page/freeze.js';
@@ -54,6 +54,11 @@ export function onKeyDown(event) {
  */
 export function handleKey(event) {
     const key = event.key;
+
+    if ((event.metaKey || event.ctrlKey) && ((key.toLowerCase() === 'z' && event.shiftKey) || key.toLowerCase() === 'y')) {
+        redo();
+        return true;
+    }
 
     if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === 'z') {
         undo();

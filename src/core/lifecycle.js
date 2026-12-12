@@ -1,14 +1,14 @@
 /**
  * Turning the tool on and off, minimizing, and switching tools.
  */
-import { DRAW_MODES, MODES } from '../config.js';
+import { DRAW_MODES, LINE_MODES, MODES } from '../config.js';
 import { state } from '../state.js';
 import { root, sizeLayer } from '../draw/layer.js';
 import { clearPendingCut } from '../page/cut.js';
 import { unfreeze } from '../page/freeze.js';
 import { clearForcedState } from '../page/force-state.js';
 import { paintOutlines } from '../ui/outlines.js';
-import { bar, bubble, closeMenus, cutOptions, hint, modeButtons, uiHost } from '../ui/toolbar.js';
+import { bar, bubble, closeMenus, cutOptions, hint, lineOptions, modeButtons, uiHost } from '../ui/toolbar.js';
 
 /**
  * Shows the toolbar and turns the current mode back on.
@@ -76,6 +76,7 @@ export function setMode(mode) {
     }
 
     cutOptions.hidden = mode !== 'cut';
+    lineOptions.hidden = !LINE_MODES.has(mode);
 
     root.classList.toggle('drawing', DRAW_MODES.has(mode));
     root.classList.toggle('erasing', mode === 'erase');

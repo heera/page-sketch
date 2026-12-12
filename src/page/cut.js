@@ -8,7 +8,7 @@
  */
 import { state } from '../state.js';
 import { record } from '../core/history.js';
-import { overrideFor, restore, snapshot, writeOverrides } from './overrides.js';
+import { overrideFor, writeOverrides } from './overrides.js';
 import { componentOf, pickable } from './select.js';
 import { hideToast, showToast } from '../ui/toolbar.js';
 
@@ -100,7 +100,6 @@ function applyCut(gesture) {
     }
 
     const override = overrideFor(element);
-    const before = snapshot(override);
 
     // Masks do not apply to plain inline boxes such as <a> or <span>.
     if (getComputedStyle(element).display === 'inline') {
@@ -110,7 +109,7 @@ function applyCut(gesture) {
     override.cuts.push(cut);
     state.selected = element;
     writeOverrides();
-    record(() => restore(override, before));
+    record();
 }
 
 /**

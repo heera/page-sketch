@@ -21,5 +21,8 @@ export const state = {
     drag: null,
     draft: null,
     undo: [],
+    // Whole-sketch snapshots to go forward to again after an undo (see history.js).
+    redo: [],
+    lineWidth: 3,
     frame: 0,
 };

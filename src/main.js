@@ -5,6 +5,7 @@ import { FREEZE_BLOCKED, ISOLATED } from './config.js';
 import { state } from './state.js';
 import { activate, toggle } from './core/lifecycle.js';
 import { restoreSaved } from './core/persist.js';
+import { startHistory } from './core/history.js';
 import { createLayer, layerHost, sizeLayer } from './draw/layer.js';
 import { watchScreens } from './draw/screens.js';
 import { onKeyDown } from './input/keyboard.js';
@@ -61,6 +62,7 @@ export function start() {
 
     new ResizeObserver(sizeLayer).observe(document.documentElement);
     activate();
+    startHistory();
     restoreSaved();
 
     return {

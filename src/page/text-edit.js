@@ -3,7 +3,7 @@
  */
 import { state } from '../state.js';
 import { record } from '../core/history.js';
-import { findTarget, overrideFor, ownText, putText, restore, snapshot } from './overrides.js';
+import { overrideFor, ownText, restore, snapshot } from './overrides.js';
 
 /**
  * Makes the clicked element editable until it loses focus, then keeps the
@@ -52,16 +52,7 @@ export function beginTextEdit(element, point = null) {
                 return;
             }
 
-            record(() => {
-                const element = findTarget(override);
-                const shown = override.text;
-
-                restore(override, before);
-
-                if (element && ownText(element) === shown) {
-                    putText(element, before.text ?? originalText);
-                }
-            });
+            record();
         },
         { once: true },
     );

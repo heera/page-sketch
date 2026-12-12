@@ -3,7 +3,7 @@
  */
 import { state } from '../state.js';
 import { record } from '../core/history.js';
-import { overrideFor, restore, snapshot, writeOverrides } from './overrides.js';
+import { overrideFor, snapshot, writeOverrides } from './overrides.js';
 
 /**
  * Drags a handle of the selected element. Sizes are border-box pixels taken
@@ -53,7 +53,7 @@ export function startResize(direction, event) {
         handle.removeEventListener('pointerup', stop);
 
         if (override.width !== before.width || override.height !== before.height) {
-            record(() => restore(override, before));
+            record();
         }
     };
 
@@ -62,7 +62,7 @@ export function startResize(direction, event) {
 }
 
 export function resizeBy(element, dw, dh) {
-    const { override, before } = prepareResize(element, { width: Boolean(dw), height: Boolean(dh) });
+    const { override } = prepareResize(element, { width: Boolean(dw), height: Boolean(dh) });
     const rect = element.getBoundingClientRect();
 
     if (dw) {
@@ -74,7 +74,7 @@ export function resizeBy(element, dw, dh) {
     }
 
     writeOverrides();
-    record(() => restore(override, before));
+    record();
 }
 
 export function resetSize(direction) {
@@ -85,7 +85,6 @@ export function resetSize(direction) {
     }
 
     const override = overrideFor(element);
-    const before = snapshot(override);
 
     if (direction.includes('e')) {
         override.width = null;
@@ -96,7 +95,7 @@ export function resetSize(direction) {
     }
 
     writeOverrides();
-    record(() => restore(override, before));
+    record();
 }
 
 /**

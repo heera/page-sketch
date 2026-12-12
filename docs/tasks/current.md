@@ -76,6 +76,8 @@ copying; other-domain stylesheets cannot be read) and edits go to override.state
 `:hover, [data-ps-hover]` rules. Notes say "on hover, color: a → b"; CSS gets a `selector:hover {}` rule.
 Self-test 9/9 (the states test failed on the code before).
 
-After the 1.0.0 zip (for 1.1.0): clicking the tool in use again goes back to Select (self-test 10/10).
+After the 1.0.0 zip (1.1.0): clicking the tool in use again goes back to Select; redo (⇧⌘Z, ⌘Y, button)
+with undo rebuilt on snapshots (decision 005); line width Thin/Normal/Bold under the drawing tools. Self-test 11/11;
+checked by hand: buttons, keys, bold box, and styles + text + added element + cut through undo-all/redo-all.
 
 Ideas not built: save/restore per URL, line width picker, redo.

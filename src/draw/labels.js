@@ -125,7 +125,7 @@ export function createLabel({ shape, x, y, side, recorded = false, restored = nu
 
         if (!item.recorded) {
             item.recorded = true;
-            record(() => element.remove());
+            record();
         }
     });
 

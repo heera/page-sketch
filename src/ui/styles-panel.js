@@ -7,7 +7,7 @@ import { state } from '../state.js';
 import { record } from '../core/history.js';
 import { insertions } from '../page/insert.js';
 import { clearForcedState, forceState } from '../page/force-state.js';
-import { findTarget, isActive, overrideFor, overrides, restore, snapshot, stateChanges, writeOverrides } from '../page/overrides.js';
+import { findTarget, isActive, overrideFor, overrides, snapshot, stateChanges, writeOverrides } from '../page/overrides.js';
 import { PANEL_STYLES } from './styles-panel-styles.js';
 import { buildReport } from '../share/report.js';
 import { copyText } from '../util/dom.js';
@@ -510,7 +510,7 @@ function commitEdit() {
     edit = null;
 
     if (JSON.stringify(snapshot(override)) !== JSON.stringify(before)) {
-        record(() => restore(override, before));
+        record();
     }
 }
 

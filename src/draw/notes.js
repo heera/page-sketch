@@ -51,7 +51,7 @@ export function createNote(anchorX, anchorY, x, y, color, restored = null) {
         return item;
     }
 
-    record(() => detachNote(item));
+    record();
 
     const text = note.querySelector('.note-text');
 
@@ -100,10 +100,7 @@ export function makeNoteDraggable(item) {
                 return;
             }
 
-            record(() => {
-                Object.assign(item.note.style, before);
-                updateLeader(item);
-            });
+            record();
         };
 
         handle.addEventListener('pointermove', move);
@@ -113,10 +110,7 @@ export function makeNoteDraggable(item) {
 
 export function removeNote(item) {
     detachNote(item);
-    record(() => {
-        root.appendChild(item.note);
-        svg.appendChild(item.leader);
-    });
+    record();
 }
 
 export function detachNote(item) {

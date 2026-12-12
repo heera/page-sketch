@@ -311,6 +311,19 @@
             sheet.remove();
         });
 
+        // Clicking the tool in use again goes back to Select; clicking Select again keeps Select.
+        test('clicking the active tool again goes back to Select', async () => {
+            const { state } = await import('/src/state.js');
+            const { modeButtons } = await import('/src/ui/toolbar.js');
+
+            modeButtons.get('pen').click();
+            equal(state.mode, 'pen', 'first click: ');
+            modeButtons.get('pen').click();
+            equal(state.mode, 'move', 'second click: ');
+            modeButtons.get('move').click();
+            equal(state.mode, 'move', 'Select again: ');
+        });
+
         let failed = 0;
 
         for (const { name, run } of tests) {

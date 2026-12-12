@@ -76,4 +76,6 @@ copying; other-domain stylesheets cannot be read) and edits go to override.state
 `:hover, [data-ps-hover]` rules. Notes say "on hover, color: a → b"; CSS gets a `selector:hover {}` rule.
 Self-test 9/9 (the states test failed on the code before).
 
+After the 1.0.0 zip (for 1.1.0): clicking the tool in use again goes back to Select (self-test 10/10).
+
 Ideas not built: save/restore per URL, line width picker, redo.

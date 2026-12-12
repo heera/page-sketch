@@ -120,7 +120,10 @@ export function createToolbar() {
         }
 
         lastGroup = mode.group;
-        modeButtons.set(mode.id, toolButton(mode.id, mode.label, () => setMode(mode.id), mode.key.toUpperCase(), mode.hint));
+        // Clicking the tool in use again goes back to Select, as in most drawing apps.
+        const pick = () => setMode(state.mode === mode.id && mode.id !== 'move' ? 'move' : mode.id);
+
+        modeButtons.set(mode.id, toolButton(mode.id, mode.label, pick, mode.key.toUpperCase(), mode.hint));
     }
 
     tools.append(divider());

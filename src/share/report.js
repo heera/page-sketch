@@ -9,7 +9,7 @@ import { labels } from '../draw/labels.js';
 import { layerHost, root, svg } from '../draw/layer.js';
 import { onOtherScreen } from '../draw/screens.js';
 import { insertions } from '../page/insert.js';
-import { cssPath, findTarget, isActive, overrides } from '../page/overrides.js';
+import { cssPath, findTarget, isActive, overrides, stateChanges } from '../page/overrides.js';
 import { componentOf, pickable } from '../page/select.js';
 import { uiHost } from '../ui/toolbar.js';
 
@@ -45,6 +45,10 @@ export function buildReport() {
             element,
             lines: changeLines(override),
             css: cssDeclarations(override),
+            stateCss: stateChanges(override).map(([item, styles]) => ({
+                pseudo: item.pseudo,
+                lines: Object.entries(styles).map(([property, value]) => `${property}: ${value};`),
+            })),
         };
 
         changes.push(change);
@@ -163,6 +167,16 @@ function changeLines(override) {
         lines.push(before !== undefined && before !== '' ? `${property}: ${tidy(before)} → ${tidy(value)}` : `${property}: ${tidy(value)}`);
     }
 
+    for (const [item, styles] of stateChanges(override)) {
+        const originals = override.originalStates?.[item.id] ?? {};
+
+        for (const [property, value] of Object.entries(styles)) {
+            const before = originals[property];
+
+            lines.push(`${item.words}, ${before !== undefined && before !== '' ? `${property}: ${tidy(before)} → ${tidy(value)}` : `${property}: ${tidy(value)}`}`);
+        }
+    }
+
     if (override.text !== null && override.text !== override.originalText) {
         lines.push(`text: "${override.originalText ?? ''}" → "${override.text}"`);
     }
@@ -205,9 +219,18 @@ function cssDeclarations(override) {
 }
 
 function cssText(changes) {
+    const block = (selector, lines) => `${selector} {\n${lines.map((line) => `    ${line}`).join('\n')}\n}`;
+
     return changes
-        .filter((change) => change.css.length)
-        .map((change) => `/* ${change.number}. ${safeComment(change.name)} */\n${change.selector} {\n${change.css.map((line) => `    ${line}`).join('\n')}\n}`)
+        .filter((change) => change.css.length || change.stateCss.length)
+        .map((change) =>
+            [
+                `/* ${change.number}. ${safeComment(change.name)} */`,
+                ...(change.css.length ? [block(change.selector, change.css)] : []),
+                // Each state as its own rule: ".link:hover, .link:focus" works in any stylesheet.
+                ...change.stateCss.map((state) => block(`${change.selector}${state.pseudo}`, state.lines)),
+            ].join('\n'),
+        )
         .join('\n\n');
 }
 

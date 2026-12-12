@@ -261,6 +261,55 @@
             equal(result.restStillThere, true, 'rest of the element: ');
         });
 
+        // Hover/focus/pressed: the panel forces the page's own state look, and edits apply in that state only.
+        test('the styles panel shows and changes the hover state', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const { state } = await import('/src/state.js');
+            const { stylesPanelOpen, toggleStylesPanel } = await import('/src/ui/styles-panel.js');
+            const { buildReport } = await import('/src/share/report.js');
+            const sheet = Object.assign(document.createElement('style'), { textContent: '.hover-me { color: rgb(0, 0, 0); } .hover-me:hover { color: rgb(255, 0, 0); }' });
+            const link = Object.assign(document.createElement('a'), { className: 'hover-me', textContent: 'Hover me', href: '#' });
+
+            document.head.append(sheet);
+            document.body.append(link);
+            state.selected = link;
+
+            if (!stylesPanelOpen()) {
+                toggleStylesPanel();
+            }
+
+            await wait(200);
+
+            const panelRoot = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).find((root) => root?.querySelector('.panel'));
+            const pick = (name) => panelRoot.querySelector(`.states [data-state="${name}"]`).click();
+            const colorOf = () => getComputedStyle(link).color;
+
+            pick('hover');
+            await wait(200);
+            equal(colorOf(), 'rgb(255, 0, 0)', "page's own hover look: ");
+
+            const input = panelRoot.querySelector('.row[data-property="color"] .value');
+
+            input.focus();
+            input.value = 'rgb(0, 128, 0)';
+            input.dispatchEvent(new Event('input'));
+            input.blur();
+            await wait(200);
+            equal(colorOf(), 'rgb(0, 128, 0)', 'hover edit while forced: ');
+
+            pick('normal');
+            await wait(200);
+            equal(colorOf(), 'rgb(0, 0, 0)', 'normal look untouched: ');
+
+            const report = buildReport();
+            const change = report.changes.find((item) => item.element === link);
+
+            equal(/\.hover-me:hover \{\s+color: rgb\(0, 128, 0\);/.test(report.css), true, 'CSS has a :hover rule: ');
+            equal(change?.lines.some((line) => line === 'on hover, color: #ff0000 → #008000'), true, 'notes say "on hover": ');
+            link.remove();
+            sheet.remove();
+        });
+
         let failed = 0;
 
         for (const { name, run } of tests) {

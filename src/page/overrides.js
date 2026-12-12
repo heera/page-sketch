@@ -1,7 +1,7 @@
 /**
  * Page changes kept in our own stylesheet so React, Vue and friends cannot erase them.
  */
-import { ADDED_ATTRIBUTE, ID_ATTRIBUTE } from '../config.js';
+import { ADDED_ATTRIBUTE, ELEMENT_STATES, ID_ATTRIBUTE } from '../config.js';
 import { layerHost } from '../draw/layer.js';
 import { freezeStyle } from './freeze.js';
 import { cutMaskDeclarations } from './cut.js';
@@ -57,10 +57,13 @@ export function overrideFor(element) {
         text: null,
         originalText: null,
         styles: {},
+        // Changes for one state only, e.g. { hover: { color: '#fff' } }; see ELEMENT_STATES.
+        states: {},
         cuts: [],
         // How it looked before any change, for "from → to" in shared notes.
         initial: initialLook(element),
         originalStyles: {},
+        originalStates: {},
     };
 
     element.setAttribute(ID_ATTRIBUTE, override.id);
@@ -81,7 +84,13 @@ function initialLook(element) {
  * anchors refer to it). Its element is found later, as the page renders.
  */
 export function loadOverride(saved) {
-    const override = { ...saved, styles: { ...saved.styles }, cuts: saved.cuts.map((cut) => ({ ...cut })) };
+    const override = {
+        ...saved,
+        styles: { ...saved.styles },
+        states: copyStates(saved.states),
+        originalStates: copyStates(saved.originalStates),
+        cuts: saved.cuts.map((cut) => ({ ...cut })),
+    };
 
     overrides.set(override.id, override);
     nextId = Math.max(nextId, Number(override.id) + 1);
@@ -97,13 +106,29 @@ export function snapshot(override) {
         hidden: override.hidden,
         text: override.text,
         styles: { ...override.styles },
+        states: copyStates(override.states),
         cuts: override.cuts.map((cut) => ({ ...cut })),
     };
+}
+
+function copyStates(states = {}) {
+    return Object.fromEntries(Object.entries(states).map(([name, styles]) => [name, { ...styles }]));
+}
+
+/**
+ * The state changes that hold anything, as [state, styles] pairs in ELEMENT_STATES order.
+ */
+export function stateChanges(override) {
+    return ELEMENT_STATES.filter((item) => Object.keys(override.states?.[item.id] ?? {}).length).map((item) => [
+        item,
+        override.states[item.id],
+    ]);
 }
 
 export function restore(override, before) {
     Object.assign(override, before, {
         styles: { ...before.styles },
+        states: copyStates(before.states),
         cuts: before.cuts.map((cut) => ({ ...cut })),
     });
     writeOverrides();
@@ -120,6 +145,7 @@ export function isActive(override) {
             override.width !== null ||
             override.height !== null ||
             Object.keys(override.styles).length ||
+            stateChanges(override).length ||
             override.cuts.length,
     );
 }
@@ -148,6 +174,14 @@ export function writeOverrides() {
 
         if (declarations.length) {
             rules.push(`[${ID_ATTRIBUTE}="${override.id}"] { ${declarations.join('; ')}; }`);
+        }
+
+        // A state change shows in the real state and while the styles panel forces that state.
+        for (const [item, styles] of stateChanges(override)) {
+            const element = `[${ID_ATTRIBUTE}="${override.id}"]`;
+            const body = Object.entries(styles).map(([property, value]) => `${property}: ${value} !important`);
+
+            rules.push(`${element}${item.pseudo}, ${element}[${item.attribute}] { ${body.join('; ')}; }`);
         }
     }
 

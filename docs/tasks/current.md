@@ -70,4 +70,10 @@ Colour button is now a painter's palette (dot read as "record", square as "stop"
 "changed element". Cut fallback (clip-path, for sites that block data: images) proven by test/strict.html;
 Copy notes checked by pasting. test/selftest.html: 8/8.
 
+States (12-13, in 1.0.0): the styles panel has Normal · Hover · Focus · Pressed.
+Picking one forces the page's own state look on the element (page/force-state.js, reusing freeze's rule
+copying; other-domain stylesheets cannot be read) and edits go to override.states[state], written as
+`:hover, [data-ps-hover]` rules. Notes say "on hover, color: a → b"; CSS gets a `selector:hover {}` rule.
+Self-test 9/9 (the states test failed on the code before).
+
 Ideas not built: save/restore per URL, line width picker, redo.

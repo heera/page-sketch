@@ -150,7 +150,19 @@ export const ISOLATED = [
     'input',
 ];
 
-export const FROZEN_STATES = /:(hover|focus-within|focus-visible|focus)(?![\w-])/g;
+export const FROZEN_STATES = /:(hover|focus-within|focus-visible|focus|active)(?![\w-])/g;
+
+/**
+ * Element states the styles panel can show and change. `pseudo` is the CSS
+ * state; `attribute` is set on the element to force that look (freeze.js rewrites
+ * the page's own state rules to it).
+ */
+export const ELEMENT_STATES = [
+    { id: 'normal', label: 'Normal' },
+    { id: 'hover', label: 'Hover', pseudo: ':hover', attribute: 'data-ps-hover', words: 'on hover' },
+    { id: 'focus', label: 'Focus', pseudo: ':focus', attribute: 'data-ps-focus', words: 'on focus' },
+    { id: 'active', label: 'Pressed', pseudo: ':active', attribute: 'data-ps-active', words: 'while pressed' },
+];
 
 export const ID_ATTRIBUTE = 'data-page-sketch';
 

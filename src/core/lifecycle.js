@@ -6,6 +6,7 @@ import { state } from '../state.js';
 import { root, sizeLayer } from '../draw/layer.js';
 import { clearPendingCut } from '../page/cut.js';
 import { unfreeze } from '../page/freeze.js';
+import { clearForcedState } from '../page/force-state.js';
 import { paintOutlines } from '../ui/outlines.js';
 import { bar, bubble, closeMenus, cutOptions, hint, modeButtons, uiHost } from '../ui/toolbar.js';
 
@@ -31,6 +32,7 @@ export function deactivate() {
     uiHost.style.display = 'none';
     root.classList.remove('drawing', 'erasing');
     unfreeze();
+    clearForcedState();
 }
 
 /**

@@ -20,7 +20,7 @@ No DevTools, no design file, no code. Your changes are visible only to you.
 
 Change
 - Select anything and drag it, resize it, or edit its text.
-- Styles panel: colours (with an eyedropper), sizes, spacing and fonts.
+- Styles panel: colours (with an eyedropper), sizes, spacing and fonts, also for hover, focus and pressed.
 - Cut out part of an element with a rectangle, circle or free shape.
 - Add buttons, cards, images or your own HTML; copy and paste elements.
 - Works on React, Vue and other apps: changes stay when the page re-renders.

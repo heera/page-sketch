@@ -2,11 +2,12 @@
  * Styles panel: the selected element's current styles, editable, plus every
  * change on the page as CSS to copy. Lives in the toolbar's shadow root.
  */
-import { LENGTH_PROPERTIES, STYLE_GROUPS } from '../config.js';
+import { ELEMENT_STATES, LENGTH_PROPERTIES, STYLE_GROUPS } from '../config.js';
 import { state } from '../state.js';
 import { record } from '../core/history.js';
 import { insertions } from '../page/insert.js';
-import { findTarget, isActive, overrideFor, overrides, restore, snapshot, writeOverrides } from '../page/overrides.js';
+import { clearForcedState, forceState } from '../page/force-state.js';
+import { findTarget, isActive, overrideFor, overrides, restore, snapshot, stateChanges, writeOverrides } from '../page/overrides.js';
 import { PANEL_STYLES } from './styles-panel-styles.js';
 import { buildReport } from '../share/report.js';
 import { copyText } from '../util/dom.js';
@@ -25,9 +26,17 @@ let allSearch;
 let allList;
 let changesList;
 
+let stateBar;
+let stateNote;
+
 let shownFor = null;
 let dirty = true;
 let edit = null;
+
+/**
+ * The state the panel shows and changes ('normal', 'hover', ...; see ELEMENT_STATES).
+ */
+let pickedState = 'normal';
 
 /**
  * Builds the (hidden) panel; called once by main.js after the toolbar.
@@ -45,6 +54,10 @@ export function createStylesPanel() {
             <button class="close" title="Close (S)">${icon('close')}</button>
         </header>
         <div class="target"></div>
+        <div class="states" role="group" aria-label="State">
+            ${ELEMENT_STATES.map((item) => `<button data-state="${item.id}">${item.label}</button>`).join('')}
+        </div>
+        <p class="state-note" hidden></p>
         <div class="body"></div>
         <details class="all">
             <summary>All properties</summary>
@@ -63,6 +76,14 @@ export function createStylesPanel() {
     allSearch = panel.querySelector('.search');
     allList = panel.querySelector('.list');
     changesList = panel.querySelector('.change-list');
+    stateBar = panel.querySelector('.states');
+    stateNote = panel.querySelector('.state-note');
+
+    for (const button of stateBar.querySelectorAll('button')) {
+        button.addEventListener('click', () => pickState(button.dataset.state));
+    }
+
+    showPickedState();
 
     for (const group of STYLE_GROUPS) {
         const section = document.createElement('section');
@@ -89,7 +110,38 @@ export function toggleStylesPanel() {
     commitEdit();
     panel.hidden = !panel.hidden;
     stylesButton.classList.toggle('on', !panel.hidden);
+
+    // A closed panel leaves the page in its normal state.
+    if (panel.hidden) {
+        pickedState = 'normal';
+        clearForcedState();
+        showPickedState();
+    }
+
     dirty = true;
+}
+
+/**
+ * Shows and edits one state of the selected element: the page shows that look
+ * (forced, as in DevTools) and changes apply only in that state.
+ */
+function pickState(stateId) {
+    commitEdit();
+    pickedState = stateId;
+    forceState(shownFor, pickedState);
+    showPickedState();
+    dirty = true;
+}
+
+function showPickedState() {
+    const item = ELEMENT_STATES.find((entry) => entry.id === pickedState);
+
+    for (const button of stateBar.querySelectorAll('button')) {
+        button.classList.toggle('on', button.dataset.state === pickedState);
+    }
+
+    stateNote.hidden = pickedState === 'normal';
+    stateNote.textContent = `Changes apply ${item.words} only`;
 }
 
 export function stylesPanelOpen() {
@@ -117,6 +169,7 @@ export function syncStylesPanel() {
         // Switching elements ends an edit in progress on the old one.
         commitEdit();
         shownFor = element;
+        forceState(element, pickedState);
         dirty = true;
     }
 
@@ -132,6 +185,8 @@ function render(element) {
     panel.classList.toggle('empty', !element);
     targetLabel.textContent = element ? labelOf(element) : 'Select an element to see and change its styles';
 
+    markStatesWithChanges(element);
+
     if (element) {
         const computed = getComputedStyle(element);
         const authored = authoredStyles(element);
@@ -146,6 +201,23 @@ function render(element) {
     }
 
     renderChanges();
+}
+
+/**
+ * A dot on each state button whose state has changes on this element.
+ */
+function markStatesWithChanges(element) {
+    const id = element?.getAttribute('data-page-sketch');
+    const override = id ? overrides.get(id) : null;
+    const changed = new Set(override ? stateChanges(override).map(([item]) => item.id) : []);
+
+    if (override && isActive(override) && Object.keys(authoredFor(override, 'normal')).length) {
+        changed.add('normal');
+    }
+
+    for (const button of stateBar.querySelectorAll('button')) {
+        button.classList.toggle('has', changed.has(button.dataset.state));
+    }
 }
 
 /**
@@ -323,6 +395,10 @@ function changeBlocks() {
             lines.push(`${property}: ${value};`);
         }
 
+        for (const [item, styles] of stateChanges(override)) {
+            lines.push(`&${item.pseudo} {`, ...Object.entries(styles).map(([property, value]) => `    ${property}: ${value};`), '}');
+        }
+
         if (override.cuts.length) {
             lines.push(`/* ${override.cuts.length} part(s) cut away: preview only */`);
         }
@@ -464,20 +540,28 @@ function applyValue(row, raw) {
     }
 
     const override = edit.override;
+    const normal = pickedState === 'normal';
+    const styles = normal ? override.styles : (override.states[pickedState] ??= {});
+    const originals = normal ? override.originalStyles : (override.originalStates[pickedState] ??= {});
 
     // Remember the page's own value the first time, for "from → to" in shared notes.
-    if (!(property in override.originalStyles)) {
-        override.originalStyles[property] = getComputedStyle(shownFor).getPropertyValue(property);
+    // In a state, the element is forced into it, so this is the page's own look in that state.
+    if (!(property in originals)) {
+        originals[property] = getComputedStyle(shownFor).getPropertyValue(property);
     }
 
     if (value === '') {
-        delete override.styles[property];
+        delete styles[property];
     } else {
-        override.styles[property] = value;
+        styles[property] = value;
+    }
+
+    if (!normal && !Object.keys(styles).length) {
+        delete override.states[pickedState];
     }
 
     // Width/height from the resize handles count as this row's value; the row replaces or clears it.
-    if (property === 'width' || property === 'height') {
+    if (normal && (property === 'width' || property === 'height')) {
         override[property] = null;
     }
 
@@ -580,14 +664,19 @@ function normalize(property, raw) {
 }
 
 /**
- * Our changes to the element as CSS values, including a size set by dragging.
+ * Our changes to the element in the picked state as CSS values, including a
+ * size set by dragging (normal state only).
  */
 function authoredStyles(element) {
     const id = element.getAttribute('data-page-sketch');
     const override = id ? overrides.get(id) : null;
 
-    if (!override) {
-        return {};
+    return override ? authoredFor(override, pickedState) : {};
+}
+
+function authoredFor(override, stateId) {
+    if (stateId !== 'normal') {
+        return { ...(override.states?.[stateId] ?? {}) };
     }
 
     const sizes = {};

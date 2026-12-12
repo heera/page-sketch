@@ -9,7 +9,7 @@ import { canPersist } from '../core/persist.js';
  * The four things to know, shown in the welcome card and the Help menu.
  */
 const STEPS = [
-    ['Change', 'Select anything (V) and drag it, resize it from its corner, or double-click text to edit it. Styles (S) changes colours, sizes and spacing.'],
+    ['Change', 'Select anything (V) and drag it, resize it from its corner, or double-click text to edit it. Styles (S) changes colours, sizes and spacing, also just for hover, focus or pressed.'],
     ['Add', 'Add ready-made buttons, cards or your own HTML; copy and paste elements; drop an image onto the page.'],
     ['Explain', 'Draw arrows, boxes and notes (A, R, N) to say why.'],
     ['Share', 'Share & export: a share file anyone can open, notes to paste in an issue or chat, or a picture.'],

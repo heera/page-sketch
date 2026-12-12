@@ -18,6 +18,19 @@ export const PANEL_STYLES = `
         padding: 8px 12px; font: 11px/1.4 ui-monospace, Menlo, monospace; color: #93c5fd;
         border-bottom: 1px solid #2e2e33; word-break: break-all;
     }
+    .panel .states { display: flex; gap: 2px; margin: 8px 12px 0; padding: 2px; background: #27272a; border-radius: 7px; }
+    .panel .states button {
+        flex: 1; position: relative; padding: 4px 0; border: 0; border-radius: 5px; background: none;
+        color: #a1a1aa; font: 500 11px/1.4 system-ui, sans-serif; cursor: pointer;
+    }
+    .panel .states button:hover { color: #fafafa; }
+    .panel .states button.on { background: #3f3f46; color: #fafafa; }
+    /* This state has changes on the selected element. */
+    .panel .states button.has::after {
+        content: ""; position: absolute; top: 3px; right: 5px; width: 5px; height: 5px; border-radius: 50%; background: #60a5fa;
+    }
+    .panel .state-note { margin: 6px 12px 0; color: #71717a; font: 11px/1.4 system-ui, sans-serif; }
+    .panel.empty .states, .panel.empty .state-note { display: none; }
     .panel.empty .target { color: #a1a1aa; font: 12px/1.4 system-ui, sans-serif; }
     .panel.empty .body, .panel.empty .all { display: none; }
     .panel .body, .panel .all, .panel .changes { flex: none; }

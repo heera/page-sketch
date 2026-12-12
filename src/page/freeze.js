@@ -111,7 +111,7 @@ export function blockWhileFrozen(event) {
 }
 
 /**
- * Every :hover / :focus rule the page has, rewritten to match our
+ * Every :hover / :focus / :active rule the page has, rewritten to match our
  * attributes instead, inside the same @media / @supports wrappers.
  * Stylesheets from other domains cannot be read and are skipped.
  */
@@ -122,7 +122,7 @@ export function frozenStateRules() {
     const walk = (list, wrap) => {
         for (const rule of list) {
             if (rule instanceof CSSStyleRule) {
-                if (/:(hover|focus)/.test(rule.selectorText)) {
+                if (/:(hover|focus|active)/.test(rule.selectorText)) {
                     rules.push(wrap(`${rule.selectorText.replace(FROZEN_STATES, swap)} { ${rule.style.cssText} }`));
                 }
             } else if (rule instanceof CSSMediaRule) {

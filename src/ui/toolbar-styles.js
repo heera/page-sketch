@@ -125,6 +125,7 @@ export const TOOLBAR_STYLES = `
     .box { position: fixed; pointer-events: none; display: none; }
     .box.hover { outline: 1px dashed #3b82f6; background: rgba(59, 130, 246, .06); }
     .box.sel { outline: 2px solid #3b82f6; }
+    .box.sel.in-state { outline: 1px dashed #60a5fa; outline-offset: 5px; }
     .handle {
         position: absolute; display: none; width: 10px; height: 10px;
         background: #fff; border: 2px solid #3b82f6; border-radius: 2px; pointer-events: auto;

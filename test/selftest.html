@@ -287,6 +287,7 @@
             pick('hover');
             await wait(200);
             equal(colorOf(), 'rgb(255, 0, 0)', "page's own hover look: ");
+            equal(panelRoot.querySelector('.box.sel').classList.contains('in-state'), true, 'selection frame steps off the element: ');
 
             const input = panelRoot.querySelector('.row[data-property="color"] .value');
 

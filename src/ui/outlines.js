@@ -8,6 +8,7 @@ import { isPending } from '../page/insert.js';
 import { findTarget, overrides } from '../page/overrides.js';
 import { syncStylesPanel } from './styles-panel.js';
 import { crumbs, hoverBox, selBox } from './toolbar.js';
+import { forcedStateOf } from '../page/force-state.js';
 
 export function paintOutlines() {
     if (!state.active) {
@@ -36,6 +37,8 @@ export function paintOutlines() {
         renderCrumbs();
     }
     selBox.classList.toggle('resizable', state.mode === 'move' && Boolean(state.selected));
+    // A forced hover/focus look often has its own border or ring: keep our frame off it.
+    selBox.classList.toggle('in-state', Boolean(state.selected) && forcedStateOf(state.selected) !== 'normal');
     syncStylesPanel();
     state.frame = requestAnimationFrame(paintOutlines);
 }

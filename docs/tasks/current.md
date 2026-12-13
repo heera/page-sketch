@@ -80,4 +80,8 @@ After the 1.0.0 zip (1.1.0): clicking the tool in use again goes back to Select;
 with undo rebuilt on snapshots (decision 005); line width Thin/Normal/Bold under the drawing tools. Self-test 11/11;
 checked by hand: buttons, keys, bold box, and styles + text + added element + cut through undo-all/redo-all.
 
+1.1.1 (built 2026-12-14, upload after 1.1.0 passes review): a box spanning ~the full window height or width
+(sidebar column, top bar) counts as layout, so a click inside picks the piece under the pointer; U selects the
+region. Self-test 12/12. Not doing: selecting single `<br>` lines, since that needs an added element and we never add one.
+
 Ideas not built: save/restore per URL, line width picker, redo.

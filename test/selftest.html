@@ -395,6 +395,37 @@
             box.remove();
         });
 
+        // A full-height sidebar with a background is a layout column, not a thing:
+        // pointing at a line of text inside it picks that line (heera.it sidebar).
+        test('pieces inside a full-height sidebar are picked, not the whole sidebar', async () => {
+            const { componentOf } = await import('/src/page/select.js');
+            const side = document.createElement('aside');
+
+            side.style.cssText = 'position:fixed;left:-9999px;top:0;width:300px;height:100vh;background:#111';
+            side.innerHTML = `
+                <div class="brand"><p class="desc">Software Developer</p></div>
+                <div class="foot">
+                    <div class="toggle" style="border:1px solid #333;width:100px;height:30px"><span>x</span></div>
+                    <p class="colophon">© 2026 Sheikh Heera</p>
+                </div>`;
+            document.body.append(side);
+
+            try {
+                const desc = side.querySelector('.desc');
+                const colophon = side.querySelector('.colophon');
+                const foot = side.querySelector('.foot');
+                const toggle = side.querySelector('.toggle');
+
+                equal(componentOf(desc), desc, 'tagline: ');
+                equal(componentOf(colophon), colophon, 'footer line: ');
+                equal(componentOf(foot), foot, 'footer gap: ');
+                equal(componentOf(toggle.querySelector('span')), toggle, 'boxed piece still wins: ');
+                equal(componentOf(side), side, 'the sidebar itself: ');
+            } finally {
+                side.remove();
+            }
+        });
+
         let failed = 0;
 
         for (const { name, run } of tests) {

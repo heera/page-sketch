@@ -83,8 +83,10 @@ export function stepInto(outer, inner) {
 /**
  * The nearest box a person would call "a thing": a control or link, a
  * semantic block, or anything with its own background, border or shadow.
- * Boxes covering most of the screen are skipped, so a click inside a
- * card never grabs the page wrapper.
+ * Layout regions (most of the screen, or a full-height column or full-width
+ * band such as a sidebar or top bar) are skipped, so a click inside a card
+ * never grabs the page wrapper and a line of text in a sidebar is its own
+ * piece. U still selects the region.
  */
 export function componentOf(element) {
     const interactive = element.closest(INTERACTIVE);
@@ -94,7 +96,7 @@ export function componentOf(element) {
     }
 
     for (let node = element; node && node !== document.body; node = node.parentElement) {
-        if (isHuge(node)) {
+        if (isRegion(node)) {
             break;
         }
 
@@ -110,6 +112,16 @@ export function isHuge(element) {
     const rect = element.getBoundingClientRect();
 
     return rect.width * rect.height > innerWidth * innerHeight * 0.6;
+}
+
+/**
+ * Page layout rather than a thing: huge, or spanning (almost) the whole
+ * height or width of the window.
+ */
+export function isRegion(element) {
+    const rect = element.getBoundingClientRect();
+
+    return isHuge(element) || rect.height >= innerHeight * 0.9 || rect.width >= innerWidth * 0.9;
 }
 
 export function hasOwnBox(element) {

@@ -126,6 +126,14 @@ export const TOOLBAR_STYLES = `
     .box.hover { outline: 1px dashed #3b82f6; background: rgba(59, 130, 246, .06); }
     .box.sel { outline: 2px solid #3b82f6; }
     .box.sel.in-state { outline: 1px dashed #60a5fa; outline-offset: 5px; }
+    /* A wrapped inline element: frame each line piece, not the box around them. */
+    .box.split { outline: none; background: none; }
+    .box .lines { display: none; }
+    .box.split .lines { display: block; }
+    .box .line { position: absolute; }
+    .box.hover .line { outline: 1px dashed #3b82f6; background: rgba(59, 130, 246, .06); }
+    .box.sel .line { outline: 2px solid #3b82f6; }
+    .box.sel.in-state .line { outline: 1px dashed #60a5fa; outline-offset: 5px; }
     .handle {
         position: absolute; display: none; width: 10px; height: 10px;
         background: #fff; border: 2px solid #3b82f6; border-radius: 2px; pointer-events: auto;

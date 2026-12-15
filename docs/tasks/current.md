@@ -103,3 +103,9 @@ full-page export and saved sketches all work. `web-ext lint` not run. Not on add
 categories Web Development + Appearance, MIT, privacy policy = PRIVACY.md text). AMO caps the name at 45 characters, so the
 Firefox build is named "Page Sketch: Edit, Mark Up and Share Any Page" (bin/package-firefox.js). Validation: 0 errors,
 14 warnings (innerHTML; explained in the reviewer note). Waiting for the publish email (up to 24 h).
+
+2026-12-16 1.2.1: two picking fixes. (1) `elementAt()` in src/page/select.js: when the pointer is only over an
+element's ::before/::after overlay (a "stretched link" card, heera.it blog), pick the element really under the
+pointer, so the card is selected, not its title link. (2) src/ui/outlines.js frames each line piece of a wrapped
+inline element (a link over two lines had one paragraph-wide box). Self-test 15/15 (both new tests failed first).
+Checked by hand on test/index.html (Option-click on a wrapped link).

@@ -10,7 +10,7 @@ import { beginTextEdit, hasOwnText } from './text-edit.js';
  * Alt (or Text mode) picks the exact element under it.
  */
 export function pickTarget(event) {
-    const element = pickable(event.target);
+    const element = elementAt(event);
 
     if (!element || state.mode !== 'move' || event.altKey) {
         return element;
@@ -29,7 +29,7 @@ export function pickTarget(event) {
  * toward the pointer. On the innermost piece, edit its text.
  */
 export function drillOrEdit(event) {
-    const inner = pickable(event.target);
+    const inner = elementAt(event);
     const selected = state.selected;
 
     if (!inner) {
@@ -133,6 +133,35 @@ export function hasOwnBox(element) {
     );
 
     return visibleBackground || border || style.backgroundImage !== 'none' || style.boxShadow !== 'none';
+}
+
+/**
+ * The page element really under the pointer. The event target can be an
+ * element whose ::before/::after overlay covers a bigger box, such as a
+ * "stretched link" that makes a whole card clickable: its own box is only
+ * the title, so picking it would select the title wherever the card is
+ * pointed at. Then take the topmost element under the pointer whose own box
+ * holds the point (the excerpt, the card), as if the overlay were not there.
+ */
+export function elementAt(event) {
+    const target = pickable(event.target);
+    const { clientX: x, clientY: y } = event;
+
+    if (!target || holds(target, x, y) || !document.elementsFromPoint) {
+        return target;
+    }
+
+    const under = document
+        .elementsFromPoint(x, y)
+        .find((node) => node.localName !== 'page-sketch' && holds(node, x, y));
+
+    return pickable(under) ?? target;
+}
+
+function holds(element, x, y) {
+    return [...element.getClientRects()].some(
+        (rect) => x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom,
+    );
 }
 
 /**

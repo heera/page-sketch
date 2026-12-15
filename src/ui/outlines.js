@@ -65,9 +65,61 @@ export function placeBox(box, element) {
         height: `${rect.height}px`,
     });
 
+    const lines = outlineLines(box, element, rect);
+
     if (box === selBox) {
-        box.firstElementChild.textContent = describe(element, rect);
+        const tag = box.querySelector(':scope > .tag');
+
+        tag.textContent = describe(element, rect);
+        // On a wrapped link the box's corner is empty page: put the label over the first line.
+        tag.style.left = lines.length ? `${lines[0].left - rect.left - 2}px` : '';
+        tag.style.top = lines.length ? `${lines[0].top - rect.top - 20}px` : '';
     }
+}
+
+/**
+ * An inline element that wraps (a link running onto the next line) has one
+ * box per line, and its bounding box takes in the whole width of both lines,
+ * which reads as "the paragraph is selected". So the box draws no frame of
+ * its own and frames each line piece instead. Returns those pieces, relative
+ * to the window, or an empty list when the element is one plain box.
+ */
+function outlineLines(box, element, rect) {
+    const lines = [...element.getClientRects()].filter((line) => line.width && line.height);
+    const split = lines.length > 1;
+    let layer = box.querySelector(':scope > .lines');
+
+    box.classList.toggle('split', split);
+
+    if (!split) {
+        layer?.replaceChildren();
+        return [];
+    }
+
+    if (!layer) {
+        layer = document.createElement('div');
+        layer.className = 'lines';
+        box.prepend(layer);
+    }
+
+    while (layer.children.length > lines.length) {
+        layer.lastElementChild.remove();
+    }
+
+    while (layer.children.length < lines.length) {
+        layer.append(Object.assign(document.createElement('div'), { className: 'line' }));
+    }
+
+    lines.forEach((line, index) => {
+        Object.assign(layer.children[index].style, {
+            left: `${line.left - rect.left}px`,
+            top: `${line.top - rect.top}px`,
+            width: `${line.width}px`,
+            height: `${line.height}px`,
+        });
+    });
+
+    return lines;
 }
 
 export function describe(element, rect) {

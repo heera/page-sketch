@@ -430,6 +430,84 @@
             }
         });
 
+        // A "stretched link" card (heera.it blog cards): the title link's ::after covers the
+        // whole card. Pointing at the excerpt must pick the card, not the title.
+        test('a card with a stretched title link is picked as the card', async () => {
+            const select = await import('/src/page/select.js');
+            const { pickTarget } = select;
+            const { state } = await import('/src/state.js');
+            const box = document.createElement('div');
+
+            box.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483000;background:#fff';
+            box.innerHTML = `
+                <style>.sl-card a::after { content: ""; position: absolute; inset: 0; }</style>
+                <article class="sl-card" style="position:relative;width:300px;border:1px solid #333">
+                    <h3><a href="#x">Card title</a></h3>
+                    <p class="sl-excerpt" style="height:60px">Excerpt text</p>
+                </article>`;
+            document.body.append(box);
+
+            const mode = state.mode;
+
+            try {
+                const card = box.querySelector('.sl-card');
+                const link = box.querySelector('a');
+                const excerpt = box.querySelector('.sl-excerpt');
+                const at = (node) => {
+                    const r = node.getBoundingClientRect();
+                    const x = r.left + 10;
+                    const y = r.top + r.height / 2;
+
+                    return { target: document.elementFromPoint(x, y), clientX: x, clientY: y, altKey: false };
+                };
+
+                state.mode = 'move';
+                equal(at(excerpt).target, link, 'the overlay is on top: ');
+                equal(pickTarget(at(excerpt)), card, 'pointing at the excerpt: ');
+                equal(pickTarget(at(link)), link, 'pointing at the title itself: ');
+                equal(select.elementAt(at(excerpt)), excerpt, 'exact piece under the overlay: ');
+            } finally {
+                state.mode = mode;
+                box.remove();
+            }
+        });
+
+        // A link that wraps onto the next line: its bounding box spans both lines, so a single
+        // frame around it looked like the whole paragraph was selected (heera.it about text).
+        test('a wrapped link is framed line by line, not as one big box', async () => {
+            const { placeBox } = await import('/src/ui/outlines.js');
+            const box = document.createElement('div');
+            const para = document.createElement('p');
+
+            box.innerHTML = '<span class="tag"></span>';
+            para.style.cssText = 'position:fixed;left:0;top:0;width:220px;font:16px/20px monospace';
+            para.innerHTML = 'aaaaaaaaaaaaaaa <a href="#x">Stack Overflow</a> rest';
+            document.body.append(para, box);
+
+            try {
+                const link = para.querySelector('a');
+                const pieces = link.getClientRects();
+
+                equal(pieces.length, 2, 'test link wraps: ');
+                placeBox(box, link);
+
+                const lines = [...box.querySelectorAll('.lines .line')];
+
+                equal(box.classList.contains('split'), true, 'box drops its own frame: ');
+                equal(lines.length, 2, 'one frame per line: ');
+                const px = (value) => Math.round(parseFloat(value));
+
+                equal(px(lines[0].style.width), Math.round(pieces[0].width), 'first line width: ');
+                equal(px(lines[1].style.left), Math.round(pieces[1].left - link.getBoundingClientRect().left), 'second line starts at the left: ');
+
+                placeBox(box, para);
+                equal(box.classList.contains('split'), false, 'a plain block gets one frame again: ');
+            } finally {
+                para.remove();
+                box.remove();
+            }
+        });
+
         // Firefox has no EyeDropper: its colour rows must not offer a button that cannot work.
         test('no eyedropper button in a browser without an eyedropper', async () => {
             const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));

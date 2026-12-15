@@ -4,7 +4,7 @@
  * the selected element.
  */
 import { state } from '../state.js';
-import { layerHost } from '../draw/layer.js';
+import { layerHost, svg } from '../draw/layer.js';
 import { showToast, uiHost } from '../ui/toolbar.js';
 import { nextFrames, wait } from '../util/dom.js';
 
@@ -69,6 +69,7 @@ export async function exportPng(kind) {
  */
 export async function grabViewport() {
     uiHost.style.setProperty('visibility', 'hidden', 'important');
+    svg.classList.add('capturing');
 
     try {
         await nextFrames(2);
@@ -82,6 +83,7 @@ export async function grabViewport() {
         return response.dataUrl;
     } finally {
         uiHost.style.removeProperty('visibility');
+        svg.classList.remove('capturing');
     }
 }
 

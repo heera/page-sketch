@@ -17,6 +17,7 @@ import { duplicateSelected, insertHtml } from '../page/insert.js';
 import { resetSize, startResize } from '../page/resize.js';
 import { makeHost } from '../util/dom.js';
 import { toggleStylesPanel } from './styles-panel.js';
+import { finishRestyle, restyleSelectedShape } from '../draw/shape-select.js';
 
 export let uiHost;
 export let ui;
@@ -153,7 +154,9 @@ export function createToolbar() {
     colorInput.addEventListener('input', () => {
         state.color = colorInput.value;
         showColor();
+        restyleSelectedShape({ color: state.color });
     });
+    colorInput.addEventListener('change', finishRestyle);
 
     undoButton = toolButton('undo', 'Undo', undo, '⌘Z', 'Takes back the last change, one step at a time');
     redoButton = toolButton('redo', 'Redo', redo, '⇧⌘Z', 'Brings back what Undo took away');
@@ -313,7 +316,13 @@ function buildCutOptions() {
         // A sample of the line itself, so the choice needs no reading.
         button.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16" style="stroke-width:${option.width}"/></svg><span>${option.label}</span>`;
         button.dataset.width = String(option.width);
-        button.addEventListener('click', () => setLineWidth(option.width));
+        button.addEventListener('click', () => {
+            setLineWidth(option.width);
+
+            if (restyleSelectedShape({ width: option.width })) {
+                finishRestyle();
+            }
+        });
         lineOptions.append(button);
     }
 

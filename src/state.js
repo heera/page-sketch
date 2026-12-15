@@ -17,6 +17,8 @@ export const state = {
     modeBeforeMinimize: 'move',
     hovered: null,
     selected: null,
+    // A finished drawing picked in Select mode (see draw/shape-select.js).
+    selectedShape: null,
     pressedComponent: null,
     drag: null,
     draft: null,

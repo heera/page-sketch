@@ -57,9 +57,9 @@ export function labelAt(x, y) {
 
 /**
  * Finds the topmost drawing within a few pixels of the point.
- * Rectangles and circles also count when clicked inside.
+ * Rectangles and circles also count when clicked inside, unless `strokeOnly`.
  */
-export function shapeAt(x, y) {
+export function shapeAt(x, y, { strokeOnly = false } = {}) {
     const point = svg.createSVGPoint();
     const reach = [-6, -3, 0, 3, 6];
     const shapes = [...svg.querySelectorAll('.shape')].filter((shape) => !onOtherScreen(shape)).reverse();
@@ -68,7 +68,7 @@ export function shapeAt(x, y) {
         point.x = x;
         point.y = y;
 
-        if (shape.tagName !== 'polyline' && shape.tagName !== 'line' && shape.isPointInFill(point)) {
+        if (!strokeOnly && shape.tagName !== 'polyline' && shape.tagName !== 'line' && shape.isPointInFill(point)) {
             return true;
         }
 

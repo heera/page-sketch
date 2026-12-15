@@ -14,6 +14,7 @@ import { pickable, stepInto } from '../page/select.js';
 import { toggleStylesPanel } from '../ui/styles-panel.js';
 import { closeMenus, setCutShape, ui } from '../ui/toolbar.js';
 import { isOurs } from '../util/dom.js';
+import { shapeKey } from '../draw/shape-select.js';
 
 export function onKeyDown(event) {
     if (!state.active || state.minimized) {
@@ -72,6 +73,10 @@ export function handleKey(event) {
 
     if ((event.metaKey || event.ctrlKey) && key.toLowerCase() === 'd' && state.selected) {
         duplicateSelected();
+        return true;
+    }
+
+    if (shapeKey(event)) {
         return true;
     }
 

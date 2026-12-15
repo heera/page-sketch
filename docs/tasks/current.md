@@ -85,3 +85,10 @@ checked by hand: buttons, keys, bold box, and styles + text + added element + cu
 region. Self-test 12/12. Not doing: selecting single `<br>` lines, since that needs an added element and we never add one.
 
 Ideas not built: save/restore per URL, line width picker, redo.
+
+2026-12-15: finished drawings are selectable in Select mode (src/draw/shape-select.js): click a
+drawing's line (not the inside of a box, so the page there stays selectable), drag to move (its text
+follows), handles on arrow ends and box/circle corners, arrows nudge, Delete removes, colour picker and
+line width restyle it. Outline/handles are hidden in PNG capture. Tested by hand on test/index.html:
+select, move, reshape, bold, recolour (arrowhead + label follow), delete, undo, click inside a box.
+Not tested: as the packed extension, share file/report with a selection showing.

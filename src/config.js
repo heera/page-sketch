@@ -93,6 +93,7 @@ export const SHORTCUTS = [
     ['B', 'Interact with the page'],
     ['T', 'Edit text'],
     ['D A R C N L E', 'Pen, arrow, rectangle, circle, note, text on drawing, eraser'],
+    ['V, click a drawing', 'Select it: drag to move, handles reshape, colour and width change it, Delete removes'],
     ['X', 'Cut: drag to mark a part, Delete cuts it, Esc cancels; X again switches shape'],
     ['F', 'Freeze menus and tooltips open'],
     ['S', 'Show or hide the styles panel'],

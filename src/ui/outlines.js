@@ -7,13 +7,16 @@ import { pageModeOn } from '../core/lifecycle.js';
 import { isPending } from '../page/insert.js';
 import { findTarget, overrides } from '../page/overrides.js';
 import { syncStylesPanel } from './styles-panel.js';
-import { crumbs, hoverBox, selBox } from './toolbar.js';
+import { crumbs, hoverBox, lineOptions, selBox } from './toolbar.js';
 import { forcedStateOf } from '../page/force-state.js';
+import { paintShapeSelection } from '../draw/shape-select.js';
+import { LINE_MODES } from '../config.js';
 
 export function paintOutlines() {
     if (!state.active) {
         state.frame = 0;
         hoverBox.style.display = selBox.style.display = 'none';
+        paintShapeSelection();
         return;
     }
 
@@ -40,6 +43,9 @@ export function paintOutlines() {
     // A forced hover/focus look often has its own border or ring: keep our frame off it.
     selBox.classList.toggle('in-state', Boolean(state.selected) && forcedStateOf(state.selected) !== 'normal');
     syncStylesPanel();
+    paintShapeSelection();
+    // A selected drawing's line width can be changed, so its options show in Select mode too.
+    lineOptions.hidden = !LINE_MODES.has(state.mode) && !state.selectedShape;
     state.frame = requestAnimationFrame(paintOutlines);
 }
 

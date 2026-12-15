@@ -7,6 +7,7 @@ import { dragTo, finishMove, startMove } from './move.js';
 import { componentOf, drillOrEdit, pickTarget, pickable } from './select.js';
 import { beginTextEdit } from './text-edit.js';
 import { isOurs } from '../util/dom.js';
+import { clearShapeSelection, pressShape } from '../draw/shape-select.js';
 
 export function onPagePointerDown(event) {
     if (!pageModeOn() || isOurs(event)) {
@@ -25,11 +26,20 @@ export function onPagePointerDown(event) {
         editing.blur();
     }
 
+    // A finished drawing under the pointer wins over the page element below it.
+    if (state.mode === 'move' && event.button === 0 && !event.altKey && pressShape(event)) {
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        return;
+    }
+
     const element = pickTarget(event);
 
     if (!element) {
         return;
     }
+
+    clearShapeSelection();
 
     event.stopImmediatePropagation();
 

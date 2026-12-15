@@ -36,12 +36,19 @@ console.log(zip);
 /**
  * Firefox runs MV3 background code as an event page (`scripts`), not a
  * service worker, and needs an add-on id and a data-collection statement.
+ * addons.mozilla.org also caps the name at 45 characters (Chrome allows 75).
  */
 function firefoxManifest(chrome) {
     const { background, ...rest } = chrome;
+    const name = 'Page Sketch: Edit, Mark Up and Share Any Page';
+
+    if (name.length > 45) {
+        throw new Error(`The Firefox name has ${name.length} characters; addons.mozilla.org allows 45.`);
+    }
 
     return {
         ...rest,
+        name,
         background: {
             scripts: [background.service_worker],
         },

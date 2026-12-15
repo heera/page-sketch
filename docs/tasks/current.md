@@ -98,3 +98,8 @@ Not tested: as the packed extension, share file/report with a selection showing.
 failed first with 3 buttons). Self-test 13/13 in Chrome and in headless Firefox (`?report`, results in the
 serve.py log). The user tested the real add-on in Firefox 162 (about:debugging): icon, shortcut, edits, drawings,
 full-page export and saved sketches all work. `web-ext lint` not run. Not on addons.mozilla.org yet.
+
+2026-12-16 later: submitted to addons.mozilla.org as 1.2.0 (listed, Firefox desktop only, slug page-sketch,
+categories Web Development + Appearance, MIT, privacy policy = PRIVACY.md text). AMO caps the name at 45 characters, so the
+Firefox build is named "Page Sketch: Edit, Mark Up and Share Any Page" (bin/package-firefox.js). Validation: 0 errors,
+14 warnings (innerHTML; explained in the reviewer note). Waiting for the publish email (up to 24 h).

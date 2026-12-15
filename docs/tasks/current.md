@@ -92,3 +92,9 @@ follows), handles on arrow ends and box/circle corners, arrows nudge, Delete rem
 line width restyle it. Outline/handles are hidden in PNG capture. Tested by hand on test/index.html:
 select, move, reshape, bold, recolour (arrowhead + label follow), delete, undo, click inside a box.
 Not tested: as the packed extension, share file/report with a selection showing.
+
+2026-12-16: Firefox build (decision 006). `bin/package-firefox.js` → `dist/firefox/` and
+`dist/page-sketch-firefox-<version>.zip`. Eyedropper button hidden where the browser has none (new self-test,
+failed first with 3 buttons). Self-test 13/13 in Chrome and in headless Firefox (`?report`, results in the
+serve.py log). The user tested the real add-on in Firefox 162 (about:debugging): icon, shortcut, edits, drawings,
+full-page export and saved sketches all work. `web-ext lint` not run. Not on addons.mozilla.org yet.

@@ -27,7 +27,8 @@ freeze menus/tooltips, export PNG. No build step.
 - Every change calls `record()` once it is done; undo/redo swap whole-sketch snapshots (`core/history.js`, decision 005).
 - Tests are manual: `python3 test/serve.py`, then `test/index.html` and `test/rerender.html`; export needs the unpacked extension on `test/long.html` and `test/panel.html` (those pages do not start the tool themselves).
 - Check imports: `npm install` once, then `npm run check` (or `TSC=/path/to/tsc npm run check`).
+- Firefox: `node bin/package-firefox.js` → `dist/firefox/` + zip, same `src/`, own manifest (decision 006).
 - `store/`: Chrome Web Store assets (demo page, scenes, promo tile, `shots/`); `bin/package.sh` builds the upload zip in `dist/`.
 - Decisions: `docs/decisions/`. Hand-over notes: `docs/tasks/current.md`.
 
-- Self-test: `python3 test/serve.py`, open http://127.0.0.1:8765/test/selftest.html (title says PASS n/n). Add a test for every bug fixed.
+- Self-test: `python3 test/serve.py`, open http://127.0.0.1:8765/test/selftest.html (title says PASS n/n). In Firefox too: add `?report` and each result is logged by `test/serve.py`. Add a test for every bug fixed.

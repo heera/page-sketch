@@ -193,7 +193,11 @@
             const row = panelRoot.querySelector('.row[data-property="border-color"]');
             const input = row.querySelector('.value');
 
-            row.querySelector('.pick').focus();
+            // Only browsers with an eyedropper have its button (Firefox has none).
+            if ('EyeDropper' in window) {
+                row.querySelector('.pick').focus();
+            }
+
             input.value = '#2463eb';
             input.dispatchEvent(new Event('input'));
             await wait(200);
@@ -426,6 +430,58 @@
             }
         });
 
+        // Firefox has no EyeDropper: its colour rows must not offer a button that cannot work.
+        test('no eyedropper button in a browser without an eyedropper', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const frame = document.createElement('iframe');
+
+            frame.style.cssText = 'position:absolute;left:-9999px;width:900px;height:700px';
+            frame.srcdoc = '<!DOCTYPE html><p>Box</p>';
+            document.body.append(frame);
+            await new Promise((resolve) => (frame.onload = resolve));
+
+            try {
+                const win = frame.contentWindow;
+                const script = win.document.createElement('script');
+
+                // A fresh window gets its own copy of the modules, built without an eyedropper.
+                delete win.EyeDropper;
+                script.type = 'module';
+                script.textContent = `
+                    const { start } = await import('/src/main.js');
+                    const { state } = await import('/src/state.js');
+                    const { toggleStylesPanel } = await import('/src/ui/styles-panel.js');
+
+                    start();
+                    state.selected = document.querySelector('p');
+                    toggleStylesPanel();
+                    window.ready = true;`;
+                win.document.body.append(script);
+
+                for (let tries = 0; !win.ready && tries < 50; tries++) {
+                    await wait(100);
+                }
+
+                await wait(200);
+
+                const panelRoot = [...win.document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).find((root) => root?.querySelector('.panel'));
+
+                equal(Boolean(panelRoot?.querySelector('.row .color')), true, 'colour rows still there: ');
+                equal(panelRoot.querySelectorAll('.pick').length, 0, 'eyedropper buttons: ');
+            } finally {
+                frame.remove();
+            }
+        });
+
+        // ?report sends each result to the test server's log, for browsers run headless (Firefox).
+        // Read once: some tests reset the address, which drops the query.
+        const reporting = new URLSearchParams(location.search).has('report');
+        const report = (line) => {
+            if (reporting) {
+                fetch(`/report?${encodeURIComponent(line)}`).catch(() => {});
+            }
+        };
+
         let failed = 0;
 
         for (const { name, run } of tests) {
@@ -442,10 +498,13 @@
             }
 
             results.append(item);
+            report(item.textContent);
         }
 
         fixture.innerHTML = '';
         document.title = failed ? `FAIL ${failed}/${tests.length}` : `PASS ${tests.length}/${tests.length}`;
+
+        report(document.title);
     </script>
 </body>
 </html>

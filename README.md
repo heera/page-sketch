@@ -10,6 +10,14 @@ edit text, draw shapes and pin notes, then share it. Your sketch is kept in this
 3. Pin the extension, then click its icon (or press **Alt+Shift+S**) on any page.
    Click again to close the toolbar; your changes stay, and come back after a reload when you reopen it.
 
+### Firefox
+
+1. Run `node bin/package-firefox.js`. It builds `dist/firefox/` and the upload zip for addons.mozilla.org.
+2. Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on…** and pick
+   `dist/firefox/manifest.json`. Firefox removes it again when it closes.
+
+Firefox has no eyedropper, so colour fields there have no pick button. See `docs/decisions/006-firefox-build.md`.
+
 ## Toolbar
 
 One row at the bottom of the window (drag it by its dotted grip). Hover any icon for its name and key.
@@ -43,7 +51,7 @@ Editing a menu or tooltip: switch to Interact (B), open it, press F, then Select
   A notice says what came back; **Start fresh** (also under More) removes it. Nothing is sent anywhere
   (see [PRIVACY.md](PRIVACY.md)).
 - Hover any toolbar button for what it does; **?** has how it works and all shortcuts.
-- Colour fields in the styles panel have an eyedropper to pick a colour from the page.
+- Colour fields in the styles panel have an eyedropper to pick a colour from the page (Chrome only).
 
 ## Known limits
 

@@ -232,7 +232,7 @@ function createRow(property, kind) {
     row.innerHTML = `
         <span class="name" title="${property}">${property}</span>
         <span class="field">
-            ${kind === 'color' ? `<button class="pick" title="Pick a colour from the page">${icon('eyedropper')}</button><input class="color" type="color" tabindex="-1">` : ''}
+            ${kind === 'color' ? `${hasEyeDropper() ? `<button class="pick" title="Pick a colour from the page">${icon('eyedropper')}</button>` : ''}<input class="color" type="color" tabindex="-1">` : ''}
             <input class="value" spellcheck="false" ${options ? `list="ps-${property}"` : ''}>
             ${options ? `<datalist id="ps-${property}">${options.map((option) => `<option value="${option}">`).join('')}</datalist>` : ''}
         </span>
@@ -453,14 +453,17 @@ function copyCss() {
 }
 
 /**
+ * Whether the browser has an eyedropper (Chrome does, Firefox does not).
+ * Without one, colour rows show no pick button at all.
+ */
+function hasEyeDropper() {
+    return 'EyeDropper' in window;
+}
+
+/**
  * Eyedropper: picks any colour on screen (Chrome's built-in EyeDropper).
  */
 async function pickColor(row, input) {
-    if (!('EyeDropper' in window)) {
-        showToast('This browser has no eyedropper; Chrome 95 or newer has one');
-        return;
-    }
-
     const property = row.dataset.property;
 
     try {

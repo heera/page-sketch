@@ -3,7 +3,8 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "check": "node bin/check.js"
+        "check": "node bin/check.js",
+        "package:firefox": "node bin/package-firefox.js"
     },
     "devDependencies": {
         "typescript": "^5.4.0"

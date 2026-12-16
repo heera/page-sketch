@@ -6,6 +6,7 @@
  * Only as the extension (chrome.storage); the console copy used for
  * development does not save.
  */
+import { stopStress } from '../page/stress.js';
 import { state } from '../state.js';
 import { clearHistory, record } from './history.js';
 import { arrowHead } from '../draw/shapes.js';
@@ -125,6 +126,7 @@ export async function restoreSaved() {
  * Removes every change and drawing and forgets the saved sketch for this page.
  */
 export function startFresh() {
+    stopStress();
     wipe();
     clearHistory();
     saveSoon();

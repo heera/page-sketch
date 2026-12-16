@@ -132,3 +132,7 @@ Contrast check done: util/contrast.js + a "contrast" line under the text colour 
 Contrast fix (user found it on the heera.it hero: 1.4:1 for light text on a photo): the background is now what the browser
 stacks under the text (elementsFromPoint), not only parents; over a photo/gradient the panel offers "Measure on screen"
 (page/measure-contrast.js: screenshot with the text hidden, 90% of the pixels). User confirmed ≈11.8:1 on heera.it. Self-test 23/23.
+Dropped from 1.3.0: multiple sketches per page (low value: before/after covers one idea; A/B only pays off in one share
+file, which doubles capture work). Stress test done: page/stress.js, ⋯ menu; temporary DOM text/dir changes, stopped by
+text editing, closing and Start fresh; added elements skipped (their HTML is saved). Self-test 24/24.
+Left for 1.3.0: page palette, then dev-build source check, Firefox self-test, release.

@@ -19,6 +19,7 @@ import { makeHost } from '../util/dom.js';
 import { toggleStylesPanel } from './styles-panel.js';
 import { finishRestyle, restyleSelectedShape } from '../draw/shape-select.js';
 import { toggleCompare } from '../page/compare.js';
+import { STRESS_MODES, stressMode, toggleStress } from '../page/stress.js';
 
 export let uiHost;
 export let ui;
@@ -100,6 +101,9 @@ export function createToolbar() {
             <div class="menu more-menu">
                 <button class="marks">Show drawings<span class="check">✓</span></button>
                 <button class="auto">Ask for text after drawing<span class="check">✓</span></button>
+                <hr>
+                <p class="menu-title">Stress test <span>· the selection, or the whole page</span></p>
+                <div class="stress"></div>
                 <hr>
                 <button class="reset">Start fresh<small>Remove all changes and drawings on this page, and its saved sketch</small></button>
             </div>
@@ -212,6 +216,19 @@ export function createToolbar() {
         state.autoLabel = !state.autoLabel;
         event.currentTarget.classList.toggle('checked', state.autoLabel);
     });
+    for (const mode of STRESS_MODES) {
+        const button = document.createElement('button');
+
+        button.className = 'stress-mode';
+        button.dataset.mode = mode.id;
+        button.innerHTML = `${mode.label}<span class="check">✓</span><small>${mode.hint}</small>`;
+        button.addEventListener('click', () => {
+            closeMenus();
+            toggleStress(mode.id);
+        });
+        ui.querySelector('.stress').append(button);
+    }
+
     ui.querySelector('.reset').addEventListener('click', () => {
         closeMenus();
         startFresh();
@@ -371,6 +388,8 @@ export function divider() {
 }
 
 export function toggleMenu(selector) {
+    ui.querySelectorAll('.stress-mode').forEach((button) => button.classList.toggle('checked', button.dataset.mode === stressMode()));
+
     const menu = ui.querySelector(selector);
     const open = !menu.classList.contains('open');
 
@@ -416,6 +435,17 @@ export function showNotice(message, button = null) {
         : null;
     notice.querySelector('.notice-close').onclick = () => (notice.hidden = true);
     notice.hidden = false;
+}
+
+/**
+ * Hides the notice, or only one that starts with `prefix`, so another message stays.
+ */
+export function hideNotice(prefix = '') {
+    const notice = ui.querySelector('.notice');
+
+    if (notice.querySelector('.notice-text').textContent.startsWith(prefix)) {
+        notice.hidden = true;
+    }
 }
 
 export function showToast(message) {

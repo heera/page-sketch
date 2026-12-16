@@ -9,6 +9,7 @@ import { unfreeze } from '../page/freeze.js';
 import { clearForcedState } from '../page/force-state.js';
 import { showSketch } from '../page/compare.js';
 import { stopGuides } from '../page/guides.js';
+import { stopStress } from '../page/stress.js';
 import { paintOutlines } from '../ui/outlines.js';
 import { bar, bubble, closeMenus, cutOptions, hint, lineOptions, modeButtons, uiHost } from '../ui/toolbar.js';
 
@@ -29,6 +30,7 @@ export function activate() {
 export function deactivate() {
     // Closing while the original shows keeps the sketch on the page, as closing always does.
     showSketch();
+    stopStress();
     state.active = false;
     state.drag = null;
     stopGuides();

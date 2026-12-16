@@ -888,6 +888,61 @@
             }
         });
 
+        // Stress test: long text, long words, empty, right to left; on the selection only; all put back.
+        test('stress test changes only the selection and puts everything back', async () => {
+            const { stressed, stopStress, toggleStress, stressMode } = await import('/src/page/stress.js');
+            const { beginTextEdit } = await import('/src/page/text-edit.js');
+            const { state } = await import('/src/state.js');
+            const { ADDED_ATTRIBUTE } = await import('/src/config.js');
+
+            equal(stressed(' Buy now ', 'long'), ' Buy now Buy now Buy now ', 'long keeps the spaces: ');
+            equal(stressed('Buy', 'word').startsWith('Buy Rechtsschutzversicherungsgesellschaften'), true, 'long word: ');
+            equal(stressed('Buy', 'empty'), '', 'empty: ');
+
+            const area = document.createElement('div');
+
+            area.innerHTML = `
+                <div class="card" dir="ltr"><h3>Plan</h3><p>Fits <b>well</b></p><span ${ADDED_ATTRIBUTE}>Added</span></div>
+                <p class="outside">Outside</p>`;
+            document.body.append(area);
+
+            const card = area.querySelector('.card');
+            const before = card.innerHTML;
+
+            try {
+                state.selected = card;
+                toggleStress('long');
+                equal(card.querySelector('h3').textContent, 'Plan Plan Plan', 'title tripled: ');
+                equal(card.querySelector('b').textContent, 'well well well', 'nested text: ');
+                equal(card.querySelector(`[${ADDED_ATTRIBUTE}]`).textContent, 'Added', 'added element left alone: ');
+                equal(area.querySelector('.outside').textContent, 'Outside', 'outside the selection untouched: ');
+
+                // Another mode replaces the first, from the original text.
+                toggleStress('empty');
+                equal(card.querySelector('h3').textContent, '', 'empty: ');
+                toggleStress('empty');
+                equal(stressMode(), null, 'same mode again turns it off: ');
+                equal(card.innerHTML, before, 'everything back: ');
+
+                // Right to left keeps the element's own dir to put back.
+                toggleStress('rtl');
+                equal(card.getAttribute('dir'), 'rtl', 'rtl: ');
+                stopStress();
+                equal(card.getAttribute('dir'), 'ltr', 'own dir back: ');
+
+                // Editing text ends the test first, so stretched text is never saved as an edit.
+                toggleStress('long');
+                beginTextEdit(card.querySelector('h3'));
+                equal(stressMode(), null, 'stopped by text editing: ');
+                equal(card.querySelector('h3').textContent, 'Plan', 'text back before editing: ');
+                card.querySelector('h3').blur();
+            } finally {
+                stopStress();
+                state.selected = null;
+                area.remove();
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

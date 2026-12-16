@@ -81,6 +81,10 @@ export const TOOLBAR_STYLES = `
     .menu button .check { margin-left: auto; color: #60a5fa; visibility: hidden; }
     .menu button.checked .check { visibility: visible; }
     .menu hr { border: 0; border-top: 1px solid #3f3f46; margin: 4px 2px; }
+    .menu .menu-title { margin: 6px 10px 2px; font-weight: 600; color: #e4e4e7; }
+    .menu .menu-title span { font-weight: 400; color: #71717a; }
+    .menu button.stress-mode { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+    .menu button.stress-mode small { grid-column: 1 / -1; }
     .menu.help { width: 400px; max-height: min(70vh, 560px); overflow-y: auto; padding: 10px 14px; color: #d4d4d8; }
     .menu.help h3 { margin: 6px 0 6px; font-size: 12px; font-weight: 600; color: #fff; text-transform: none; }
     .menu.help h3 + table { margin-bottom: 8px; }

@@ -1,6 +1,7 @@
 /**
  * Editing text in place.
  */
+import { stopStress } from './stress.js';
 import { state } from '../state.js';
 import { record } from '../core/history.js';
 import { overrideFor, ownText, restore, snapshot } from './overrides.js';
@@ -13,6 +14,9 @@ export function beginTextEdit(element, point = null) {
     if (element.isContentEditable) {
         return;
     }
+
+    // Typing into stretched or emptied text would save the stress test as an edit.
+    stopStress();
 
     // Clicking empty space on a container should end editing, not open the whole section.
     if (!hasOwnText(element)) {

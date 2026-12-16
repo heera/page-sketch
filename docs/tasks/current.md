@@ -199,5 +199,5 @@ X, YouTube by hand in the user's Chrome). Fixed, each with a self-test: display:
 returns (f9f322f), panel clear of the toolbar (b7a6fc2), keys in edited text kept from the site + Firefox edit ending
 when the text is removed + Delete in the Cut tool (d85079b), page scripts hear no hover while a tool is on (beb4d7e).
 54/54 Chrome + Firefox, add-on check passes. Open: Stack Overflow logs "microphone not allowed" when recording starts
-(we ask for tab audio; recording itself unverified there). X: one drag jumped ~800 px once, not reproduced. Frame Edit
-button stays enabled when the site refuses frames. Site harness: scratchpad (not in repo), see sites-check/features-check.
+(we ask for tab audio; recording itself unverified there). X: one drag jumped ~800 px once, not reproduced. Site harness: scratchpad (not in repo), see sites-check/features-check.
+Then: Screen sizes Edit is off until Page Sketch runs in the frame (sites that refuse frames, loading, tool failed).

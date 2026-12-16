@@ -245,6 +245,7 @@ function applyFrameEdit(frameSketch) {
 
 function load(url) {
     ready = false;
+    showEditable();
     showMessage('');
     frame.dataset.url = url;
     frame.src = url;
@@ -265,6 +266,7 @@ function onFrameLoad() {
     }
 
     ready = false;
+    showEditable();
     // A toolbar the page before this one lent us (it left while being edited).
     document.querySelectorAll('page-sketch[data-frame-toolbar]').forEach((host) => host.remove());
 
@@ -284,17 +286,13 @@ function onFrameLoad() {
     }
 
     // Edits belong to this tab's page: another page in the frame is only to look at.
-    const samePage = pageOf(document_.URL) === pageOf(frame.dataset.url);
-    const edit = panel.querySelector('.edit');
+    samePage = pageOf(document_.URL) === pageOf(frame.dataset.url);
 
     if (!samePage) {
         setFrameEditing(false);
     }
 
-    edit.disabled = !samePage;
-    edit.title = samePage
-        ? 'Edit here: changes apply at this width and narrower, the full page keeps its look'
-        : 'Edit works on the page this tab shows: go back to it in the panel (or ↻)';
+    showEditable();
 
     if (globalThis.chrome?.runtime?.id) {
         chrome.runtime.sendMessage({ type: 'page-sketch:preview' }).catch(() => {});
@@ -340,6 +338,7 @@ function onMessage(event) {
 
     ready = true;
     clearTimeout(readyTimer);
+    showEditable();
     showMessage('');
     send();
 }
@@ -432,6 +431,26 @@ function sizeTo(room, tall) {
     // The panel is as wide as the screen it shows; its controls wrap to fit.
     panel.style.width = `${Math.ceil(width * scale) + 26}px`;
     panel.querySelector('.scale').textContent = `${width} × ${height || Math.round(frameHeight)}${scale < 1 ? ` · ${Math.round(scale * 100)}%` : ''}`;
+}
+
+/**
+ * Whether the page in the frame is this tab's page (another one is only to look at).
+ */
+let samePage = true;
+
+/**
+ * Edit works once Page Sketch runs in the frame (not while loading, nor on a site that
+ * refuses frames or where the tool could not start), on this tab's page.
+ */
+function showEditable() {
+    const edit = panel.querySelector('.edit');
+
+    edit.disabled = !ready || !samePage;
+    edit.title = !samePage
+        ? 'Edit works on the page this tab shows: go back to it in the panel (or ↻)'
+        : ready
+            ? 'Edit here: changes apply at this width and narrower, the full page keeps its look'
+            : 'Edit works once the page shows in this panel with Page Sketch running in it';
 }
 
 function showMessage(text) {

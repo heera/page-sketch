@@ -28,7 +28,11 @@ export function startShape(event) {
         return;
     }
 
-    capture.setPointerCapture(event.pointerId);
+    try {
+        capture.setPointerCapture(event.pointerId);
+    } catch {
+        // A synthetic event has no pointer to capture.
+    }
 
     // A new cut shape replaces one that was marked but not cut yet.
     if (state.mode === 'cut') {
@@ -50,6 +54,7 @@ export function startShape(event) {
                 'marker-end': `url(#${arrowHead(state.color)})`,
             }),
         box: () => svgElement('rect', { ...stroke, x, y, width: 0, height: 0, rx: 4 }),
+        blur: () => svgElement('rect', { class: 'shape blur', x, y, width: 0, height: 0, rx: 4 }),
         circle: () => svgElement('ellipse', { ...stroke, cx: x, cy: y, rx: 0, ry: 0 }),
         cut: () => cutPreview(x, y),
         note: () =>
@@ -88,10 +93,10 @@ export function growShape(event) {
         draft.cutShape === 'rect'
             ? setAttributes(draft.node, { x: left, y: top, width, height })
             : setAttributes(draft.node, { cx: left + width / 2, cy: top + height / 2, rx: width / 2, ry: height / 2 });
-    } else if (draft.mode === 'box' || draft.mode === 'circle') {
+    } else if (draft.mode === 'box' || draft.mode === 'circle' || draft.mode === 'blur') {
         const { left, top, width, height } = dragBounds(draft, x, y, event.shiftKey);
 
-        draft.mode === 'box'
+        draft.mode !== 'circle'
             ? setAttributes(draft.node, { x: left, y: top, width, height })
             : setAttributes(draft.node, { cx: left + width / 2, cy: top + height / 2, rx: width / 2, ry: height / 2 });
     } else {

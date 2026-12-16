@@ -30,6 +30,7 @@ Change
 
 Explain
 - Arrows, boxes, freehand and notes that point at what you mean, in thin, normal or bold lines.
+- Blur private details before you share: names, emails, numbers stay hidden in every picture.
 - Undo and redo every step.
 - Hold O to see the page as it was, let go to see your change.
 
@@ -82,6 +83,7 @@ and `#after` → after.png before `#share`.
 - Added blocks become equal columns in a row of columns (manual resizing still wins).
 - Copy for AI agent: a task for Claude Code, Cursor or Copilot with where to find each change and the page's tokens.
 - Alt to measure: the px between the selected element and the one under the pointer.
+- Blur (K): hide private details in pictures and share files.
 - Reset button (one undo step brings everything back); the styles panel remembers if it was open.
 - Fixes: resizing `flex: 1` items, Ctrl key names on Windows and Linux, and more.
 

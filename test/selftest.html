@@ -1919,6 +1919,72 @@
             }
         });
 
+        test('blur: a box over private details, kept when drawings hide, in the before view and after undo/redo', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const { state } = await import('/src/state.js');
+            const { setMode } = await import('/src/core/lifecycle.js');
+            const { undo, redo, record } = await import('/src/core/history.js');
+            const { capture, root, blurs, svg } = await import('/src/draw/layer.js');
+            const { showOriginal, showSketch } = await import('/src/page/compare.js');
+            const steps = state.undo.length;
+            const fire = (type, x, y) => capture.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 5, clientX: x, clientY: y }));
+            const shown = () => [...blurs.children].filter((div) => div.getBoundingClientRect().width > 0);
+
+            setMode('blur');
+
+            try {
+                // A real pointer reaches the drawing surface (not the page) in this mode.
+                equal(getComputedStyle(capture).pointerEvents, 'auto', 'the drawing surface takes the drag: ');
+
+                fire('pointerdown', 100, 120);
+                fire('pointermove', 300, 180);
+                fire('pointerup', 300, 180);
+                await wait(50);
+
+                const box = svg.querySelector('rect.blur');
+                const div = shown()[0];
+
+                equal(Boolean(box), true, 'a blur box is drawn: ');
+                equal(Boolean(div), true, 'and blurs the page: ');
+
+                const at = div.getBoundingClientRect();
+
+                equal([Math.round(at.left), Math.round(at.top), Math.round(at.width), Math.round(at.height)].join(','), '100,120,200,60', 'over the dragged area: ');
+                equal(/blur\(/.test(getComputedStyle(div).backdropFilter), true, `with a backdrop blur (${getComputedStyle(div).backdropFilter}): `);
+                equal(root.querySelectorAll('.label').length, 0, 'no text box asked for: ');
+
+                // Hiding drawings, and the original page (also the "before" picture), never uncover it.
+                root.classList.add('hidden');
+                equal(shown().length, 1, 'kept when drawings are hidden: ');
+                root.classList.remove('hidden');
+                showOriginal(false);
+                equal(shown().length, 1, 'kept while the original page shows: ');
+                showSketch();
+
+                // Moving the box moves the blur.
+                box.setAttribute('x', '150');
+                record();
+                await wait(20);
+                equal(Math.round(shown()[0].getBoundingClientRect().left), 150, 'follows the box: ');
+
+                undo();
+                await wait(20);
+                equal(shown().length, 1, 'undo of the move keeps the blur: ');
+                undo();
+                await wait(20);
+                equal(shown().length, 0, 'undo takes it away: ');
+                redo();
+                await wait(20);
+                equal(shown().length, 1, 'redo brings it back: ');
+            } finally {
+                while (state.undo.length > steps) {
+                    undo();
+                }
+
+                setMode('move');
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

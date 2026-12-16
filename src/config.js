@@ -7,7 +7,7 @@ export const Z_LAYER = '2147483646';
 
 export const SVG_NS = 'http://www.w3.org/2000/svg';
 
-export const DRAW_MODES = new Set(['pen', 'arrow', 'box', 'circle', 'note', 'label', 'cut']);
+export const DRAW_MODES = new Set(['pen', 'arrow', 'box', 'circle', 'note', 'label', 'cut', 'blur']);
 
 export const AUTO_LABEL_MODES = new Set(['arrow', 'box', 'circle']);
 
@@ -32,6 +32,7 @@ export const ICONS = {
     pen: '<path d="M15 4l5 5L9 20H4v-5z"/>',
     arrow: '<path d="M5 19L19 5m-8 0h8v8"/>',
     box: '<rect x="4" y="6" width="16" height="12" rx="2"/>',
+    blur: '<rect x="4" y="6" width="16" height="12" rx="2" stroke-dasharray="3 2"/><circle cx="9" cy="10" r="1"/><circle cx="13" cy="10" r="1"/><circle cx="9" cy="14" r="1"/><circle cx="13" cy="14" r="1"/><circle cx="17" cy="12" r="1"/>',
     circle: '<circle cx="12" cy="12" r="8"/>',
     note: '<path d="M4 5h16v11H10l-6 4z"/>',
     label: '<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.2"/>',
@@ -89,6 +90,7 @@ export const MODES = [
     { id: 'circle', label: 'Circle', key: 'c', group: 'draw', hint: 'Drag to draw · Shift for a circle' },
     { id: 'note', label: 'Note', key: 'n', group: 'draw', hint: 'Press on what you mean, drag to where the note goes' },
     { id: 'label', label: 'Text on drawing', key: 'l', group: 'draw', hint: 'Click a drawing to give it text, or empty space for free text' },
+    { id: 'blur', label: 'Blur', key: 'k', group: 'draw', hint: 'Drag over private details: blurred on the page and in every picture and share file' },
     { id: 'erase', label: 'Eraser', key: 'e', group: 'draw', hint: 'Click a drawing or note to remove it' },
 ];
 
@@ -96,7 +98,7 @@ export const SHORTCUTS = [
     ['V', 'Select and move elements'],
     ['B', 'Interact with the page'],
     ['T', 'Edit text'],
-    ['D A R C N L E', 'Pen, arrow, rectangle, circle, note, text on drawing, eraser'],
+    ['D A R C N L K E', 'Pen, arrow, rectangle, circle, note, text on drawing, blur, eraser'],
     ['V, click a drawing', 'Select it: drag to move, handles reshape, colour and width change it, Delete removes'],
     ['X', 'Cut: drag to mark a part, Delete cuts it, Esc cancels; X again switches shape'],
     ['F', 'Freeze menus and tooltips open'],

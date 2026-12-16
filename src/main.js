@@ -1,6 +1,7 @@
 /**
  * Entry point: builds the tool and wires its listeners. Loaded by content.js.
  */
+import { watchBlurs } from './draw/blur.js';
 import { FREEZE_BLOCKED, ISOLATED } from './config.js';
 import { state } from './state.js';
 import { activate, deactivate, toggle } from './core/lifecycle.js';
@@ -41,6 +42,7 @@ export function start() {
     createToolbar();
     createStylesPanel();
     createLayer();
+    watchBlurs();
     watchScreens();
     createFreezeStyle();
     startOverrides();

@@ -174,3 +174,6 @@ no toolbar, no drawings, never saves); sketch arrives by postMessage after every
 uses test/preview-fixture.html and loads the module into the frame directly. 37/37 Chrome + Firefox.
 Not testable here: the extension path in a real tab (background injection), sites with X-Frame-Options.
 Next: blur tool, then screen recording (getDisplayMedia from an extension page, no new permission).
+Blur done (draw/blur.js, K): rect.blur drawing + backdrop-filter divs in .blurs outside .root (stays when drawings
+are hidden, in hold-O and the share file's before picture). Bug caught by the test: blur was missing from DRAW_MODES,
+so a real drag selected page text (synthetic events skipped that). 38/38 Chrome. Next: screen recording.

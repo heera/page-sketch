@@ -5,6 +5,14 @@ export const LAYER_STYLES = `
     :host { all: initial; }
     .root { position: absolute; inset: 0; pointer-events: none; }
     .root.hidden { display: none; }
+    /* Blur boxes (draw/blur.js): outside .root, so hiding drawings never uncovers them. */
+    .blurs { position: absolute; inset: 0; pointer-events: none; }
+    .blurs > div {
+        position: absolute; border-radius: 4px; pointer-events: none;
+        -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); background: rgba(160, 160, 160, .25);
+    }
+    rect.blur { fill: transparent; stroke: rgba(113, 113, 122, .7); stroke-width: 1; stroke-dasharray: 4 3; }
+    .capturing rect.blur { stroke: none; }
     svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
     .capture { position: absolute; inset: 0; }
     .other-screen { display: none !important; }

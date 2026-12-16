@@ -31,6 +31,7 @@ One row at the bottom of the window (drag it by its dotted grip). Hover any icon
 | Pen, Arrow, Rectangle, Circle | D A R C | Draw. Arrows, rectangles and circles ask for their message right away. |
 | Note | N | A note box with a line to what it points at. |
 | Text on drawing | L | Give any drawing a text, or click empty space for free text. |
+| Blur | K | Drag over private details (names, emails, numbers): blurred on the page and in every picture and share file, also the "before" picture. Stays on when drawings are hidden. Move or erase it like a drawing. |
 | Eraser | E | Remove a drawing, text or note. |
 | Reset | | Back to the original page: every change, addition and drawing goes, as one step **⌘Z** undoes. (**Start fresh** under ⋯ also forgets the saved sketch and the undo history.) |
 | Before / after | O | Hold O to see the page as it was (no changes, added elements or drawings); let go to see your sketch again. A click on the button switches until clicked again. |

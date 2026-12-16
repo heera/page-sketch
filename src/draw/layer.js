@@ -15,6 +15,7 @@ export let root;
 export let svg;
 export let defs;
 export let capture;
+export let blurs;
 
 /**
  * Builds the drawing layer and wires its pointer handlers; called once by main.js.
@@ -25,6 +26,7 @@ export function createLayer() {
 
     layer.innerHTML = `
         <style>${LAYER_STYLES}</style>
+        <div class="blurs"></div>
         <div class="root">
             <svg><defs></defs></svg>
             <div class="capture"></div>
@@ -34,6 +36,7 @@ export function createLayer() {
     svg = layer.querySelector('svg');
     defs = layer.querySelector('defs');
     capture = layer.querySelector('.capture');
+    blurs = layer.querySelector('.blurs');
 
     capture.addEventListener('pointerdown', startShape);
     capture.addEventListener('pointermove', growShape);

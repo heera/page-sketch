@@ -5,6 +5,7 @@ import { state } from '../state.js';
 import { record } from '../core/history.js';
 import { removeInsertion } from './insert.js';
 import { overrideFor, snapshot, writeOverrides } from './overrides.js';
+import { flashGuides, snapDrag, startGuides, stopGuides } from './guides.js';
 
 /**
  * Moves with the CSS `translate` property, which stacks on top of any
@@ -29,17 +30,22 @@ export function startMove(element, event) {
         moved: false,
     };
 
+    startGuides(element);
+
     document.documentElement.style.setProperty('user-select', 'none', 'important');
 }
 
 export function dragTo(event) {
     const drag = state.drag;
-    const dx = event.clientX - drag.startX;
-    const dy = event.clientY - drag.startY;
+    const rawX = event.clientX - drag.startX;
+    const rawY = event.clientY - drag.startY;
 
-    drag.moved ||= Math.abs(dx) + Math.abs(dy) > 2;
+    drag.moved ||= Math.abs(rawX) + Math.abs(rawY) > 2;
 
     if (drag.moved) {
+        // Snaps to the boxes around it; Cmd/Ctrl held moves freely.
+        const { dx, dy } = snapDrag(rawX, rawY, event.metaKey || event.ctrlKey);
+
         drag.override.translate = { x: drag.base.x + dx, y: drag.base.y + dy };
         writeOverrides();
     }
@@ -49,6 +55,7 @@ export function finishMove() {
     const { override, before, moved } = state.drag;
 
     state.drag = null;
+    stopGuides();
     document.documentElement.style.removeProperty('user-select');
 
     if (!moved) {
@@ -71,6 +78,7 @@ export function nudge(element, dx, dy) {
     override.translate = { x: base.x + dx, y: base.y + dy };
     writeOverrides();
     record();
+    flashGuides(element);
 }
 
 export function hide(element) {

@@ -8,7 +8,8 @@ import { restoreSaved } from './core/persist.js';
 import { startHistory } from './core/history.js';
 import { createLayer, layerHost, sizeLayer } from './draw/layer.js';
 import { watchScreens } from './draw/screens.js';
-import { onKeyDown } from './input/keyboard.js';
+import { onKeyDown, onKeyUp } from './input/keyboard.js';
+import { showSketch } from './page/compare.js';
 import { onCopy, onDragOver, onDrop, onPaste, trackPointer } from './input/paste.js';
 import { watchMaskPolicy } from './page/cut.js';
 import { blockWhileFrozen, createFreezeStyle } from './page/freeze.js';
@@ -37,6 +38,9 @@ export function start() {
     window.addEventListener('pointermove', onPagePointerMove, true);
     window.addEventListener('pointerup', onPagePointerUp, true);
     window.addEventListener('keydown', onKeyDown, true);
+    window.addEventListener('keyup', onKeyUp, true);
+    // The key-up never comes when the window loses focus while O is held (Cmd+Tab).
+    window.addEventListener('blur', showSketch);
     window.addEventListener('resize', sizeLayer);
     window.addEventListener('copy', onCopy, true);
     window.addEventListener('paste', onPaste, true);

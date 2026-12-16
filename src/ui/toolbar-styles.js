@@ -12,6 +12,16 @@ export const TOOLBAR_STYLES = `
         font: 12px/1.35 system-ui, -apple-system, sans-serif; user-select: none;
     }
     .bar.minimized { display: none; }
+    .bar.comparing .tools > :not(.compare):not(.grip):not(.divider) { opacity: .3; pointer-events: none; }
+    .bar.comparing .status { display: none; }
+    .compare-badge {
+        position: fixed; top: 14px; left: 50%; transform: translateX(-50%); display: none;
+        padding: 7px 14px; border-radius: 999px; background: #18181b; color: #e4e4e7; border: 1px solid #3f3f46;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, .3); font: 12px/1.35 system-ui, -apple-system, sans-serif;
+        white-space: nowrap; pointer-events: none;
+    }
+    .compare-badge b { color: #fff; font-weight: 600; }
+    .compare-badge.show { display: block; }
     .tools { display: flex; align-items: center; gap: 2px; padding: 5px; }
     .divider { width: 1px; height: 20px; margin: 0 5px; background: #3f3f46; }
     button {
@@ -123,6 +133,11 @@ export const TOOLBAR_STYLES = `
     }
     .bubble.frozen .dot { display: block; }
     .box { position: fixed; pointer-events: none; display: none; }
+    .guide { position: fixed; pointer-events: none; background: #e5484d; }
+    .guide-label {
+        position: fixed; pointer-events: none; transform: translate(-50%, -50%); padding: 2px 5px;
+        border-radius: 4px; background: #e5484d; color: #fff; font: 600 10px/1.2 system-ui, -apple-system, sans-serif;
+    }
     .box.hover { outline: 1px dashed #3b82f6; background: rgba(59, 130, 246, .06); }
     .box.sel { outline: 2px solid #3b82f6; }
     .box.sel.in-state { outline: 1px dashed #60a5fa; outline-offset: 5px; }

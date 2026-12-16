@@ -551,6 +551,133 @@
             }
         });
 
+        // Hold O: the page as it was (moves, texts, added elements, drawings off); let go: the sketch is back.
+        test('holding O shows the original page, letting go brings the sketch back', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const { state } = await import('/src/state.js');
+            const { nudge } = await import('/src/page/move.js');
+            const { insertHtml } = await import('/src/page/insert.js');
+            const { overrideFor, putText, writeOverrides } = await import('/src/page/overrides.js');
+            const { undo } = await import('/src/core/history.js');
+            const layer = await import('/src/draw/layer.js');
+            const box = Object.assign(document.createElement('div'), { textContent: 'Old text' });
+            const key = (type, extra = {}) => window.dispatchEvent(new KeyboardEvent(type, { key: 'o', bubbles: true, ...extra }));
+            const shift = () => parseFloat(getComputedStyle(box).translate) || 0;
+            const added = () => document.querySelector('.compare-added');
+
+            box.style.cssText = 'width:80px;height:30px';
+            document.body.append(box);
+            state.undo.length = 0;
+            nudge(box, 30, 0);
+
+            const override = overrideFor(box);
+
+            override.originalText = 'Old text';
+            override.text = 'New text';
+            putText(box, 'New text');
+            writeOverrides();
+            state.selected = box;
+            insertHtml('<p class="compare-added">Added</p>', 'after');
+            await wait(50);
+            equal(Boolean(added()), true, 'added element there: ');
+
+            key('keydown');
+            await wait(50);
+            equal(shift(), 0, 'original: not moved: ');
+            equal(box.textContent, 'Old text', 'original: old text: ');
+            equal(added(), null, 'original: added element out: ');
+            equal(layer.root.classList.contains('hidden'), true, 'original: drawings hidden: ');
+
+            // Held key repeats must not flip it back.
+            key('keydown', { repeat: true });
+            await wait(50);
+            equal(shift(), 0, 'still original while held: ');
+
+            key('keyup');
+            await wait(100);
+            equal(shift(), 30, 'sketch: moved again: ');
+            equal(box.textContent, 'New text', 'sketch: new text: ');
+            equal(Boolean(added()), true, 'sketch: added element back: ');
+            equal(layer.root.classList.contains('hidden'), false, 'sketch: drawings shown: ');
+
+            // Leaving the window while O is held (no key-up comes) also brings the sketch back.
+            key('keydown');
+            await wait(50);
+            window.dispatchEvent(new Event('blur'));
+            await wait(100);
+            equal(shift(), 30, 'after blur: ');
+            equal(state.comparing, false, 'after blur, not comparing: ');
+
+            // Nothing can be changed on the original: arrow keys do not nudge.
+            key('keydown');
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+            key('keyup');
+            await wait(100);
+            equal(shift(), 30, 'no nudge while comparing: ');
+
+            while (state.undo.length) {
+                undo();
+            }
+
+            state.selected = null;
+            added()?.remove();
+            box.remove();
+        });
+
+        // Dragging snaps to nearby edges (within 6 px) and shows the gaps; Cmd/Ctrl moves freely.
+        test('dragging snaps to nearby edges and shows the gaps', async () => {
+            const { state } = await import('/src/state.js');
+            const { dragTo, finishMove, startMove } = await import('/src/page/move.js');
+            const { guidesBox } = await import('/src/ui/toolbar.js');
+            const { undo } = await import('/src/core/history.js');
+            const area = document.createElement('div');
+
+            area.style.cssText = 'position:absolute;left:20px;top:20px;width:400px;height:200px';
+            area.innerHTML = `
+                <div class="a" style="position:absolute;left:0;top:100px;width:100px;height:50px;background:#ddd"></div>
+                <div class="b" style="position:absolute;left:200px;top:0;width:100px;height:50px;background:#ddd"></div>`;
+            // Only these two boxes may count: the rest of this page has edges of its own.
+            const others = [...document.body.children].filter((node) => node.style.display !== 'none');
+
+            others.forEach((node) => (node.style.display = 'none'));
+            document.body.append(area);
+
+            const a = area.querySelector('.a');
+            const shift = () => getComputedStyle(a).translate;
+            const drag = (dx, dy, extra = {}) => {
+                startMove(a, { clientX: 0, clientY: 0 });
+                dragTo({ clientX: dx, clientY: dy, ...extra });
+            };
+            const labels = () => [...guidesBox.querySelectorAll('.guide-label')].map((node) => node.textContent);
+
+            state.undo.length = 0;
+
+            try {
+                // Right edge 3 px short of B's left edge, top 3 px below the container's top: both snap.
+                drag(97, -97);
+                equal(guidesBox.querySelectorAll('.guide.snap').length, 2, 'snap lines shown: ');
+                finishMove();
+                equal(shift(), '100px -100px', 'snapped: ');
+                equal(guidesBox.children.length, 0, 'guides gone after the drop: ');
+                undo();
+
+                // Cmd/Ctrl held: exactly where the pointer goes.
+                drag(97, -97, { metaKey: true });
+                finishMove();
+                equal(shift(), '97px -97px', 'free: ');
+                undo();
+
+                // Side by side with B, 50 px apart: the gap shows while dragging.
+                drag(50, -100);
+                equal(labels().includes('50'), true, `gap to B (labels ${labels().join(', ')}): `);
+                finishMove();
+                undo();
+            } finally {
+                area.remove();
+                others.forEach((node) => (node.style.display = ''));
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

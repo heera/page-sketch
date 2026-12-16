@@ -18,6 +18,7 @@ import { resetSize, startResize } from '../page/resize.js';
 import { makeHost } from '../util/dom.js';
 import { toggleStylesPanel } from './styles-panel.js';
 import { finishRestyle, restyleSelectedShape } from '../draw/shape-select.js';
+import { toggleCompare } from '../page/compare.js';
 
 export let uiHost;
 export let ui;
@@ -40,6 +41,8 @@ export let moreButton;
 export let addButton;
 export let stylesButton;
 export let cutOptions;
+export let compareButton;
+export let guidesBox;
 
 /**
  * Builds the toolbar and outlines; called once by main.js.
@@ -57,6 +60,8 @@ export function createToolbar() {
             <span class="handle" data-dir="s" title="Drag to change height · double-click resets"></span>
             <span class="handle" data-dir="se" title="Drag to resize · Shift keeps the shape · double-click resets"></span>
         </div>
+        <div class="guides"></div>
+        <div class="compare-badge"><b>Original page</b> · <span class="how"></span></div>
         <button class="bubble" title="Open Page Sketch">${icon('sketch')}<span class="dot"></span></button>
         <div class="bar">
             <div class="tools">
@@ -109,6 +114,7 @@ export function createToolbar() {
     crumbs = ui.querySelector('.crumbs');
     toast = ui.querySelector('.toast');
     bubble = ui.querySelector('.bubble');
+    guidesBox = ui.querySelector('.guides');
     modeButtons = new Map();
 
     for (const handle of ui.querySelectorAll('.handle')) {
@@ -160,6 +166,9 @@ export function createToolbar() {
 
     undoButton = toolButton('undo', 'Undo', undo, '⌘Z', 'Takes back the last change, one step at a time');
     redoButton = toolButton('redo', 'Redo', redo, '⇧⌘Z', 'Brings back what Undo took away');
+    compareButton = toolButton('compare', 'Before / after', toggleCompare, 'O',
+        'Hold O to see the page as it was; let go to see your sketch again. A click switches until clicked again.');
+    compareButton.classList.add('compare');
     freezeButton = toolButton('freeze', 'Freeze', () => (state.frozen ? unfreeze() : freezeAfterCountdown()), 'F',
         'Keeps hover menus and tooltips open so you can change them. The button waits 3 s: open the menu meanwhile.');
     addButton = toolButton('add', 'Add', () => toggleMenu('.add-menu'), '',
@@ -367,6 +376,22 @@ export function toggleMenu(selector) {
 
     closeMenus();
     menu.classList.toggle('open', open);
+}
+
+/**
+ * Marks the toolbar while the original page shows: only Before / after (and the grip) stay usable.
+ */
+export function showComparing(on, byKey = true) {
+    ui.querySelector('.compare-badge .how').textContent = byKey
+        ? 'your sketch comes back when you let go of O'
+        : 'click Before / after (or press Esc) to see your sketch';
+    bar.classList.toggle('comparing', on);
+    compareButton.classList.toggle('on', on);
+    ui.querySelector('.compare-badge').classList.toggle('show', on);
+
+    if (on) {
+        closeMenus();
+    }
 }
 
 export function closeMenus() {

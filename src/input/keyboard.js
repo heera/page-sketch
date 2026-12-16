@@ -15,6 +15,7 @@ import { toggleStylesPanel } from '../ui/styles-panel.js';
 import { closeMenus, setCutShape, ui } from '../ui/toolbar.js';
 import { isOurs } from '../util/dom.js';
 import { shapeKey } from '../draw/shape-select.js';
+import { showOriginal, showSketch } from '../page/compare.js';
 
 export function onKeyDown(event) {
     if (!state.active || state.minimized) {
@@ -50,11 +51,37 @@ export function onKeyDown(event) {
     }
 }
 
+export function onKeyUp(event) {
+    if (state.comparing && event.key.toLowerCase() === 'o') {
+        event.stopImmediatePropagation();
+        showSketch();
+    }
+}
+
 /**
  * Returns true when the key was one of ours.
  */
 export function handleKey(event) {
     const key = event.key;
+    const plain = !(event.metaKey || event.ctrlKey || event.altKey);
+
+    // Hold O for the original page; letting go (onKeyUp) brings the sketch back.
+    if (plain && key.toLowerCase() === 'o') {
+        if (!event.repeat) {
+            showOriginal();
+        }
+
+        return true;
+    }
+
+    // Nothing changes while the original shows: every other key is held back, Esc goes back.
+    if (state.comparing) {
+        if (key === 'Escape') {
+            showSketch();
+        }
+
+        return true;
+    }
 
     if ((event.metaKey || event.ctrlKey) && ((key.toLowerCase() === 'z' && event.shiftKey) || key.toLowerCase() === 'y')) {
         redo();

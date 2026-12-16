@@ -4,10 +4,8 @@
  * the changed elements, the matching list, notes, and the CSS to copy.
  */
 import { state } from '../state.js';
-import { root } from '../draw/layer.js';
 import { boxInCapture, captureFullPageDetailed } from '../export/png.js';
-import { insertions } from '../page/insert.js';
-import { findTarget, overrideStyle, overrides, pauseOverrides, putText, scheduleOverrideCheck } from '../page/overrides.js';
+import { showOriginal, showSketch } from '../page/compare.js';
 import { showToast } from '../ui/toolbar.js';
 import { buildReport, isEmpty, toMarkdown } from './report.js';
 import { renderShareFile } from './share-template.js';
@@ -106,39 +104,22 @@ function markersFor(report, capture) {
 }
 
 /**
- * The page as it was: our stylesheet off, added elements out, original texts
- * back, drawings hidden. Everything is put back afterwards, also on failure.
+ * The page as it was (see page/compare.js); put back afterwards, also on
+ * failure, unless the person was already looking at the original.
  */
 export async function captureBefore() {
-    const edited = [...overrides.values()].filter((override) => override.text !== null);
-    const added = insertions.filter((item) => !item.removed && item.element.isConnected);
-    const drawingsHidden = root.classList.contains('hidden');
+    const wasComparing = state.comparing;
 
-    pauseOverrides(true);
+    showOriginal();
 
     try {
-        overrideStyle.media = 'not all';
-        added.forEach((item) => item.element.remove());
-
-        for (const override of edited) {
-            putText(findTarget(override), override.originalText);
-        }
-
-        root.classList.add('hidden');
         await nextFrames(2);
 
         return await captureFullPageDetailed('image/webp');
     } finally {
-        overrideStyle.media = '';
-        root.classList.toggle('hidden', drawingsHidden);
-
-        for (const override of edited) {
-            putText(findTarget(override), override.text);
+        if (!wasComparing) {
+            showSketch();
         }
-
-        pauseOverrides(false);
-        // Puts the added elements back where they belong.
-        scheduleOverrideCheck();
     }
 }
 

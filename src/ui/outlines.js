@@ -29,8 +29,8 @@ export function paintOutlines() {
 
     const hovered = pageModeOn() && state.hovered !== state.selected ? state.hovered : null;
 
-    placeBox(hoverBox, hovered);
-    placeBox(selBox, state.selected);
+    placeBox(hoverBox, state.comparing ? null : hovered);
+    placeBox(selBox, state.comparing ? null : state.selected);
 
     const selected = state.mode === 'move' ? state.selected : null;
     const deepest = selected && state.deepest?.isConnected && selected.contains(state.deepest) ? state.deepest : selected;

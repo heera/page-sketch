@@ -9,6 +9,8 @@ export const state = {
     color: '#e5484d',
     autoLabel: true,
     frozen: false,
+    // Showing the page as it was (page/compare.js).
+    comparing: false,
     editingElement: null,
     deepest: null,
     crumbsFor: null,

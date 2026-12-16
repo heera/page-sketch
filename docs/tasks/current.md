@@ -109,3 +109,13 @@ element's ::before/::after overlay (a "stretched link" card, heera.it blog), pic
 pointer, so the card is selected, not its title link. (2) src/ui/outlines.js frames each line piece of a wrapped
 inline element (a link over two lines had one paragraph-wide box). Self-test 15/15 (both new tests failed first).
 Checked by hand on test/index.html (Option-click on a wrapped link).
+
+2026-12-16: spacing guides + before/after (plan: docs/tasks/plan-guides-and-compare.md), NOT committed, not released.
+- `page/compare.js`: showOriginal()/showSketch(); hold O, toolbar "Before / after" button, Esc, window blur ends it.
+  While on, page clicks, drawing and other keys are held back; the toolbar dims all but the button. The share
+  file's "before" picture now uses the same code (captureBefore()).
+- `page/guides.js`: snapping within 6 px to edges/centres of ancestors and nearby boxes (4 levels up, 2 down,
+  max 300), gap labels to the nearest neighbour or container edge; Cmd/Ctrl drag = no snap; nudges flash gaps.
+- Self-test 17/17 in Chrome (the "screens" test failed once and passed on rerun: timing). Both new tests fail on
+  1.2.1. Firefox not run yet. Checked by eye on test/index.html (snap line + 4 gap labels; badge, dimmed tools).
+- Next: Firefox self-test, try on Agentimus/GitHub, then 1.3.0 (version bump, both zips, store notes).

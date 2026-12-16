@@ -24,7 +24,7 @@ One row at the bottom of the window (drag it by its dotted grip). Hover any icon
 
 | Icon | Key | What it does |
 |------|-----|--------------|
-| Select | V | Click selects a component (card, button, section). Drag moves it; handles resize it. |
+| Select | V | Click selects a component (card, button, section). Drag moves it and snaps to the edges and centres nearby, with the gaps in px shown (hold ⌘/Ctrl to move freely); handles resize it. |
 | Interact | B | The page works normally: open menus, dropdowns, tooltips. |
 | Edit text | T | Click any text and type. |
 | Cut out | X | Drag over the selected element to mark a part (rectangle, circle or freehand; X again switches), then press Delete to cut it. Esc cancels. |
@@ -32,6 +32,7 @@ One row at the bottom of the window (drag it by its dotted grip). Hover any icon
 | Note | N | A note box with a line to what it points at. |
 | Text on drawing | L | Give any drawing a text, or click empty space for free text. |
 | Eraser | E | Remove a drawing, text or note. |
+| Before / after | O | Hold O to see the page as it was (no changes, added elements or drawings); let go to see your sketch again. A click on the button switches until clicked again. |
 | Freeze | F | Keep open menus, dropdowns and tooltips open while you edit them. |
 | Add | ⌘D | Add a ready-made element or your own HTML before/after/inside the selection, or free on the page; ⌘D duplicates the selection; ⌘C copies it and ⌘V pastes it after the selection (or at the pointer when nothing is selected), also into another tab, where it arrives as HTML without that page's CSS. Paste or drop an image onto the page. Delete removes an added element. |
 | Styles | S | Side panel with the selection's current styles. Type a value (a bare number means px), ↑/↓ step it, drag a property name to scrub, × removes the change. "All properties" lists every style and adds any other (also `--variables`). "Copy CSS" copies every change on the page. |

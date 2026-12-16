@@ -10,6 +10,13 @@ import { isOurs } from '../util/dom.js';
 import { clearShapeSelection, pressShape } from '../draw/shape-select.js';
 
 export function onPagePointerDown(event) {
+    // The original page is only to look at, in every tool: nothing is picked, drawn or clicked on it.
+    if (state.comparing && !isOurs(event)) {
+        event.stopImmediatePropagation();
+        event.preventDefault();
+        return;
+    }
+
     if (!pageModeOn() || isOurs(event)) {
         return;
     }
@@ -69,7 +76,7 @@ export function onPagePointerMove(event) {
     }
 
     if (pageModeOn()) {
-        state.hovered = isOurs(event) ? null : pickTarget(event);
+        state.hovered = isOurs(event) || state.comparing ? null : pickTarget(event);
     }
 }
 
@@ -97,7 +104,7 @@ export function onPagePointerUp(event) {
  * Text mode lets mousedown through so the caret lands where you click.
  */
 export function swallowPageEvent(event) {
-    if (!pageModeOn() || isOurs(event)) {
+    if ((!pageModeOn() && !state.comparing) || isOurs(event)) {
         return;
     }
 

@@ -1244,7 +1244,8 @@
             start();
             state.undo.length = 0;
 
-            const shadow = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).find((root) => root?.querySelector('.handle'));
+            // Earlier tests started the tool too: the newest toolbar is the one being drawn.
+            const shadow = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).filter((root) => root?.querySelector('.handle')).at(-1);
             const drag = async (dir, dx, dy) => {
                 const handle = shadow.querySelector(`.handle[data-dir="${dir}"]`);
 
@@ -1285,6 +1286,24 @@
                 equal(Math.round(taller.height - before.height), 30, 'height +30: ');
                 equal(Math.round(taller.bottom), Math.round(before.bottom), 'bottom edge still: ');
                 equal(state.undo.length, 2, 'one undo step each: ');
+
+                // The name tag covers no handle, even on a small element.
+                const { setMode } = await import('/src/core/lifecycle.js');
+                const tiny = Object.assign(document.createElement('span'), { textContent: 'Hi' });
+
+                area.append(tiny);
+                setMode('move');
+                state.selected = tiny;
+                await wait(100);
+
+                const tag = [...shadow.querySelectorAll('.sel .tag')].find((node) => node.getClientRects().length)?.getBoundingClientRect();
+                const covered = [...shadow.querySelectorAll('.handle')]
+                    .map((handle) => handle.getBoundingClientRect())
+                    .filter((box) => box.width && tag && box.left < tag.right && box.right > tag.left && box.top < tag.bottom && box.bottom > tag.top);
+
+                equal(covered.length, 0, 'handles under the name tag: ');
+                state.selected = b;
+                await wait(50);
 
                 // The other corners and edges are there too.
                 for (const dir of ['e', 's', 'ne', 'se', 'sw', 'nw']) {

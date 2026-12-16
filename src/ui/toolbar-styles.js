@@ -159,8 +159,8 @@ export const TOOLBAR_STYLES = `
         background: #fff; border: 2px solid #3b82f6; border-radius: 2px; pointer-events: auto;
     }
     .sel.resizable .handle { display: block; z-index: 1; }
-    /* Clear of the top-left handle. */
-    .sel.resizable .tag { left: 14px; }
+    /* Above the top row of handles, so it never covers one. */
+    .sel.resizable .tag { top: -38px; }
     /* Fully outside the edges, so a tiny element is never covered by its own handles. */
     .handle[data-dir="n"] { top: -14px; left: calc(50% - 5px); cursor: ns-resize; }
     .handle[data-dir="e"] { right: -14px; top: calc(50% - 5px); cursor: ew-resize; }

@@ -2330,6 +2330,52 @@
             }
         });
 
+        test('edit at a screen size: a page change inside the frame leaves no toolbar behind', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const until = async (check, ms = 8000) => {
+                for (let waited = 0; waited < ms && !check(); waited += 100) {
+                    await wait(100);
+                }
+
+                return check();
+            };
+            const { openScreenSizes, closeScreenSizes, setFrameEditing } = await import('/src/ui/screen-sizes.js');
+            const { state } = await import('/src/state.js');
+            const roots = () => [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).filter(Boolean);
+            const tabRoot = roots().filter((item) => item.querySelector('.bar')).at(-1);
+            const frameToolbars = () => roots().filter((item) => item !== tabRoot && item.querySelector('.bar')).length;
+
+            try {
+                openScreenSizes(390, { url: '/test/preview-fixture.html' });
+
+                const frame = tabRoot.querySelector('.screens iframe');
+                const edit = tabRoot.querySelector('.screens .edit');
+                const toolIn = () => Boolean(frame.contentDocument?.querySelector('page-sketch')?.shadowRoot?.querySelector('.bar'));
+
+                await until(toolIn);
+                await wait(300);
+                setFrameEditing(true);
+                equal(await until(() => frameToolbars() === 1), true, 'editing: ');
+
+                // A link inside the frame goes to another page.
+                frame.contentWindow.location.href = '/test/preview-fixture.html?another-page';
+                await until(() => frame.contentWindow.location.search === '?another-page' && toolIn());
+                await wait(500);
+
+                equal(frameToolbars(), 0, 'no toolbar left behind in the tab: ');
+                equal(state.frameEditing, false, 'editing stops on another page: ');
+                equal(state.active, true, 'the tab\'s own tool is back: ');
+                equal(edit.disabled, true, 'Edit is for the page the tab shows: ');
+
+                // Back on the tab's page, Edit works again.
+                frame.contentWindow.location.href = '/test/preview-fixture.html';
+                equal(await until(() => !edit.disabled), true, 'Edit again on the same page: ');
+            } finally {
+                setFrameEditing(false);
+                closeScreenSizes();
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

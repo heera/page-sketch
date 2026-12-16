@@ -218,6 +218,8 @@ function onFrameLoad() {
     }
 
     ready = false;
+    // A toolbar the page before this one lent us (it left while being edited).
+    document.querySelectorAll('page-sketch[data-frame-toolbar]').forEach((host) => host.remove());
 
     // A site that refuses frames (X-Frame-Options, frame-ancestors) leaves an error page we cannot read.
     let document_ = null;
@@ -234,6 +236,19 @@ function onFrameLoad() {
         return;
     }
 
+    // Edits belong to this tab's page: another page in the frame is only to look at.
+    const samePage = pageOf(document_.URL) === pageOf(frame.dataset.url);
+    const edit = panel.querySelector('.edit');
+
+    if (!samePage) {
+        setFrameEditing(false);
+    }
+
+    edit.disabled = !samePage;
+    edit.title = samePage
+        ? 'Edit here: changes apply at this width and narrower, the full page keeps its look'
+        : 'Edit works on the page this tab shows: go back to it in the panel (or ↻)';
+
     if (globalThis.chrome?.runtime?.id) {
         chrome.runtime.sendMessage({ type: 'page-sketch:preview' }).catch(() => {});
     } else {
@@ -244,6 +259,15 @@ function onFrameLoad() {
         script.textContent = `import(${JSON.stringify(new URL('../main.js', import.meta.url).href)}).then((tool) => tool.startPreview());`;
         document_.head.append(script);
     }
+}
+
+/**
+ * A page address without the part after #, as the saved sketch counts pages.
+ */
+function pageOf(url) {
+    const { origin, pathname, search } = new URL(url, location.href);
+
+    return `${origin}${pathname}${search}`;
 }
 
 function onMessage(event) {

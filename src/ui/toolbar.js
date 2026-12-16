@@ -684,4 +684,6 @@ export function moveToolbarTo(doc) {
     }
 
     (doc ?? document).documentElement.appendChild(uiHost);
+    // Marked while it is away, so the tab can clear it if this page goes away first.
+    uiHost.toggleAttribute('data-frame-toolbar', Boolean(doc));
 }

@@ -128,6 +128,12 @@ export function startPreview() {
             sayWhatApplied(event.data);
         }
     });
+    // Leaving this page (a link, a reload): the toolbar lent to the tab goes with it.
+    window.addEventListener('pagehide', () => {
+        if (uiHost.hasAttribute('data-frame-toolbar')) {
+            uiHost.remove();
+        }
+    });
     window.parent.postMessage({ type: 'page-sketch:preview-ready' }, location.origin);
 
     return tool;

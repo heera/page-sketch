@@ -194,3 +194,10 @@ Next: try it on real sites (extension path), then phase 2 (added/reordered eleme
 Firefox add-on check added (test/firefox-addon-check.mjs): real add-on in headless Firefox, Screen sizes Edit with real drags, undo/redo, Done, page change: 15/15.
 1.5.0 phase 2 done: added and reordered elements in the frame only at that width (onlyAt, data-ps-only-at, min-width hide). 47/47 Chrome + Firefox, add-on check 15/15. Two older timing tests (drawings per screen, Alt distances after nudge) failed once each in Chrome, not reproduced: watch them.
 Share file: a picture per edited width with markers (share/width-shots.js). 48/48 Chrome + Firefox. 1.5.0 is built; next: user tries it on real sites, then release after 1.4.0 is approved.
+2026-12-16 busy-site testing (Wikipedia, YouTube, Stack Overflow, GitHub, Amazon, BBC, CNN headless + headed; Facebook,
+X, YouTube by hand in the user's Chrome). Fixed, each with a self-test: display:contents links picked (f9f322f), U then I
+returns (f9f322f), panel clear of the toolbar (b7a6fc2), keys in edited text kept from the site + Firefox edit ending
+when the text is removed + Delete in the Cut tool (d85079b), page scripts hear no hover while a tool is on (beb4d7e).
+54/54 Chrome + Firefox, add-on check passes. Open: Stack Overflow logs "microphone not allowed" when recording starts
+(we ask for tab audio; recording itself unverified there). X: one drag jumped ~800 px once, not reproduced. Frame Edit
+button stays enabled when the site refuses frames. Site harness: scratchpad (not in repo), see sites-check/features-check.

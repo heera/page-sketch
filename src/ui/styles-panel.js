@@ -14,6 +14,7 @@ import { copyText } from '../util/dom.js';
 import { contrastOf } from '../util/contrast.js';
 import { measureOnScreen, measuredContrast } from '../page/measure-contrast.js';
 import { canCapture } from '../export/png.js';
+import { collectPalette } from '../page/palette.js';
 import { icon, showToast, stylesButton, ui } from './toolbar.js';
 
 /**
@@ -30,6 +31,7 @@ let allList;
 let changesList;
 
 let contrastLine;
+let paletteSection;
 let stateBar;
 let stateNote;
 
@@ -110,6 +112,20 @@ export function createStylesPanel() {
         body.append(section);
     }
 
+    paletteSection = document.createElement('section');
+    paletteSection.className = 'palette';
+    paletteSection.innerHTML = `
+        <h3>Page palette
+            <select class="palette-target" title="What a colour click sets">
+                <option value="color">text colour</option>
+                <option value="background-color">background</option>
+                <option value="border-color">border colour</option>
+            </select>
+        </h3>
+        <div class="swatches"></div>
+        <div class="fonts"></div>`;
+    body.append(paletteSection);
+
     panel.querySelector('.close').addEventListener('click', toggleStylesPanel);
     panel.querySelector('.copy').addEventListener('click', copyCss);
     allSection.addEventListener('toggle', () => (dirty = true));
@@ -127,9 +143,68 @@ export function toggleStylesPanel() {
         pickedState = 'normal';
         clearForcedState();
         showPickedState();
+    } else {
+        // Measured once per opening: the page's colours rarely change while the panel is open.
+        renderPalette();
     }
 
     dirty = true;
+}
+
+/**
+ * The page's colour variables first (a click writes var(--name)), then its
+ * most used colours, then its fonts. Each click is one undo step.
+ */
+function renderPalette() {
+    const { tokens, colors, fonts } = collectPalette();
+    const swatches = paletteSection.querySelector('.swatches');
+    const fontList = paletteSection.querySelector('.fonts');
+    const target = () => paletteSection.querySelector('.palette-target').value;
+    const swatch = (fill, value, title) => {
+        const button = document.createElement('button');
+
+        button.className = 'swatch-pick';
+        button.style.background = fill;
+        button.title = title;
+        button.addEventListener('click', () => setStyle(target(), value));
+
+        return button;
+    };
+
+    swatches.replaceChildren(
+        ...tokens.map((token) => swatch(token.value, `var(${token.name})`, `${token.name}: ${token.hex}`)),
+        ...colors.map((color) => swatch(color.value, color.value, `${color.value} · used ${color.count}×`)),
+    );
+    fontList.replaceChildren(
+        ...fonts.map((font) => {
+            const button = document.createElement('button');
+
+            button.className = 'font-pick';
+            button.textContent = font.name;
+            button.style.fontFamily = font.stack;
+            button.title = `${font.stack} · used ${font.count}×`;
+            button.addEventListener('click', () => setStyle('font-family', font.stack));
+
+            return button;
+        }),
+    );
+    paletteSection.hidden = !tokens.length && !colors.length && !fonts.length;
+}
+
+/**
+ * Sets one property on the selection as if typed into its row (undo, notes and CSS included).
+ */
+function setStyle(property, value) {
+    const row = body.querySelector(`.row[data-property="${property}"]`);
+
+    if (!row || !shownFor) {
+        return;
+    }
+
+    beginEdit(property);
+    row.querySelector('.value').value = value;
+    applyValue(row, value);
+    commitEdit();
 }
 
 /**

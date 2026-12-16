@@ -74,6 +74,20 @@ export const PANEL_STYLES = `
         flex: none; padding: 0 5px; border-radius: 4px; border: 1px solid #3f3f46; font: 600 12px/18px system-ui, sans-serif;
     }
     .panel .contrast b { color: #f4f4f5; font-weight: 600; }
+    .panel .palette-target {
+        all: unset; padding: 1px 6px; border-radius: 5px; background: #232326; color: #e4e4e7; cursor: pointer;
+        font: 11px/18px system-ui, sans-serif; text-transform: none; letter-spacing: 0;
+    }
+    .panel .swatches { display: flex; flex-wrap: wrap; gap: 5px; }
+    .panel button.swatch-pick {
+        min-width: 0; width: 20px; height: 20px; padding: 0; border-radius: 5px; border: 1px solid #52525b;
+    }
+    .panel button.swatch-pick:hover { outline: 2px solid #3b82f6; outline-offset: 1px; }
+    .panel .fonts { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
+    .panel button.font-pick {
+        height: 24px; min-width: 0; padding: 0 8px; border-radius: 5px; background: #232326; color: #e4e4e7; font-size: 13px;
+    }
+    .panel button.font-pick:hover { background: #2563eb; color: #fff; }
     .panel .contrast .sample.image { background: linear-gradient(135deg, #3f2a1a, #a07850 55%, #1c1917); }
     .panel .contrast .note { color: #a1a1aa; }
     .panel .contrast button.measure {

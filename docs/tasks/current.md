@@ -136,3 +136,6 @@ Dropped from 1.3.0: multiple sketches per page (low value: before/after covers o
 file, which doubles capture work). Stress test done: page/stress.js, ⋯ menu; temporary DOM text/dir changes, stopped by
 text editing, closing and Start fresh; added elements skipped (their HTML is saved). Self-test 24/24.
 Left for 1.3.0: page palette, then dev-build source check, Firefox self-test, release.
+Page palette done: page/palette.js + "Page palette" section in the styles panel. Tokens ranked by var() references in
+readable CSS + visible elements in that colour; unused dropped (Agentimus: --ar-* first, not WordPress's --wpds-*).
+Self-test 25/25. All 1.3.0 features done. Left: dev-build source check, Firefox self-test, version bump, zips, store notes.

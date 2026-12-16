@@ -33,6 +33,21 @@ export function pressShape(event) {
     return true;
 }
 
+/**
+ * Blur tool: a press inside an existing blur moves it instead of drawing a new one.
+ */
+export function grabBlur(event) {
+    const shape = shapeAt(event.pageX, event.pageY);
+
+    if (!shape?.classList.contains('blur')) {
+        return false;
+    }
+
+    dragShape(event, (dx, dy) => moveShape(shape, dx, dy));
+
+    return true;
+}
+
 export function selectShape(shape) {
     state.selectedShape = shape;
     paintShapeSelection();
@@ -118,7 +133,8 @@ function handlePoints(shape) {
         ];
     }
 
-    if (shape.tagName === 'rect' || shape.tagName === 'ellipse') {
+    // A freehand blur stretches by the corners of the box around it.
+    if (shape.tagName === 'rect' || shape.tagName === 'ellipse' || shape.tagName === 'polygon') {
         const box = shape.getBBox();
 
         return [
@@ -235,9 +251,17 @@ function reshape(shape, index, x, y, square) {
     const left = x < fixedX ? fixedX - width : fixedX;
     const top = y < fixedY ? fixedY - height : fixedY;
 
-    shape.tagName === 'rect'
-        ? setAttributes(shape, { x: left, y: top, width, height })
-        : setAttributes(shape, { cx: left + width / 2, cy: top + height / 2, rx: width / 2, ry: height / 2 });
+    if (shape.tagName === 'polygon') {
+        const points = shape.getAttribute('points').trim().split(/\s+/).map((pair) => pair.split(',').map(Number));
+        const scaleX = box.width ? width / box.width : 1;
+        const scaleY = box.height ? height / box.height : 1;
+
+        shape.setAttribute('points', points.map(([px, py]) => `${left + (px - box.x) * scaleX},${top + (py - box.y) * scaleY}`).join(' '));
+    } else if (shape.tagName === 'rect') {
+        setAttributes(shape, { x: left, y: top, width, height });
+    } else {
+        setAttributes(shape, { cx: left + width / 2, cy: top + height / 2, rx: width / 2, ry: height / 2 });
+    }
 
     // Text under a box stays centred under it.
     moveLabel(shape, left + width / 2 - (box.x + box.width / 2), top + height - (box.y + box.height));

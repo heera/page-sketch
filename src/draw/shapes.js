@@ -1,6 +1,7 @@
 /**
  * Pen, arrow, rectangle, circle, and the drag that draws them.
  */
+import { grabBlur } from './shape-select.js';
 import { AUTO_LABEL_MODES } from '../config.js';
 import { state } from '../state.js';
 import { record } from '../core/history.js';
@@ -25,6 +26,10 @@ export function startShape(event) {
 
     if (state.mode === 'label') {
         labelAt(x, y);
+        return;
+    }
+
+    if (state.mode === 'blur' && grabBlur(event)) {
         return;
     }
 
@@ -54,7 +59,7 @@ export function startShape(event) {
                 'marker-end': `url(#${arrowHead(state.color)})`,
             }),
         box: () => svgElement('rect', { ...stroke, x, y, width: 0, height: 0, rx: 4 }),
-        blur: () => svgElement('rect', { class: 'shape blur', x, y, width: 0, height: 0, rx: 4 }),
+        blur: () => blurShape(x, y),
         circle: () => svgElement('ellipse', { ...stroke, cx: x, cy: y, rx: 0, ry: 0 }),
         cut: () => cutPreview(x, y),
         note: () =>
@@ -85,7 +90,7 @@ export function growShape(event) {
     const x = event.pageX;
     const y = event.pageY;
 
-    if (draft.mode === 'pen' || (draft.mode === 'cut' && draft.cutShape === 'lasso')) {
+    if (draft.mode === 'pen' || (draft.mode === 'cut' && draft.cutShape === 'lasso') || (draft.mode === 'blur' && draft.node.tagName === 'polygon')) {
         draft.node.setAttribute('points', `${draft.node.getAttribute('points')} ${x},${y}`);
     } else if (draft.mode === 'cut') {
         const { left, top, width, height } = dragBounds(draft, x, y, event.shiftKey);
@@ -96,7 +101,7 @@ export function growShape(event) {
     } else if (draft.mode === 'box' || draft.mode === 'circle' || draft.mode === 'blur') {
         const { left, top, width, height } = dragBounds(draft, x, y, event.shiftKey);
 
-        draft.mode !== 'circle'
+        draft.node.tagName === 'rect'
             ? setAttributes(draft.node, { x: left, y: top, width, height })
             : setAttributes(draft.node, { cx: left + width / 2, cy: top + height / 2, rx: width / 2, ry: height / 2 });
     } else {
@@ -129,7 +134,10 @@ export function finishShape(event) {
         return;
     }
 
-    if (draft.mode !== 'pen' && distance < 4) {
+    // A freehand blur ends where it began: its size, not the drag's length, says whether it is anything.
+    const tiny = draft.node.tagName === 'polygon' ? Math.max(draft.node.getBBox().width, draft.node.getBBox().height) < 4 : distance < 4;
+
+    if (draft.mode !== 'pen' && tiny) {
         draft.node.remove();
         return;
     }
@@ -236,4 +244,19 @@ export function arrowHead(color) {
     }
 
     return id;
+}
+
+/**
+ * A blur box in the chosen shape (state.blurShape); draw/blur.js puts the blur under it.
+ */
+function blurShape(x, y) {
+    const look = { class: 'shape blur' };
+
+    if (state.blurShape === 'lasso') {
+        return svgElement('polygon', { ...look, points: `${x},${y}` });
+    }
+
+    return state.blurShape === 'ellipse'
+        ? svgElement('ellipse', { ...look, cx: x, cy: y, rx: 0, ry: 0 })
+        : svgElement('rect', { ...look, x, y, width: 0, height: 0, rx: 4 });
 }

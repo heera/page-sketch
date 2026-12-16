@@ -175,8 +175,9 @@ export function handleKey(event) {
     }
 
     // X again while cutting switches the shape: rectangle → circle → freehand.
-    if (key.toLowerCase() === 'x' && state.mode === 'cut') {
-        const index = CUT_SHAPES.findIndex((shape) => shape.id === state.cutShape);
+    // K again while blurring switches the shape the same way.
+    if ((key.toLowerCase() === 'x' && state.mode === 'cut') || (key.toLowerCase() === 'k' && state.mode === 'blur')) {
+        const index = CUT_SHAPES.findIndex((shape) => shape.id === (state.mode === 'blur' ? state.blurShape : state.cutShape));
 
         setCutShape(CUT_SHAPES[(index + 1) % CUT_SHAPES.length].id);
         return true;

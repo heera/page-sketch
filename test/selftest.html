@@ -1967,6 +1967,83 @@
                 await wait(20);
                 equal(Math.round(shown()[0].getBoundingClientRect().left), 150, 'follows the box: ');
 
+                // Circle and freehand, chosen in the shape row (K again switches); Cut keeps its own choice.
+                const { setCutShape } = await import('/src/ui/toolbar.js');
+                const bar = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).filter((item) => item?.querySelector('.cut-options')).at(-1);
+
+                equal(bar.querySelector('.cut-options').hidden, false, 'the shape row shows for Blur: ');
+                setCutShape('ellipse');
+                equal(state.cutShape, 'rect', 'Cut keeps its own shape: ');
+                fire('pointerdown', 400, 300);
+                fire('pointermove', 500, 360);
+                fire('pointerup', 500, 360);
+                await wait(30);
+                equal(getComputedStyle(shown().at(-1)).borderRadius.startsWith('50%'), true, `a round blur (${getComputedStyle(shown().at(-1)).borderRadius}): `);
+
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', bubbles: true, cancelable: true }));
+                equal(state.blurShape, 'lasso', 'K again switches to freehand: ');
+                fire('pointerdown', 600, 300);
+                fire('pointermove', 700, 300);
+                fire('pointermove', 650, 380);
+                fire('pointerup', 600, 300);
+                await wait(30);
+
+                const free = shown().at(-1);
+                const freeBox = free.getBoundingClientRect();
+
+                equal(/polygon/.test(getComputedStyle(free).clipPath), true, `a freehand blur (${getComputedStyle(free).clipPath.slice(0, 40)}): `);
+                equal([Math.round(freeBox.left), Math.round(freeBox.top), Math.round(freeBox.width), Math.round(freeBox.height)].join(','), '600,300,100,80', 'around the drawn path: ');
+
+                // Select it and drag its bottom-right corner: the freehand blur stretches.
+                const { selectShape, clearShapeSelection } = await import('/src/draw/shape-select.js');
+                const { paintShapeSelection } = await import('/src/draw/shape-select.js');
+
+                setMode('move');
+                selectShape(svg.querySelector('polygon.blur'));
+                paintShapeSelection();
+
+                const corners = [...svg.querySelectorAll('.shape-handle')];
+
+                equal(corners.length, 4, 'a freehand blur has corner handles: ');
+
+                const corner = corners[2].getBoundingClientRect();
+
+                corners[2].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: corner.left + 5, clientY: corner.top + 5 }));
+                // The corner goes where the pointer is: aim at the page point, not at the handle's drawn square.
+                window.dispatchEvent(new PointerEvent('pointermove', { clientX: 800 - scrollX, clientY: 420 - scrollY }));
+                window.dispatchEvent(new PointerEvent('pointerup', {}));
+                await wait(30);
+
+                const stretched = shown().at(-1).getBoundingClientRect();
+
+                equal([Math.round(stretched.left), Math.round(stretched.top), Math.round(stretched.width), Math.round(stretched.height)].join(','), '600,300,200,120', 'stretched from its corner: ');
+                clearShapeSelection();
+                setMode('blur');
+                undo();
+                undo();
+                undo();
+                await wait(20);
+                setCutShape('rect');
+
+                // In Blur, a press inside a blur moves it; in Select, a click inside picks it up.
+                // Undo rebuilt the drawings from a snapshot: the box on screen is a new element.
+                const current = () => svg.querySelector('rect.blur');
+                const before = Number(current().getAttribute('x'));
+                const { pressShape } = await import('/src/draw/shape-select.js');
+
+                fire('pointerdown', 250, 150);
+                window.dispatchEvent(new PointerEvent('pointermove', { clientX: 280, clientY: 150 }));
+                window.dispatchEvent(new PointerEvent('pointerup', { clientX: 280, clientY: 150 }));
+                await wait(20);
+                equal(Number(current().getAttribute('x')) - before, 30, 'dragged inside the blur, it moves: ');
+                equal(svg.querySelectorAll('.blur').length, 1, 'and no new blur is drawn: ');
+                undo();
+                await wait(20);
+                setMode('move');
+                equal(pressShape({ pageX: 250 + scrollX, pageY: 150 + scrollY, preventDefault() {} }) && state.selectedShape === current(), true, 'Select picks it up by its inside: ');
+                window.dispatchEvent(new PointerEvent('pointerup', {}));
+                setMode('blur');
+
                 undo();
                 await wait(20);
                 equal(shown().length, 1, 'undo of the move keeps the blur: ');

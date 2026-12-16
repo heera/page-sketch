@@ -90,7 +90,7 @@ export const MODES = [
     { id: 'circle', label: 'Circle', key: 'c', group: 'draw', hint: 'Drag to draw · Shift for a circle' },
     { id: 'note', label: 'Note', key: 'n', group: 'draw', hint: 'Press on what you mean, drag to where the note goes' },
     { id: 'label', label: 'Text on drawing', key: 'l', group: 'draw', hint: 'Click a drawing to give it text, or empty space for free text' },
-    { id: 'blur', label: 'Blur', key: 'k', group: 'draw', hint: 'Drag over private details: blurred on the page and in every picture and share file' },
+    { id: 'blur', label: 'Blur', key: 'k', group: 'draw', hint: 'Drag over private details: blurred on the page and in every picture · drag a blur to move it, resize it in Select (V) · K again switches the shape' },
     { id: 'erase', label: 'Eraser', key: 'e', group: 'draw', hint: 'Click a drawing or note to remove it' },
 ];
 

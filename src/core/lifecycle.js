@@ -11,7 +11,7 @@ import { showSketch } from '../page/compare.js';
 import { stopGuides } from '../page/guides.js';
 import { stopStress } from '../page/stress.js';
 import { paintOutlines } from '../ui/outlines.js';
-import { bar, bubble, closeMenus, cutOptions, hint, keepBubbleInView, lineOptions, modeButtons, uiHost } from '../ui/toolbar.js';
+import { bar, bubble, closeMenus, cutOptions, hint, keepBubbleInView, lineOptions, markShape, modeButtons, uiHost } from '../ui/toolbar.js';
 
 /**
  * Shows the toolbar and turns the current mode back on.
@@ -86,7 +86,9 @@ export function setMode(mode) {
         state.selected = null;
     }
 
-    cutOptions.hidden = mode !== 'cut';
+    // Cut and Blur share the shape row; each keeps its own choice.
+    cutOptions.hidden = mode !== 'cut' && mode !== 'blur';
+    markShape();
     lineOptions.hidden = !LINE_MODES.has(mode);
 
     root.classList.toggle('drawing', DRAW_MODES.has(mode));

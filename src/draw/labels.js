@@ -68,7 +68,8 @@ export function shapeAt(x, y, { strokeOnly = false } = {}) {
         point.x = x;
         point.y = y;
 
-        if (!strokeOnly && shape.tagName !== 'polyline' && shape.tagName !== 'line' && shape.isPointInFill(point)) {
+        // A blur is picked up anywhere inside: the page under it is hidden anyway.
+        if ((!strokeOnly || shape.classList.contains('blur')) && shape.tagName !== 'polyline' && shape.tagName !== 'line' && shape.isPointInFill(point)) {
             return true;
         }
 

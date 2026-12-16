@@ -382,8 +382,17 @@ export function setLineWidth(width) {
     lineOptions.querySelectorAll('button').forEach((button) => button.classList.toggle('on', Number(button.dataset.width) === width));
 }
 
+/**
+ * The shape for the tool that shows the shape row: Blur keeps its own, apart from Cut's.
+ */
 export function setCutShape(shape) {
-    state.cutShape = shape;
+    state[state.mode === 'blur' ? 'blurShape' : 'cutShape'] = shape;
+    markShape();
+}
+
+export function markShape() {
+    const shape = state.mode === 'blur' ? state.blurShape : state.cutShape;
+
     cutOptions.querySelectorAll('button').forEach((button) => button.classList.toggle('on', button.dataset.shape === shape));
 }
 

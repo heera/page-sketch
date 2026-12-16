@@ -5,6 +5,8 @@ export const state = {
     active: true,
     mode: 'move',
     cutShape: 'rect',
+    // Shape of the next blur box: rect, ellipse or lasso (draw/blur.js).
+    blurShape: 'rect',
     pendingCut: null,
     color: '#e5484d',
     autoLabel: true,

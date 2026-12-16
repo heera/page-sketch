@@ -508,6 +508,12 @@ export function hideToast() {
     toast.classList.remove('show');
 }
 
+/**
+ * Tells when the toolbar was moved (dragged, or put back): the screen sizes panel keeps clear of it.
+ * One for the module, so it outlives a toolbar made again.
+ */
+export const toolbarMoves = new EventTarget();
+
 export function makeToolbarDraggable(grip) {
     grip.addEventListener('pointerdown', (event) => {
         event.preventDefault();
@@ -529,6 +535,7 @@ export function makeToolbarDraggable(grip) {
         const stop = () => {
             grip.removeEventListener('pointermove', move);
             grip.removeEventListener('pointerup', stop);
+            toolbarMoves.dispatchEvent(new Event('moved'));
         };
 
         grip.addEventListener('pointermove', move);
@@ -540,6 +547,7 @@ export function makeToolbarDraggable(grip) {
         ['left', 'top', 'bottom', 'transform'].forEach((property) => bar.style.removeProperty(property));
         ['left', 'top', 'right', 'bottom'].forEach((property) => bubble.style.removeProperty(property));
         placeToolPop();
+        toolbarMoves.dispatchEvent(new Event('moved'));
 
         try {
             chrome.storage.local.remove(BUBBLE_KEY).catch(() => {});

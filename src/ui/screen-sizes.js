@@ -15,7 +15,7 @@ import { record, redo, undo } from '../core/history.js';
 import { activate } from '../core/lifecycle.js';
 import { applyFrameSketch, flattenSketch } from '../page/at-width.js';
 import { closeStylesPanel } from './styles-panel.js';
-import { bar, closeMenus, guidesBox, hoverBox, icon, selBox, ui } from './toolbar.js';
+import { bar, closeMenus, guidesBox, hoverBox, icon, selBox, toolbarMoves, ui } from './toolbar.js';
 
 export const PREVIEW_NAME = 'page-sketch-preview';
 
@@ -395,6 +395,31 @@ function fit() {
 
     const room = Math.max(260, innerWidth * 0.5 - 24);
     const tall = innerHeight - panel.querySelector('header').offsetHeight - panel.querySelector('.note').offsetHeight - 36;
+
+    sizeTo(room, tall);
+
+    // The toolbar right under the panel would hide its bottom (the size line): end above it.
+    // Measured again after each try, as the size line may wrap onto another line.
+    const barBox = bar.getBoundingClientRect();
+    let fitted = tall;
+
+    for (let tries = 0; tries < 3; tries++) {
+        const box = panel.getBoundingClientRect();
+        const under = barBox.width > 0 && barBox.left < box.right && box.left < barBox.right && barBox.top < box.bottom + 8 && barBox.top > box.top;
+
+        if (!under || fitted <= 160) {
+            return;
+        }
+
+        fitted = Math.max(160, fitted - (box.bottom + 8 - barBox.top));
+        sizeTo(room, fitted);
+    }
+}
+
+/**
+ * Sizes the frame and the panel around it: at most `room` wide, `tall` high.
+ */
+function sizeTo(room, tall) {
     // A device keeps its shape (both sides fit); a custom width takes the full height.
     const scale = Math.min(1, room / width, height ? tall / height : 1);
     const frameHeight = height || tall / scale;
@@ -466,6 +491,8 @@ function build() {
     }
     window.addEventListener('message', onMessage);
     window.addEventListener('resize', fit);
+    // The toolbar moved (toolbar.js): out of the way, or now over the panel.
+    toolbarMoves.addEventListener('moved', fit);
     ui.append(panel);
 }
 
@@ -497,6 +524,7 @@ function makeMovable(header) {
             window.removeEventListener('pointermove', move, true);
             window.removeEventListener('pointerup', stop, true);
             remember({ left: parseFloat(panel.style.left), top: parseFloat(panel.style.top) });
+            fit();
         };
 
         window.addEventListener('pointermove', move, true);
@@ -508,6 +536,7 @@ function makeMovable(header) {
             panel.style.removeProperty('left');
             panel.style.removeProperty('top');
             remember(null);
+            fit();
         }
     });
 }

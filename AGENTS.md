@@ -15,7 +15,7 @@ freeze menus/tooltips, export PNG. No build step.
   - `page/` acting on the page: select, move, resize, text-edit, overrides, freeze, pointer,
     cut (CSS mask from cut shapes), insert (added/duplicated elements, put back after re-renders).
   - `draw/` drawing layer (+ styles), shapes, labels, notes, erase.
-  - `input/keyboard.js`, `input/paste.js` (copy/paste of elements, image paste/drop), `export/png.js`, `util/dom.js`.
+  - `input/keyboard.js`, `input/paste.js` (copy/paste of elements, image paste/drop), `export/png.js`, `util/dom.js`, `util/contrast.js` (WCAG ratio, background behind the text).
   - `core/persist.js`: saves the sketch per page in chrome.storage.local (via refreshUndoButton) and restores it.
   - `draw/screens.js`: which drawings show on the current screen of apps that switch screens (decision 004).
   - `ui/help.js`: tooltips (`describe()` on every toolbar button), the ? menu and the one-time welcome card.

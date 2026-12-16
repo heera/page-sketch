@@ -125,3 +125,7 @@ page-world/sources.js (injected MAIN world by background.js) + share/source.js; 
 and the share file (purple line under the selector) and on note targets. Self-test 20/20 in Chrome. Checked on
 Agentimus (production Vue): names like "McpServerCard › SettingsForm › AgentimusApp", 15 ms for 10 elements.
 Not yet checked: the real extension loader (MAIN-world injection), Firefox, a React dev app.
+
+Source hints pushed (fa80d53; user saw "SurfaceTiles › AgentimusApp (Vue)" in the real extension). Plan: ONE 1.3.0 release with
+guides, before/after, source hints, contrast check, multiple sketches per page, page palette, stress test (screen-size check later, own release).
+Contrast check done: util/contrast.js + a "contrast" line under the text colour in the styles panel. Self-test 22/22.

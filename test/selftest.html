@@ -785,6 +785,63 @@
             }
         });
 
+        // Contrast (WCAG 2): known ratios, see-through layers, large-text minimums.
+        test('contrast ratio follows WCAG 2', async () => {
+            const { contrastRatio, over, parseColor, isLargeText } = await import('/src/util/contrast.js');
+            const round = (value) => Math.round(value * 100) / 100;
+
+            equal(round(contrastRatio(parseColor('rgb(0, 0, 0)'), parseColor('rgb(255, 255, 255)'))), 21, 'black on white: ');
+            equal(round(contrastRatio(parseColor('rgb(119, 119, 119)'), parseColor('rgb(255, 255, 255)'))), 4.48, '#777 on white: ');
+            equal(JSON.stringify(over(parseColor('rgb(0 0 0 / 50%)'), parseColor('rgb(255, 255, 255)'))), '{"r":128,"g":128,"b":128,"a":1}', 'half black over white: ');
+            equal(parseColor('oklch(0 0 0)').r, 0, 'oklch via canvas: ');
+            equal(isLargeText(24, 400), true, '24px: ');
+            equal(isLargeText(19, 700), true, '19px bold: ');
+            equal(isLargeText(19, 400), false, '19px normal: ');
+        });
+
+        test('contrast uses what is really behind the text, and shows in the styles panel', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const { contrastOf } = await import('/src/util/contrast.js');
+            const { state } = await import('/src/state.js');
+            const { stylesPanelOpen, toggleStylesPanel } = await import('/src/ui/styles-panel.js');
+            const outer = document.createElement('div');
+
+            // Black page area, a half-white card on it: the text sits on grey, not on white or black.
+            outer.style.cssText = 'background: rgb(0, 0, 0); padding: 10px';
+            outer.innerHTML = '<div class="card" style="background: rgba(255, 255, 255, .5)"><p style="color: #fff; font-size: 14px; margin: 0">Grey card text</p></div>';
+            document.body.append(outer);
+
+            const text = outer.querySelector('p');
+
+            try {
+                const result = contrastOf(text);
+
+                equal(result.background, 'rgb(128, 128, 128)', 'background behind: ');
+                equal(Math.round(result.ratio * 100) / 100, 3.95, 'ratio: ');
+                equal(result.aa, false, 'small text fails AA: ');
+
+                // The same colours pass AA as large text (3:1).
+                text.style.fontSize = '24px';
+                equal(contrastOf(text).aa, true, 'large text passes AA: ');
+
+                state.selected = text;
+
+                if (!stylesPanelOpen()) {
+                    toggleStylesPanel();
+                }
+
+                await wait(200);
+
+                const panelRoot = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).find((root) => root?.querySelector('.panel'));
+                const line = panelRoot.querySelector('.panel .contrast').textContent.replace(/\s+/g, ' ').trim();
+
+                equal(line, 'contrast Aa 3.9:1 AA ✓ AAA ✗', 'panel line: ');
+            } finally {
+                state.selected = null;
+                outer.remove();
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

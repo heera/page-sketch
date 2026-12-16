@@ -11,6 +11,7 @@ import { findTarget, isActive, overrideFor, overrides, snapshot, stateChanges, w
 import { PANEL_STYLES } from './styles-panel-styles.js';
 import { buildReport } from '../share/report.js';
 import { copyText } from '../util/dom.js';
+import { contrastOf } from '../util/contrast.js';
 import { icon, showToast, stylesButton, ui } from './toolbar.js';
 
 /**
@@ -26,6 +27,7 @@ let allSearch;
 let allList;
 let changesList;
 
+let contrastLine;
 let stateBar;
 let stateNote;
 
@@ -94,6 +96,13 @@ export function createStylesPanel() {
             const [property, kind] = Array.isArray(entry) ? entry : [entry, 'text'];
 
             section.append(createRow(property, kind));
+
+            // Contrast sits right under the text colour: change either colour and see it move.
+            if (property === 'color') {
+                contrastLine = document.createElement('div');
+                contrastLine.className = 'contrast';
+                section.append(contrastLine);
+            }
         }
 
         body.append(section);
@@ -195,12 +204,34 @@ function render(element) {
             fillRow(row, computed, authored);
         }
 
+        showContrast(element);
+
         if (allSection.open) {
             renderAllProperties();
         }
     }
 
     renderChanges();
+}
+
+/**
+ * "Aa 4.8:1 · AA ✓ · AAA ✗": the text colour against what is really behind it (WCAG 2).
+ */
+function showContrast(element) {
+    const result = contrastOf(element);
+    const ratio = `${result.approximate ? '≈' : ''}${(Math.floor(result.ratio * 10) / 10).toFixed(1)}:1`;
+    const mark = (pass, level) => `<span class="${pass ? 'pass' : 'fail'}">${level} ${pass ? '✓' : '✗'}</span>`;
+    const minimums = result.large ? 'AA 3:1, AAA 4.5:1 (large text)' : 'AA 4.5:1, AAA 7:1';
+
+    contrastLine.innerHTML = `
+        <span class="label">contrast</span>
+        <span class="sample">Aa</span>
+        <b>${ratio}</b>
+        ${mark(result.aa, 'AA')}
+        ${mark(result.aaa, 'AAA')}`;
+    contrastLine.querySelector('.sample').style.cssText = `color: ${result.text}; background: ${result.background}`;
+    contrastLine.title = `Text against what is behind it. WCAG minimums: ${minimums}.`
+        + (result.approximate ? ' An image or gradient is behind the text: only its colours were counted.' : '');
 }
 
 /**

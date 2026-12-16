@@ -65,6 +65,17 @@ export const PANEL_STYLES = `
     .panel input.color::-webkit-color-swatch { border: 0; border-radius: 3px; }
     .panel .reset { min-width: 18px; width: 18px; height: 18px; padding: 0; font-size: 13px; color: #71717a; visibility: hidden; }
     .panel .row.changed .reset { visibility: visible; }
+    .panel .contrast {
+        display: flex; align-items: center; gap: 6px; margin: 2px 0 4px; font: 11px/1.4 system-ui, sans-serif;
+        color: #a1a1aa; cursor: default; white-space: nowrap;
+    }
+    .panel .contrast .label { width: 98px; font: 11px/1.2 ui-monospace, Menlo, monospace; }
+    .panel .contrast .sample {
+        flex: none; padding: 0 5px; border-radius: 4px; border: 1px solid #3f3f46; font: 600 12px/18px system-ui, sans-serif;
+    }
+    .panel .contrast b { color: #f4f4f5; font-weight: 600; }
+    .panel .contrast .pass { color: #4ade80; }
+    .panel .contrast .fail { color: #f87171; }
     .panel details.all { padding: 6px 12px 8px; border-bottom: 1px solid #2e2e33; }
     .panel summary {
         cursor: pointer; font: 600 11px/1.4 system-ui, sans-serif; color: #a1a1aa; text-transform: uppercase;

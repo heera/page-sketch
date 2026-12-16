@@ -509,6 +509,66 @@
             }
         });
 
+        // bbc.com/news: story links are display: contents around the card, so they have no box (0×0).
+        // Picking the link gave an invisible selection that could not be moved.
+        test('a link with no box of its own (display: contents) picks what it holds', async () => {
+            const { pickTarget } = await import('/src/page/select.js');
+            const { state } = await import('/src/state.js');
+            const box = document.createElement('div');
+
+            box.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483000;background:#fff;padding:20px';
+            box.innerHTML = '<a href="#story" style="display:contents"><div class="story" style="width:300px;padding:12px;border:1px solid #ccc"><div class="thumb" style="height:80px;background:#ddd"></div><h3 class="headline" style="margin:8px 0 0">Headline</h3></div></a>';
+            document.body.append(box);
+
+            const mode = state.mode;
+            const at = (node) => {
+                const r = node.getBoundingClientRect();
+                const x = r.left + 10;
+                const y = r.top + r.height / 2;
+
+                return { target: document.elementFromPoint(x, y), clientX: x, clientY: y, altKey: false };
+            };
+
+            try {
+                state.mode = 'move';
+
+                const picked = pickTarget(at(box.querySelector('.headline')));
+                const rect = picked.getBoundingClientRect();
+
+                equal(rect.width > 0 && rect.height > 0, true, 'what is picked has a box: ');
+                equal(picked, box.querySelector('.story'), 'the card the link holds: ');
+            } finally {
+                state.mode = mode;
+                box.remove();
+            }
+        });
+
+        // stackoverflow.com, amazon.com: a link fills its list item exactly. U went up to the item,
+        // then I skipped the same-size link and landed on the text inside: not back where it was.
+        test('U then I comes back to where it was', async () => {
+            const { state } = await import('/src/state.js');
+            const box = document.createElement('div');
+
+            box.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483000;background:#fff;padding:20px';
+            box.innerHTML = '<ul style="list-style:none;margin:0;padding:0;width:240px"><li class="item"><a class="link" href="#q" style="display:block;padding:8px"><span class="title">A question title</span></a></li></ul>';
+            document.body.append(box);
+
+            const link = box.querySelector('.link');
+            const key = (name) => window.dispatchEvent(new KeyboardEvent('keydown', { key: name, bubbles: true, cancelable: true }));
+
+            try {
+                state.selected = link;
+                state.deepest = box.querySelector('.title');
+                key('u');
+                equal(state.selected, box.querySelector('.item'), 'U: the list item: ');
+                key('i');
+                equal(state.selected, link, 'I: back to the link: ');
+            } finally {
+                state.selected = null;
+                box.remove();
+            }
+        });
+
         // A link that wraps onto the next line: its bounding box spans both lines, so a single
         // frame around it looked like the whole paragraph was selected (heera.it about text).
         test('a wrapped link is framed line by line, not as one big box', async () => {
@@ -2104,8 +2164,9 @@
                 const corner = corners[2].getBoundingClientRect();
 
                 corners[2].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, clientX: corner.left + 5, clientY: corner.top + 5 }));
-                // The corner goes where the pointer is: aim at the page point, not at the handle's drawn square.
-                window.dispatchEvent(new PointerEvent('pointermove', { clientX: 800 - scrollX, clientY: 420 - scrollY }));
+                // The corner goes where the pointer is, not to the handle's drawn square. The blur was
+                // drawn at screen points, so aim at the screen point too (the page may be scrolled).
+                window.dispatchEvent(new PointerEvent('pointermove', { clientX: 800, clientY: 420 }));
                 window.dispatchEvent(new PointerEvent('pointerup', {}));
                 await wait(30);
 

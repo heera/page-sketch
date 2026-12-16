@@ -91,7 +91,7 @@ export function stepInto(outer, inner) {
 export function componentOf(element) {
     const interactive = element.closest(INTERACTIVE);
 
-    if (interactive && !isHuge(interactive)) {
+    if (interactive && !isHuge(interactive) && hasBox(interactive)) {
         return interactive;
     }
 
@@ -100,12 +100,23 @@ export function componentOf(element) {
             break;
         }
 
+        // display: contents (a link around a card, bbc.com) has no box to select or move.
+        if (!hasBox(node)) {
+            continue;
+        }
+
         if (COMPONENT_TAGS.has(node.localName) || hasOwnBox(node)) {
             return pickable(node) ?? element;
         }
     }
 
     return element;
+}
+
+function hasBox(element) {
+    const rect = element.getBoundingClientRect();
+
+    return rect.width > 0 || rect.height > 0;
 }
 
 export function isHuge(element) {

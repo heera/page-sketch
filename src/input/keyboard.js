@@ -19,6 +19,12 @@ import { shapeKey } from '../draw/shape-select.js';
 import { showOriginal, showSketch } from '../page/compare.js';
 import { clearMeasure, updateMeasure } from '../page/measure.js';
 
+/**
+ * The steps U took ({ from, to }), newest last: I retraces them while the
+ * selection is still where U left it.
+ */
+const upSteps = [];
+
 export function onKeyDown(event) {
     if (!state.active || state.minimized) {
         return;
@@ -159,10 +165,26 @@ export function handleKey(event) {
 
     if (selected && key.toLowerCase() === 'u') {
         state.selected = pickable(selected.parentElement) ?? selected;
+
+        // Remembered, so I goes back down the same way.
+        if (state.selected !== selected) {
+            upSteps.push({ from: selected, to: state.selected });
+        }
+
         return true;
     }
 
     if (selected && key.toLowerCase() === 'i') {
+        const back = upSteps.at(-1);
+
+        if (back?.to === selected && back.from.isConnected) {
+            upSteps.pop();
+            state.selected = back.from;
+            return true;
+        }
+
+        upSteps.length = 0;
+
         const target = state.deepest?.isConnected && selected.contains(state.deepest) ? state.deepest : null;
 
         state.selected = target && target !== selected ? stepInto(selected, target) : selected.firstElementChild ?? selected;

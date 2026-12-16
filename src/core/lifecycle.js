@@ -44,6 +44,7 @@ export function deactivate() {
     root.classList.remove('drawing', 'erasing');
     unfreeze();
     clearForcedState();
+    holdFrames();
 }
 
 /**
@@ -103,7 +104,36 @@ export function setMode(mode) {
     placeToolPop();
 
     hint.textContent = MODES.find((item) => item.id === mode).hint;
+    holdFrames();
 }
+
+/**
+ * Embedded frames (a video player, a map, a form from another site) take the
+ * mouse into their own page, so ours never hears it and nothing gets picked.
+ * While a tool is on, the mouse passes through them to the page; Interact and
+ * closing give it back, so the player works again.
+ */
+function holdFrames() {
+    const on = state.active && state.mode !== 'browse';
+    let style = document.getElementById(FRAMES_STYLE_ID);
+
+    if (!on) {
+        style?.remove();
+        return;
+    }
+
+    if (!style) {
+        style = document.createElement('style');
+        style.id = FRAMES_STYLE_ID;
+        style.textContent = 'iframe, embed, object { pointer-events: none !important; }';
+    }
+
+    if (!style.isConnected) {
+        document.documentElement.append(style);
+    }
+}
+
+const FRAMES_STYLE_ID = 'page-sketch-frames';
 
 export function pageModeOn() {
     return state.active && (state.mode === 'move' || state.mode === 'text');

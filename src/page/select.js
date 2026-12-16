@@ -148,14 +148,30 @@ export function elementAt(event) {
     const { clientX: x, clientY: y } = event;
 
     if (!target || holds(target, x, y) || !document.elementsFromPoint) {
-        return target;
+        return frameAt(target, x, y);
     }
 
     const under = document
         .elementsFromPoint(x, y)
         .find((node) => node.localName !== 'page-sketch' && holds(node, x, y));
 
-    return pickable(under) ?? target;
+    return frameAt(pickable(under) ?? target, x, y);
+}
+
+/**
+ * The mouse passes through embedded frames while a tool is on (lifecycle.js),
+ * so the page reports what holds the frame: pick the frame itself when the
+ * pointer is on it.
+ */
+function frameAt(element, x, y) {
+    if (!element || element.localName === 'iframe') {
+        return element;
+    }
+
+    const frame = [...element.querySelectorAll('iframe, embed, object')]
+        .find((node) => holds(node, x, y) && getComputedStyle(node).visibility !== 'hidden');
+
+    return frame ?? element;
 }
 
 function holds(element, x, y) {

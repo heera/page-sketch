@@ -472,6 +472,43 @@
             }
         });
 
+        // fluentplayer.com: the hero video is an embedded frame from another site.
+        // The mouse went into the frame, so the page never heard it: nothing was picked.
+        test('an embedded frame (video player) can be pointed at and selected', async () => {
+            const { pickTarget } = await import('/src/page/select.js');
+            const { setMode } = await import('/src/core/lifecycle.js');
+            const { state } = await import('/src/state.js');
+            const box = document.createElement('div');
+
+            box.style.cssText = 'position:fixed;left:0;top:0;z-index:2147483000;background:#fff;padding:20px';
+            box.innerHTML = '<div class="embed-wrap" style="width:320px;padding:10px;background:#eee"><iframe srcdoc="<p>player</p>" style="display:block;width:300px;height:170px;border:0"></iframe></div>';
+            document.body.append(box);
+
+            const mode = state.mode;
+            const frame = box.querySelector('iframe');
+            const at = () => {
+                const r = frame.getBoundingClientRect();
+                const x = r.left + r.width / 2;
+                const y = r.top + r.height / 2;
+
+                return { target: document.elementFromPoint(x, y), clientX: x, clientY: y, altKey: false };
+            };
+
+            try {
+                await new Promise((resolve) => setTimeout(resolve, 100));
+                setMode('move');
+                equal(getComputedStyle(frame).pointerEvents, 'none', 'the frame lets the mouse through to the page: ');
+                equal(pickTarget(at()), frame, 'pointing at the frame picks it: ');
+                equal(pickTarget({ ...at(), altKey: true }), frame, 'Alt picks it too: ');
+
+                setMode('browse');
+                equal(getComputedStyle(frame).pointerEvents, 'auto', 'Interact: the player works again: ');
+            } finally {
+                setMode(mode);
+                box.remove();
+            }
+        });
+
         // A link that wraps onto the next line: its bounding box spans both lines, so a single
         // frame around it looked like the whole paragraph was selected (heera.it about text).
         test('a wrapped link is framed line by line, not as one big box', async () => {

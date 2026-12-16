@@ -13,16 +13,45 @@ const LARGE = [3, 4.5];
 let canvasContext = null;
 
 /**
- * { ratio, aa, aaa, large, overImage, text, background } for an element's own text colour.
+ * { ratio, aa, aaa, large, overImage, text, background, gradient } for an element's own text colour.
  * `overImage`: a photo, video or gradient is behind the text, so colours alone
  * cannot tell; `ratio` then only counts the colour layers (see measure-contrast.js).
+ * `gradient`: the text is a gradient painted through it (background-clip: text),
+ * listed as its colours; the weakest one against the background counts.
  */
 export function contrastOf(element) {
     const style = getComputedStyle(element);
     const { color: background, overImage } = backgroundBehind(element);
-    const text = over(parseColor(style.color), background);
+    const gradient = gradientTextColors(element);
+    const colors = (gradient ?? [style.color]).map((color) => over(parseColor(color), background));
+    const ratios = colors.map((color) => contrastRatio(color, background));
+    const weakest = ratios.indexOf(Math.min(...ratios));
 
-    return { ...judge(contrastRatio(text, background), style), overImage, text: toCss(text), background: toCss(background) };
+    return {
+        ...judge(ratios[weakest], style),
+        overImage,
+        text: toCss(colors[weakest]),
+        background: toCss(background),
+        gradient: gradient ?? null,
+    };
+}
+
+/**
+ * The colours of a gradient painted through an element's text
+ * (background-clip: text with see-through text), or null for ordinary text.
+ */
+export function gradientTextColors(element) {
+    const style = getComputedStyle(element);
+    const clip = style.backgroundClip === 'text' || style.webkitBackgroundClip === 'text';
+    const fill = parseColor(style.webkitTextFillColor || style.color);
+
+    if (!clip || fill.a >= 1 || !style.backgroundImage.includes('gradient')) {
+        return null;
+    }
+
+    const colors = style.backgroundImage.match(/(?:rgba?|oklch|oklab|lab|lch|hsla?|color)\([^()]*\)/g) ?? [];
+
+    return colors.length ? [...new Set(colors)] : null;
 }
 
 /**
@@ -57,6 +86,12 @@ export function backgroundBehind(element) {
         const style = getComputedStyle(node);
         const own = node === element || element.contains(node);
         const media = !own && (MEDIA_TAGS.has(node.localName) || (node instanceof SVGSVGElement && !node.closest('page-sketch')));
+        // A gradient clipped to the text is the text's colour, not something behind it.
+        const paintsText = own && (style.backgroundClip === 'text' || style.webkitBackgroundClip === 'text');
+
+        if (paintsText) {
+            continue;
+        }
 
         if (media || style.backgroundImage !== 'none') {
             overImage = true;

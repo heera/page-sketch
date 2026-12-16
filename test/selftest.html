@@ -842,6 +842,58 @@
             }
         });
 
+        // heera.it hero: "Heera" is a gradient painted through transparent text
+        // (background-clip: text). Its colour is the gradient, not transparent black.
+        test('gradient text: contrast uses the gradient colours, the panel shows them', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const { contrastOf, contrastRatio, parseColor } = await import('/src/util/contrast.js');
+            const { ratiosAgainst } = await import('/src/page/measure-contrast.js');
+            const { state } = await import('/src/state.js');
+            const { stylesPanelOpen, toggleStylesPanel } = await import('/src/ui/styles-panel.js');
+            const round = (value) => Math.round(value * 100) / 100;
+            const outer = document.createElement('div');
+
+            outer.style.cssText = 'background: rgb(255, 255, 255); padding: 10px';
+            outer.innerHTML = '<h1 style="margin: 0; font-size: 40px">Sheikh <span class="grad" style="background: linear-gradient(115deg, rgb(0, 0, 0), rgb(200, 120, 60)); -webkit-background-clip: text; background-clip: text; color: transparent">Heera</span></h1>';
+            document.body.append(outer);
+
+            const text = outer.querySelector('.grad');
+            const white = parseColor('rgb(255, 255, 255)');
+            const lighter = round(contrastRatio(parseColor('rgb(200, 120, 60)'), white));
+
+            try {
+                const result = contrastOf(text);
+
+                equal(result.overImage, false, 'its own gradient is the text, not a picture behind it: ');
+                equal(result.background, 'rgb(255, 255, 255)', 'background behind: ');
+                equal(round(result.ratio), lighter, 'the weakest gradient colour counts: ');
+                equal(result.gradient?.length, 2, 'both gradient colours: ');
+
+                // Measured on screen: each gradient colour against the pixels, the weakest counts.
+                const pixels = new Uint8ClampedArray([255, 255, 255, 255, 255, 255, 255, 255]);
+                equal(round(ratiosAgainst(pixels, result.gradient.map(parseColor))[0]), lighter, 'measured: ');
+
+                state.selected = text;
+
+                if (!stylesPanelOpen()) {
+                    toggleStylesPanel();
+                }
+
+                await wait(200);
+
+                const panelRoot = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).find((root) => root?.querySelector('.panel'));
+                const line = panelRoot.querySelector('.panel .contrast');
+                const sample = line.querySelector('.sample');
+
+                equal(line.textContent.replace(/\s+/g, ' ').trim(), `contrast Aa ${(Math.floor(lighter * 10) / 10).toFixed(1)}:1 AA ✓ AAA ✗`, 'panel line: ');
+                equal(sample.style.backgroundImage.includes('linear-gradient'), true, 'the sample is painted with the gradient: ');
+                equal(/gradient/i.test(line.title), true, 'the tip says it is gradient text: ');
+            } finally {
+                state.selected = null;
+                outer.remove();
+            }
+        });
+
         // heera.it hero: a photo layer placed behind the title is not one of its parents.
         // The light page behind them must not be taken as the background (it gave 1.4:1).
         test('text over a photo layer is not judged against the page colour', async () => {

@@ -6,7 +6,7 @@
  */
 import { layerHost } from '../draw/layer.js';
 import { grabViewport } from '../export/png.js';
-import { contrastRatio, judge, over, parseColor } from '../util/contrast.js';
+import { contrastRatio, gradientTextColors, judge, over, parseColor } from '../util/contrast.js';
 
 const MEASURE_ATTRIBUTE = 'data-page-sketch-measure';
 const CLIP_ATTRIBUTE = 'data-page-sketch-measure-clip';
@@ -44,7 +44,7 @@ export async function measureOnScreen(element) {
         throw new Error('Scroll the text into view, then measure');
     }
 
-    const color = parseColor(getComputedStyle(element).color);
+    const colors = (gradientTextColors(element) ?? [getComputedStyle(element).color]).map(parseColor);
     const dataUrl = await withTextHidden(element, grabViewport);
     const image = await loadImage(dataUrl);
     const scale = image.naturalWidth / innerWidth;
@@ -55,7 +55,7 @@ export async function measureOnScreen(element) {
 
     context.drawImage(image, box.left * scale, box.top * scale, box.width * scale, box.height * scale, 0, 0, width, height);
 
-    const [ratio, worst, best] = ratiosAgainst(context.getImageData(0, 0, width, height).data, color);
+    const [ratio, worst, best] = ratiosAgainst(context.getImageData(0, 0, width, height).data, colors);
     const result = { ...judge(ratio, getComputedStyle(element)), worst, best };
 
     measured.set(element, { key: keyOf(element), result });
@@ -65,14 +65,16 @@ export async function measureOnScreen(element) {
 
 /**
  * The ratio COVERAGE of the pixels reach, then the worst and best pixel.
+ * Gradient text gives several colours: each pixel counts its weakest one.
  */
 export function ratiosAgainst(pixels, color) {
+    const colors = Array.isArray(color) ? color : [color];
     const ratios = [];
 
     for (let index = 0; index < pixels.length; index += 4) {
         const background = { r: pixels[index], g: pixels[index + 1], b: pixels[index + 2], a: 1 };
 
-        ratios.push(contrastRatio(over(color, background), background));
+        ratios.push(Math.min(...colors.map((each) => contrastRatio(over(each, background), background))));
     }
 
     ratios.sort((a, b) => a - b);
@@ -126,7 +128,7 @@ function visibleBox(element) {
 function keyOf(element) {
     const rect = element.getBoundingClientRect();
 
-    return `${getComputedStyle(element).color}|${Math.round(rect.left + scrollX)}|${Math.round(rect.top + scrollY)}|${Math.round(rect.width)}`;
+    return `${getComputedStyle(element).color}|${getComputedStyle(element).backgroundImage}|${Math.round(rect.left + scrollX)}|${Math.round(rect.top + scrollY)}|${Math.round(rect.width)}`;
 }
 
 function loadImage(src) {

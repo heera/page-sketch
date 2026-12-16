@@ -346,6 +346,7 @@ function showContrast(element) {
             <span class="sample image">Aa</span>
             ${canCapture() ? '<button class="measure">Measure on screen</button>' : '<span class="note">over an image</span>'}`;
         contrastLine.querySelector('.sample').style.color = result.text;
+        paintGradient(contrastLine.querySelector('.sample'), result.gradient);
         contrastLine.title = 'A photo, video or gradient is behind the text, so its colours alone cannot tell the contrast.'
             + (canCapture() ? ' Measure takes one screenshot with the text hidden and checks the pixels behind it.' : '');
         contrastLine.querySelector('.measure')?.addEventListener('click', () => {
@@ -365,10 +366,27 @@ function showContrast(element) {
     contrastLine.querySelector('.sample').style.cssText = measured
         ? `color: ${result.text}`
         : `color: ${result.text}; background: ${result.background}`;
+    paintGradient(contrastLine.querySelector('.sample'), result.gradient);
+
     contrastLine.querySelector('.sample').classList.toggle('image', Boolean(measured));
-    contrastLine.title = measured
+    contrastLine.title = (measured
         ? `Measured on screen: 90% of the background behind the text gives at least ${ratioText(measured.ratio)} (from ${ratioText(measured.worst)} to ${ratioText(measured.best)}). WCAG minimums: ${minimums}.`
-        : `Text against what is behind it. WCAG minimums: ${minimums}.`;
+        : `Text against what is behind it. WCAG minimums: ${minimums}.`)
+        + (result.gradient ? ' Gradient text: its weakest colour counts.' : '');
+}
+
+/**
+ * Gradient text: the sample is painted like the page paints it, the gradient through the letters.
+ */
+function paintGradient(sample, gradient) {
+    if (!gradient) {
+        return;
+    }
+
+    sample.style.backgroundImage = `linear-gradient(90deg, ${gradient.join(', ')})`;
+    sample.style.backgroundClip = 'text';
+    sample.style.webkitBackgroundClip = 'text';
+    sample.style.color = 'transparent';
 }
 
 /**

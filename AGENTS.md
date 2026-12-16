@@ -36,3 +36,4 @@ freeze menus/tooltips, export PNG. No build step.
 - Decisions: `docs/decisions/`. Hand-over notes: `docs/tasks/current.md`.
 
 - Self-test: `python3 test/serve.py`, open http://127.0.0.1:8765/test/selftest.html (title says PASS n/n). In Firefox too: add `?report` and each result is logged by `test/serve.py`. Add a test for every bug fixed.
+- Firefox add-on check: `node test/firefox-addon-check.mjs` (server running) installs a test build as a temporary add-on in headless Firefox (WebDriver BiDi) and edits inside Screen sizes with real mouse input: the extension path the self-test cannot reach. Prints PASS/FAIL per step.

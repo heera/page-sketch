@@ -49,6 +49,10 @@ export function buildReport() {
 
         const change = {
             number: changes.length + 1,
+            // Finds the element again in the screen sizes frame (width-shots.js).
+            id: override.id,
+            moveKey: move?.key ?? null,
+            movedAt: move?.onlyAt ?? null,
             // Named by its original text: that is what the developer finds in the code.
             // A moved element's own copy is hidden: its visible copy reads the same, with line breaks.
             name: element ? nameOf(move ? element : original ?? element, override.originalText) : override.description,
@@ -345,6 +349,8 @@ function additionOf(item, byElement, changes) {
     const flex = overrides.get(item.element.getAttribute(ID_ATTRIBUTE))?.styles.flex;
 
     return {
+        key: item.key,
+        onlyAt: item.onlyAt ?? null,
         summary: `${nameOf(item.element)}, ${where}${flex ? `, sized like its neighbours (flex: ${flex})` : ''}${item.onlyAt ? `, only on ${screensUpTo(item.onlyAt)}` : ''}`,
         element: item.element,
         html: html.length > 3000 ? `${html.slice(0, 3000)}…` : html,

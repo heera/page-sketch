@@ -205,6 +205,11 @@ export const ADDED_ATTRIBUTE = 'data-ps-added';
 export const ONLY_AT_ATTRIBUTE = 'data-ps-only-at';
 
 /**
+ * An added element's key (insert.js), so the screen sizes frame's copy is found by it.
+ */
+export const KEY_ATTRIBUTE = 'data-ps-key';
+
+/**
  * Cut shapes; the Cut tool's hint row offers them as buttons.
  */
 export const CUT_SHAPES = [

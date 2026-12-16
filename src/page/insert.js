@@ -6,7 +6,7 @@
  * may throw them out; reattachInsertions() puts them back next to the same
  * anchor element, found again by its CSS path.
  */
-import { ADDED_ATTRIBUTE, ID_ATTRIBUTE, ONLY_AT_ATTRIBUTE } from '../config.js';
+import { ADDED_ATTRIBUTE, ID_ATTRIBUTE, KEY_ATTRIBUTE, ONLY_AT_ATTRIBUTE } from '../config.js';
 import { state } from '../state.js';
 import { record } from '../core/history.js';
 import { setMode } from '../core/lifecycle.js';
@@ -366,7 +366,9 @@ function newKey() {
     return Math.random().toString(36).slice(2, 10);
 }
 
-function markOnlyAt({ element, onlyAt }) {
+function markOnlyAt({ element, key, onlyAt }) {
+    element.setAttribute(KEY_ATTRIBUTE, key);
+
     if (onlyAt) {
         element.setAttribute(ONLY_AT_ATTRIBUTE, String(onlyAt));
     } else {

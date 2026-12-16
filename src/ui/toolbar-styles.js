@@ -174,6 +174,9 @@ export const TOOLBAR_STYLES = `
     .screens .close { margin-left: auto; }
     .screens .stage { position: relative; flex: none; overflow: hidden; background: #fff; border-radius: 6px; }
     .screens iframe { display: block; border: 0; background: #fff; transform-origin: 0 0; }
+    /* A picture of the frame for the share file (width-shots.js): nothing of ours over it. */
+    :host([data-capturing-frame]) * { visibility: hidden !important; }
+    :host([data-capturing-frame]) .screens iframe { visibility: visible !important; }
     .screens .message {
         position: absolute; inset: 0; margin: 0; padding: 24px; display: flex; align-items: center; text-align: center;
         background: #18181b; color: #e4e4e7; font-size: 13px;

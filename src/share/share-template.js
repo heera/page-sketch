@@ -7,8 +7,10 @@
 /**
  * `images.after` / `images.before` are data URLs (before may be null);
  * `markers` come from share-file.js; `markdown` is the Copy notes text.
+ * `sizes`: [{ width, image, markers }] pictures at the widths with their own
+ * changes (width-shots.js).
  */
-export function renderShareFile(report, { after, before, markers, markdown }) {
+export function renderShareFile(report, { after, before, markers, markdown, sizes = [] }) {
     const counts = [
         plural(report.changes.length, 'change'),
         report.additions.length ? plural(report.additions.length, 'addition') : '',
@@ -40,6 +42,7 @@ export function renderShareFile(report, { after, before, markers, markdown }) {
             ${markers.map(markerHtml).join('\n            ')}
         </div>
         ${before ? `<div class="shot before"><img src="${before}" alt="The page as it is now"></div>` : ''}
+        ${sizesHtml(sizes)}
     </section>
     <aside class="details">
         <div class="actions">
@@ -60,11 +63,25 @@ export function renderShareFile(report, { after, before, markers, markdown }) {
 `;
 }
 
+function sizesHtml(sizes) {
+    if (!sizes.length) {
+        return '';
+    }
+
+    const figures = sizes.map((size) => `
+            <figure class="size" id="w${size.width}">
+                <figcaption>On screens ${size.width}px and narrower</figcaption>
+                <div class="shot"><img src="${size.image}" alt="The page ${size.width}px wide, with the proposed changes">${size.markers.map(markerHtml).join('')}</div>
+            </figure>`);
+
+    return `<div class="sizes">${figures.join('')}</div>`;
+}
+
 function markerHtml(marker) {
     const style = `left:${marker.x.toFixed(3)}%;top:${marker.y.toFixed(3)}%;`;
     const box = `left:${marker.x.toFixed(3)}%;top:${marker.y.toFixed(3)}%;width:${marker.width.toFixed(3)}%;height:${marker.height.toFixed(3)}%;`;
 
-    return `<span class="area" id="area-${marker.id}" style="${box}"></span><a class="marker" id="m-${marker.id}" href="#${marker.id}" style="${style}" title="See the details">${escape(marker.label)}</a>`;
+    return `<span class="area" id="area-${marker.id}" style="${box}"></span><a class="marker" id="m-${marker.id}" href="#${marker.id.replace(/-w\d+$/, '')}" style="${style}" title="See the details">${escape(marker.label)}</a>`;
 }
 
 function changesHtml(report) {
@@ -80,7 +97,7 @@ function changesHtml(report) {
                 <code class="selector">${escape(change.selector)}</code>
                 ${change.source ? `<code class="source">${escape(change.source)}</code>` : ''}
                 <ul>${change.lines.map((line) => `<li>${escape(line)}</li>`).join('')}${(change.sizes ?? [])
-                    .map((size) => `<li>On screens ${size.width}px and narrower:<ul>${size.lines.map((line) => `<li>${escape(line)}</li>`).join('')}</ul></li>`)
+                    .map((size) => `<li><a href="#w${size.width}">On screens ${size.width}px and narrower</a>:<ul>${size.lines.map((line) => `<li>${escape(line)}</li>`).join('')}</ul></li>`)
                     .join('')}</ul>
             </div>
         </li>`);
@@ -95,7 +112,7 @@ function additionsHtml(report) {
 
     const items = report.additions.map((addition, index) => `
         <li id="a${index + 1}">
-            <a class="num add" href="#m-a${index + 1}" title="Show on the picture">+</a>
+            <a class="num add" href="${addition.onlyAt ? `#w${addition.onlyAt}` : `#m-a${index + 1}`}" title="Show on the picture">+</a>
             <div><strong>${escape(addition.summary)}</strong><pre><code>${escape(addition.html)}</code></pre></div>
         </li>`);
 
@@ -162,7 +179,14 @@ const STYLES = `
     #view-before:checked ~ .shot.after, .shot.before { display: none; }
     #view-before:checked ~ .shot.before { display: block; }
     .shot { position: relative; border-radius: 10px; overflow: hidden; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.12), 0 8px 24px rgba(0,0,0,.06); }
-    .shot img { display: block; width: 100%; height: auto; }
+    .shot img { display: block; width: 100%; height: auto; border-radius: 10px; }
+    /* Markers near an edge stick out a little instead of being cut off. */
+    .shot { overflow: visible; }
+    .changes a[href^="#w"] { color: #2563eb; text-decoration: none; }
+    .changes a[href^="#w"]:hover { text-decoration: underline; }
+    .sizes { display: flex; flex-wrap: wrap; gap: 20px; margin-top: 24px; }
+    .size { margin: 0; flex: 0 1 340px; }
+    .size figcaption { margin-bottom: 8px; font-weight: 600; font-size: 13px; color: #52525b; }
     .marker {
         position: absolute; transform: translate(-85%, -85%); min-width: 26px; height: 26px; padding: 0 7px; border-radius: 13px;
         display: flex; align-items: center; justify-content: center; background: #2563eb; color: #fff; font-weight: 700;

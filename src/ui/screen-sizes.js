@@ -91,6 +91,53 @@ export function openScreenSizes(size = device?.id ?? width, { url = location.hre
     }
 }
 
+/**
+ * For a picture at `size` px (share file, width-shots.js): the panel at that
+ * width, as a device when one is that wide, with the latest sketch in it.
+ * Returns the frame, or null when the page cannot be shown in a frame.
+ */
+export async function showWidthForPicture(size, { url = location.href } = {}) {
+    const same = DEVICES.find((item) => item.width === size);
+
+    openScreenSizes(same ? same.id : size, { url });
+
+    if (same) {
+        setDevice(same.id, false);
+    }
+
+    for (let waited = 0; !ready && waited < READY_TIMEOUT; waited += 100) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+
+    if (!ready) {
+        return null;
+    }
+
+    send();
+
+    return frame;
+}
+
+/**
+ * How the panel is now, to put it back with restoreScreenSizes().
+ */
+export function screenSizesSnapshot() {
+    return { open: screenSizesOpen(), device: device?.id ?? null, rotated, width, url: frame?.dataset.url ?? null };
+}
+
+export function restoreScreenSizes(saved) {
+    if (!saved.open) {
+        closeScreenSizes();
+        return;
+    }
+
+    openScreenSizes(saved.device ?? saved.width, { url: saved.url ?? location.href });
+
+    if (saved.device) {
+        setDevice(saved.device, saved.rotated);
+    }
+}
+
 export function closeScreenSizes() {
     if (!panel) {
         return;

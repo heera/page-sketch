@@ -9,6 +9,7 @@ import { showOriginal, showSketch } from '../page/compare.js';
 import { showToast } from '../ui/toolbar.js';
 import { buildReport, isEmpty, toMarkdown } from './report.js';
 import { renderShareFile } from './share-template.js';
+import { widthShots, widthsIn } from './width-shots.js';
 import { nextFrames, wait } from '../util/dom.js';
 
 /**
@@ -44,6 +45,7 @@ export async function saveShareFile() {
             before = await captureBefore();
         }
 
+        const sizes = await picturesPerWidth(report);
         const afterUrl = await toDataUrl(after.blob);
         let beforeUrl = before ? await toDataUrl(before.blob) : null;
 
@@ -57,6 +59,7 @@ export async function saveShareFile() {
             before: beforeUrl,
             markers,
             markdown: toMarkdown(report),
+            sizes,
         });
 
         download(new Blob([html], { type: 'text/html' }), `${fileStem()}.html`);
@@ -65,6 +68,26 @@ export async function saveShareFile() {
         showToast(`Could not make the share file: ${error.message}`);
     } finally {
         state.selected = selected?.isConnected ? selected : null;
+    }
+}
+
+/**
+ * The page at each width with its own changes (screen sizes panel). Without
+ * them the file still works: the list says what changes at each width.
+ */
+async function picturesPerWidth(report) {
+    if (!widthsIn(report).length) {
+        return [];
+    }
+
+    try {
+        await wait(BETWEEN_CAPTURES);
+
+        return await widthShots(report);
+    } catch (error) {
+        showToast(`Pictures per screen width left out: ${error.message}`);
+
+        return [];
     }
 }
 

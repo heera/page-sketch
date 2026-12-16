@@ -2546,6 +2546,78 @@
             }
         });
 
+        test('share file: a picture at each edited width, with numbered markers', async () => {
+            const { widthShots } = await import('/src/share/width-shots.js');
+            const { renderShareFile } = await import('/src/share/share-template.js');
+            const { buildReport } = await import('/src/share/report.js');
+            const { overrideFor, writeOverrides } = await import('/src/page/overrides.js');
+            const { record, undo } = await import('/src/core/history.js');
+            const { screenSizesOpen } = await import('/src/ui/screen-sizes.js');
+            const { state } = await import('/src/state.js');
+            const area = document.createElement('div');
+
+            area.innerHTML = '<div class="row"><div id="preview-target">Target</div><div id="preview-other">Other</div></div>';
+            document.body.append(area);
+
+            const steps = state.undo.length;
+            // Stands in for the browser's screenshot (extension only): the whole tab, red.
+            const capture = async () => {
+                const canvas = Object.assign(document.createElement('canvas'), { width: innerWidth * 2, height: innerHeight * 2 });
+                const context = canvas.getContext('2d');
+
+                context.fillStyle = '#f00';
+                context.fillRect(0, 0, canvas.width, canvas.height);
+
+                return canvas.toDataURL('image/png');
+            };
+
+            try {
+                const override = overrideFor(area.querySelector('#preview-target'));
+
+                override.at = { 390: { styles: { 'font-size': '30px' }, originalStyles: { 'font-size': '16px' } } };
+                writeOverrides();
+                record();
+
+                const report = buildReport();
+                const change = report.changes.find((item) => item.sizes.some((size) => size.width === 390));
+
+                equal(Boolean(change), true, 'the report has the 390 change: ');
+
+                const shots = await widthShots(report, { capture, url: '/test/preview-fixture.html' });
+
+                equal(shots.map((shot) => shot.width).join(','), '390', 'one picture, at 390: ');
+                equal(shots[0].image.startsWith('data:image/'), true, 'a picture: ');
+
+                const picture = await new Promise((resolve, reject) => {
+                    const image = new Image();
+
+                    image.onload = () => resolve(image);
+                    image.onerror = reject;
+                    image.src = shots[0].image;
+                });
+
+                equal(picture.naturalWidth > 0 && picture.naturalWidth < innerWidth * 2, true, 'cropped to the frame: ');
+
+                const mark = shots[0].markers.find((item) => item.label === String(change.number));
+
+                equal(Boolean(mark), true, 'a marker on the changed element: ');
+                equal(mark.x >= 0 && mark.x < 50 && mark.y >= 0 && mark.y < 50, true, 'near the top-left, where it is: ');
+                equal(screenSizesOpen(), false, 'the panel is closed again, as it was: ');
+
+                const html = renderShareFile(report, { after: 'data:,', before: null, markers: [], markdown: '', sizes: shots });
+
+                equal(html.includes('id="w390"'), true, 'the file has the 390 picture: ');
+                equal(html.includes(`id="m-c${change.number}-w390"`), true, 'with its marker: ');
+                equal(html.includes('href="#w390"'), true, 'the change links to it: ');
+            } finally {
+                while (state.undo.length > steps) {
+                    undo();
+                }
+
+                area.remove();
+            }
+        });
+
         test('edit at a screen size: a page change inside the frame leaves no toolbar behind', async () => {
             const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
             const until = async (check, ms = 8000) => {

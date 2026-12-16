@@ -193,3 +193,4 @@ size, move, hide per width; text, images, cuts, added elements for every size. 4
 Next: try it on real sites (extension path), then phase 2 (added/reordered elements only at that width).
 Firefox add-on check added (test/firefox-addon-check.mjs): real add-on in headless Firefox, Screen sizes Edit with real drags, undo/redo, Done, page change: 15/15.
 1.5.0 phase 2 done: added and reordered elements in the frame only at that width (onlyAt, data-ps-only-at, min-width hide). 47/47 Chrome + Firefox, add-on check 15/15. Two older timing tests (drawings per screen, Alt distances after nudge) failed once each in Chrome, not reproduced: watch them.
+Share file: a picture per edited width with markers (share/width-shots.js). 48/48 Chrome + Firefox. 1.5.0 is built; next: user tries it on real sites, then release after 1.4.0 is approved.

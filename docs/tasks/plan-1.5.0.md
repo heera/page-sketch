@@ -40,3 +40,8 @@ inside the panel's device frame, so the user sees and fixes how the page fits th
   A reorder's original gets `at[W].hidden` (phase 1 diff), its copy `onlyAt: W`. `flattenSketch` leaves out insertions
   that do not show at the frame's width; `applyFrameSketch` merges the frame's list back by key. Notes: "only on
   screens W px and narrower", "moved before X on screens W px and narrower".
+- **Share file pictures per width (done 2026-12-16):** share/width-shots.js opens the screen sizes panel at each width
+  with changes (a device when one is that wide), scrolls the frame to the first change, takes one tab screenshot with
+  everything of ours hidden but the frame (`data-capturing-frame` on uiHost), crops it to the frame and places markers
+  from the frame's own elements (`data-page-sketch` id, or `data-ps-key` for added and moved copies). The panel is put
+  back as it was. Not testable here: the real screenshot (extension only); the test stands in for it.

@@ -678,6 +678,113 @@
             }
         });
 
+        // Source hints: component and file from dev builds, with no home folder or user name in the path.
+        test('source paths are made short and private', async () => {
+            const { cleanPath } = await import('/src/share/source.js');
+
+            equal(cleanPath('http://localhost:5173/src/components/Card.tsx?t=1712:7'), 'src/components/Card.tsx:7', 'vite: ');
+            equal(cleanPath('webpack-internal:///./src/App.js:12'), 'src/App.js:12', 'webpack: ');
+            equal(cleanPath('/Users/someone/work/app/src/Pricing.vue'), 'src/Pricing.vue', 'absolute with src: ');
+            equal(cleanPath('/Users/someone/Card.vue:3'), 'Card.vue:3', 'home folder only: ');
+            equal(cleanPath('C:\\Users\\someone\\app\\pages\\deep\\Home.jsx'), 'pages/deep/Home.jsx', 'windows: ');
+            equal(cleanPath('/var/www/app/components/Nav.vue'), 'app/components/Nav.vue', 'absolute without src: ');
+        });
+
+        test('source hints name the component and file (React 18, React 19, Vue 3; none on plain HTML)', async () => {
+            await import('/src/page-world/sources.js');
+            const { sourceOf, sourceText } = await import('/src/share/source.js');
+            const named = (name) => Object.defineProperty(function () {}, 'name', { value: name });
+            const make = () => {
+                const element = document.createElement('div');
+
+                fixture.append(element);
+                return element;
+            };
+
+            // React 18: the host fiber's _debugSource is where the JSX was written.
+            const react18 = make();
+
+            react18.__reactFiber$x1 = {
+                type: 'div',
+                _debugSource: { fileName: '/Users/someone/app/src/Card.jsx', lineNumber: 12 },
+                return: { type: named('Card'), return: { type: 'section', return: { type: named('PricingGrid'), return: { type: named('e'), return: null } } } },
+            };
+            equal(sourceText(sourceOf(react18)), 'src/Card.jsx:12 (Card › PricingGrid)', 'React 18: ');
+
+            // React 19: no _debugSource, the first app frame of _debugStack.
+            const react19 = make();
+
+            react19.__reactFiber$x2 = {
+                type: 'div',
+                _debugStack: {
+                    stack: 'Error: react-stack-top-frame\n    at exports.jsxDEV (http://localhost:5173/node_modules/.vite/deps/react_jsx-dev-runtime.js?v=1:250:30)\n    at Card (http://localhost:5173/src/Card.tsx?t=123:7:5)',
+                },
+                return: { type: named('Card'), return: null },
+            };
+            equal(sourceText(sourceOf(react19)), 'src/Card.tsx:7 (Card)', 'React 19: ');
+
+            // Vue 3 dev: the owning component and its .vue file; the child of a component element is found too.
+            const vue = make();
+            const inner = document.createElement('span');
+
+            vue.append(inner);
+            vue.__vueParentComponent = {
+                type: { __name: 'PricingCard', __file: '/Users/someone/app/src/components/PricingCard.vue' },
+                parent: { type: { name: 'App', __file: '/Users/someone/app/src/App.vue' }, parent: null },
+            };
+            equal(sourceText(sourceOf(inner)), 'src/components/PricingCard.vue (PricingCard › App)', 'Vue 3: ');
+
+            // Vue 3 production: no instance on elements; names come from the app container's tree.
+            const app = make();
+            const card = document.createElement('article');
+            const title = document.createElement('h3');
+
+            card.append(title);
+            app.append(card);
+            app.setAttribute('data-v-app', '');
+
+            const panel = { type: { __name: 'ReadinessPanel' }, parent: null };
+            const cardItem = { type: { name: 'McpServerCard' }, parent: panel, subTree: { type: 'article', el: card, children: [{ type: 'h3', el: title, children: 'Hi' }] } };
+
+            panel.subTree = { type: 'div', el: app, children: [{ type: { name: 'BaseTransition' }, component: cardItem }] };
+            app._vnode = { component: panel };
+            equal(sourceText(sourceOf(title)), 'McpServerCard › ReadinessPanel (Vue)', 'Vue 3 production: ');
+
+            // Production / plain HTML: nothing, and no attributes left behind.
+            const plain = make();
+
+            equal(sourceOf(plain), null, 'plain: ');
+            equal(plain.attributes.length, 0, 'no attributes left: ');
+            fixture.innerHTML = '';
+        });
+
+        test('Copy notes lists the source of a change', async () => {
+            const { nudge } = await import('/src/page/move.js');
+            const { buildReport, toMarkdown } = await import('/src/share/report.js');
+            const { undo } = await import('/src/core/history.js');
+            const { state } = await import('/src/state.js');
+            const box = Object.assign(document.createElement('div'), { textContent: 'Hinted box' });
+
+            box.style.cssText = 'width:80px;height:30px';
+            box.__reactFiber$x3 = { type: 'div', _debugSource: { fileName: '/Users/someone/app/src/Hint.jsx', lineNumber: 4 }, return: { type: Object.defineProperty(function () {}, 'name', { value: 'HintBox' }), return: null } };
+            document.body.append(box);
+            state.undo.length = 0;
+
+            try {
+                nudge(box, 5, 0);
+
+                const markdown = toMarkdown(buildReport());
+
+                equal(markdown.includes('source: src/Hint.jsx:4 (HintBox)'), true, 'markdown: ');
+            } finally {
+                while (state.undo.length) {
+                    undo();
+                }
+
+                box.remove();
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

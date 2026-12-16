@@ -78,6 +78,7 @@ function changesHtml(report) {
             <div>
                 <strong>${escape(change.name)}</strong>
                 <code class="selector">${escape(change.selector)}</code>
+                ${change.source ? `<code class="source">${escape(change.source)}</code>` : ''}
                 <ul>${change.lines.map((line) => `<li>${escape(line)}</li>`).join('')}</ul>
             </div>
         </li>`);
@@ -182,6 +183,7 @@ const STYLES = `
     ol.changes ul { margin: 4px 0 0; padding-left: 18px; color: #3f3f46; }
     code, pre { font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; }
     code.selector { display: block; color: #71717a; word-break: break-all; }
+    code.source { display: block; color: #7c3aed; word-break: break-all; }
     pre { margin: 6px 0 0; padding: 10px 12px; background: #f4f4f5; border-radius: 7px; overflow: auto; white-space: pre-wrap; word-break: break-all; }
     ul.notes { margin: 0; padding-left: 18px; }
     ul.notes li { margin: 4px 0; }

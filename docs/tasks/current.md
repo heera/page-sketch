@@ -119,3 +119,9 @@ Checked by hand on test/index.html (Option-click on a wrapped link).
 - Self-test 17/17 in Chrome (the "screens" test failed once and passed on rerun: timing). Both new tests fail on
   1.2.1. Firefox not run yet. Checked by eye on test/index.html (snap line + 4 gap labels; badge, dimmed tools).
 - Next: Firefox self-test, try on Agentimus/GitHub, then 1.3.0 (version bump, both zips, store notes).
+
+2026-12-16: guides + before/after committed and pushed (40c7c72). Then source hints (decision 007), NOT committed:
+page-world/sources.js (injected MAIN world by background.js) + share/source.js; hints in Copy notes ("source:")
+and the share file (purple line under the selector) and on note targets. Self-test 20/20 in Chrome. Checked on
+Agentimus (production Vue): names like "McpServerCard › SettingsForm › AgentimusApp", 15 ms for 10 elements.
+Not yet checked: the real extension loader (MAIN-world injection), Firefox, a React dev app.

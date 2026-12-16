@@ -20,7 +20,10 @@ freeze menus/tooltips, export PNG. No build step.
   - `draw/screens.js`: which drawings show on the current screen of apps that switch screens (decision 004).
   - `ui/help.js`: tooltips (`describe()` on every toolbar button), the ? menu and the one-time welcome card.
   - `share/`: report.js (changes in words: name, selector, from → to; notes and their targets; CSS),
-    notes.js (Copy notes), share-file.js + share-template.js (the self-contained .html share file).
+    notes.js (Copy notes), share-file.js + share-template.js (the self-contained .html share file),
+    source.js (component + file of an element, asked from `page-world/sources.js`, decision 007).
+  - `page/compare.js` before/after (hold O); `page/guides.js` snapping and gaps while dragging.
+  - `page-world/sources.js`: plain script injected into the page's own world (`world: 'MAIN'`) by background.js.
 - Our UI fields get keys via `element.onPageSketchKey`: keyboard.js stops every key at the window.
 - Two shadow-DOM hosts on `<html>`: toolbar (z 2147483647) above the drawing layer (z 2147483646).
 - Page changes are overrides in our own stylesheet so framework re-renders cannot erase them (decision 001).

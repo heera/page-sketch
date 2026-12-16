@@ -12,6 +12,7 @@ import { insertions } from '../page/insert.js';
 import { cssPath, findTarget, isActive, overrides, stateChanges } from '../page/overrides.js';
 import { componentOf, pickable } from '../page/select.js';
 import { uiHost } from '../ui/toolbar.js';
+import { sourceOf, sourceText } from './source.js';
 
 /**
  * The text a new note starts with; a note still showing it says nothing.
@@ -42,6 +43,8 @@ export function buildReport() {
             // Named by its original text: that is what the developer finds in the code.
             name: element ? nameOf(element, override.originalText) : override.description,
             selector: element ? selectorFor(element) : override.path,
+            // Component and file, on dev builds of React, Vue, Svelte, Angular (see source.js).
+            source: sourceText(sourceOf(element)),
             element,
             lines: changeLines(override),
             css: cssDeclarations(override),
@@ -89,6 +92,10 @@ export function toMarkdown(report) {
 
         for (const change of report.changes) {
             out.push(`${change.number}. **${change.name}** \`${change.selector}\``);
+
+            if (change.source) {
+                out.push(`   - source: ${change.source}`);
+            }
             change.lines.forEach((line) => out.push(`   - ${line}`));
         }
 
@@ -291,10 +298,12 @@ function collectNotes(byElement) {
         const target = point ? elementAt(point.x, point.y) : null;
         const change = target ? byElement.get(target) ?? [...byElement].find(([element]) => element.contains(target))?.[1] : null;
 
+        const source = change ? '' : sourceText(sourceOf(target));
+
         return {
             text,
             point,
-            target: change ? `${change.name} (change ${change.number})` : target ? nameOf(target) : null,
+            target: change ? `${change.name} (change ${change.number})` : target ? nameOf(target) + (source ? `, ${source}` : '') : null,
         };
     });
 }

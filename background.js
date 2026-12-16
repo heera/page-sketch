@@ -8,6 +8,18 @@ chrome.action.onClicked.addListener(async (tab) => {
         return;
     }
 
+    // Source hints read framework data that only the page's own world can see (decision 007).
+    // Optional: when it fails, Page Sketch still runs, without hints.
+    try {
+        await chrome.scripting.executeScript({
+            target: { tabId: tab.id },
+            files: ['src/page-world/sources.js'],
+            world: 'MAIN',
+        });
+    } catch {
+        // Same pages as below refuse it; the message comes from the next call.
+    }
+
     try {
         await chrome.scripting.executeScript({
             target: { tabId: tab.id },

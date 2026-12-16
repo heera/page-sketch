@@ -225,6 +225,8 @@ function fit() {
         width: `${Math.ceil(width * scale)}px`,
         height: `${Math.ceil(frameHeight * scale)}px`,
     });
+    // The panel is as wide as the screen it shows; its controls wrap to fit.
+    panel.style.width = `${Math.ceil(width * scale) + 26}px`;
     panel.querySelector('.scale').textContent = `${width} × ${height || Math.round(frameHeight)}${scale < 1 ? ` · ${Math.round(scale * 100)}%` : ''}`;
 }
 
@@ -251,7 +253,6 @@ function build() {
             </select>
             <button class="rotate" title="Portrait / landscape">${icon('rotate')}</button>
             <label class="custom"><input type="number" min="240" max="2560" step="10" aria-label="Width in px"> px</label>
-            <span class="scale"></span>
             <button class="reload" title="Load the page again">${icon('reset')}</button>
             <button class="close" title="Close (W or Esc)">${icon('close')}</button>
         </header>
@@ -260,7 +261,7 @@ function build() {
                 sandbox="allow-scripts allow-same-origin allow-forms allow-popups"></iframe>
             <p class="message" hidden></p>
         </div>
-        <p class="note">Your changes at this width. Drawings stay on the full page.</p>`;
+        <p class="note"><span class="scale"></span> · Your changes at this size. Drawings stay on the full page.</p>`;
     frame = panel.querySelector('iframe');
     frame.addEventListener('load', onFrameLoad);
     panel.querySelector('select').addEventListener('change', (event) => {

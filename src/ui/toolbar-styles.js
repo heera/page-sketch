@@ -157,12 +157,12 @@ export const TOOLBAR_STYLES = `
     .screens header button.on { background: #2563eb; color: #fff; }
     .screens header button:disabled { opacity: .35; }
     .screens select {
-        height: 26px; max-width: 210px; padding: 0 6px; color: #e4e4e7; background: #27272a;
+        height: 26px; flex: 1 1 150px; min-width: 0; max-width: 220px; padding: 0 6px; color: #e4e4e7; background: #27272a;
         border: 1px solid #3f3f46; border-radius: 6px; font: inherit;
     }
     .screens .custom { display: inline-flex; align-items: center; gap: 4px; color: #a1a1aa; }
     .screens input { width: 62px; height: 24px; padding: 0 6px; color: #e4e4e7; background: #27272a; border: 1px solid #3f3f46; border-radius: 6px; font: inherit; }
-    .screens .scale { color: #a1a1aa; margin-right: auto; }
+    .screens .scale { color: #a1a1aa; }
     .screens .close { margin-left: auto; }
     .screens .stage { position: relative; flex: none; overflow: hidden; background: #fff; border-radius: 6px; }
     .screens iframe { display: block; border: 0; background: #fff; transform-origin: 0 0; }

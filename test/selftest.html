@@ -1851,6 +1851,11 @@
 
                 equal(await until(() => colour() === 'rgb(255, 0, 0)'), true, `the sketch shows in the frame (${colour()}): `);
                 equal(frame.contentWindow.innerWidth, 390, 'phone width: ');
+
+                const stageBox = root.querySelector('.screens .stage').getBoundingClientRect();
+                const panelWidth = root.querySelector('.screens').getBoundingClientRect().width;
+
+                equal(panelWidth - stageBox.width <= 30, true, `no empty strip beside the phone (panel ${Math.round(panelWidth)}, screen ${Math.round(stageBox.width)}): `);
                 equal(frame.contentWindow.getComputedStyle(frame.contentDocument.querySelector('.row')).flexDirection, 'column', 'the page\'s phone layout applies: ');
 
                 const toolbar = frame.contentDocument.querySelector('page-sketch');

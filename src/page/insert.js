@@ -6,7 +6,7 @@
  * may throw them out; reattachInsertions() puts them back next to the same
  * anchor element, found again by its CSS path.
  */
-import { ADDED_ATTRIBUTE, ID_ATTRIBUTE } from '../config.js';
+import { ADDED_ATTRIBUTE, ID_ATTRIBUTE, ONLY_AT_ATTRIBUTE } from '../config.js';
 import { state } from '../state.js';
 import { record } from '../core/history.js';
 import { setMode } from '../core/lifecycle.js';
@@ -212,10 +212,15 @@ export function restoreInsertions(saved) {
 
         element.setAttribute(ADDED_ATTRIBUTE, '');
 
-        const insertion = { ...entry, element, removed: false, gaveUp: false, retries: [] };
+        const insertion = { ...entry, key: entry.key ?? newKey(), onlyAt: entry.onlyAt ?? null, element, removed: false, gaveUp: false, retries: [] };
 
+        markOnlyAt(insertion);
         insertions.push(insertion);
         attach(insertion);
+    }
+
+    if (saved.some((entry) => entry.onlyAt)) {
+        writeOverrides();
     }
 }
 
@@ -309,6 +314,10 @@ function place(element, position, { html, anchorElement = null, point = null, mo
     element.setAttribute(ADDED_ATTRIBUTE, '');
 
     const insertion = {
+        // Names it across the tab and the screen sizes frame (at-width.js).
+        key: newKey(),
+        // Added while editing at a screen width: it shows there and narrower only.
+        onlyAt: state.editAt ?? null,
         element,
         html,
         position,
@@ -331,12 +340,19 @@ function place(element, position, { html, anchorElement = null, point = null, mo
         });
     }
 
+    markOnlyAt(insertion);
+
     if (!attach(insertion)) {
         showToast('Could not add the element here');
         return null;
     }
 
     insertions.push(insertion);
+
+    if (insertion.onlyAt) {
+        writeOverrides();
+    }
+
     prepare?.();
     fitIntoRow(element);
     state.selected = element;
@@ -344,6 +360,18 @@ function place(element, position, { html, anchorElement = null, point = null, mo
     record();
 
     return insertion;
+}
+
+function newKey() {
+    return Math.random().toString(36).slice(2, 10);
+}
+
+function markOnlyAt({ element, onlyAt }) {
+    if (onlyAt) {
+        element.setAttribute(ONLY_AT_ATTRIBUTE, String(onlyAt));
+    } else {
+        element.removeAttribute(ONLY_AT_ATTRIBUTE);
+    }
 }
 
 /**

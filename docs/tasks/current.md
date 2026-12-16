@@ -192,3 +192,4 @@ history; notes / share file / AI task list "On screens W px and narrower" and @m
 size, move, hide per width; text, images, cuts, added elements for every size. 43/43 Chrome + Firefox.
 Next: try it on real sites (extension path), then phase 2 (added/reordered elements only at that width).
 Firefox add-on check added (test/firefox-addon-check.mjs): real add-on in headless Firefox, Screen sizes Edit with real drags, undo/redo, Done, page change: 15/15.
+1.5.0 phase 2 done: added and reordered elements in the frame only at that width (onlyAt, data-ps-only-at, min-width hide). 47/47 Chrome + Firefox, add-on check 15/15. Two older timing tests (drawings per screen, Alt distances after nudge) failed once each in Chrome, not reproduced: watch them.

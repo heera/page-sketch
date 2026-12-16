@@ -1,11 +1,11 @@
 /**
  * Page changes kept in our own stylesheet so React, Vue and friends cannot erase them.
  */
-import { ADDED_ATTRIBUTE, ELEMENT_STATES, ID_ATTRIBUTE } from '../config.js';
+import { ADDED_ATTRIBUTE, ELEMENT_STATES, ID_ATTRIBUTE, ONLY_AT_ATTRIBUTE } from '../config.js';
 import { layerHost } from '../draw/layer.js';
 import { freezeStyle } from './freeze.js';
 import { cutMaskDeclarations } from './cut.js';
-import { reattachInsertions } from './insert.js';
+import { insertions, reattachInsertions } from './insert.js';
 import { imageStyle, startImages, writeImages } from './replace-image.js';
 import { hasAt, mergedAt, widthsOf } from './at-width.js';
 import { refreshStylesPanel } from '../ui/styles-panel.js';
@@ -186,6 +186,13 @@ export function writeOverrides() {
         if (inner.length) {
             rules.push(`@media (max-width: ${width}px) {\n${inner.map((rule) => `  ${rule}`).join('\n')}\n}`);
         }
+    }
+
+    // Added in the screen sizes panel: only at that width and narrower.
+    const onlyAt = new Set(insertions.filter((item) => !item.removed && item.onlyAt).map((item) => item.onlyAt));
+
+    for (const width of [...onlyAt].sort((a, b) => b - a)) {
+        rules.push(`@media (min-width: ${width + 1}px) {\n  [${ONLY_AT_ATTRIBUTE}="${width}"] { display: none !important; }\n}`);
     }
 
     overrideStyle.textContent = rules.join('\n');

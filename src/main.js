@@ -176,6 +176,6 @@ function sayWhatApplied({ everySize, refused }) {
     if (refused?.length) {
         showToast(`${refused.join(', ')} is set for every size: change it on the full page`);
     } else if (everySize) {
-        showToast('Text, pictures, cuts and added elements change at every size');
+        showToast('Text, pictures and cuts change at every size, as do elements added on the full page');
     }
 }

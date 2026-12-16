@@ -199,6 +199,12 @@ export const ID_ATTRIBUTE = 'data-page-sketch';
 export const ADDED_ATTRIBUTE = 'data-ps-added';
 
 /**
+ * On an element added in the screen sizes panel: the width it shows at and
+ * below (hidden on wider screens, see overrides.js).
+ */
+export const ONLY_AT_ATTRIBUTE = 'data-ps-only-at';
+
+/**
  * Cut shapes; the Cut tool's hint row offers them as buttons.
  */
 export const CUT_SHAPES = [

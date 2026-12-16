@@ -185,7 +185,7 @@ function movedLines(look, move) {
     const anchor = move.anchorId ? document.querySelector(`[${ID_ATTRIBUTE}="${move.anchorId}"]`) : null;
     const where = anchor ? nameOf(anchor) : `\`${move.anchorPath}\``;
 
-    return [`moved ${move.position} ${where}`, ...changeLines(look)];
+    return [`moved ${move.position} ${where}${move.onlyAt ? ` on ${screensUpTo(move.onlyAt)}` : ''}`, ...changeLines(look)];
 }
 
 /**
@@ -302,6 +302,10 @@ export function sizeHeading(width) {
     return `On screens ${width}px and narrower`;
 }
 
+function screensUpTo(width) {
+    return `screens ${width}px and narrower`;
+}
+
 /**
  * A change's rules (its own, then one per state) as CSS lines.
  */
@@ -341,7 +345,7 @@ function additionOf(item, byElement, changes) {
     const flex = overrides.get(item.element.getAttribute(ID_ATTRIBUTE))?.styles.flex;
 
     return {
-        summary: `${nameOf(item.element)}, ${where}${flex ? `, sized like its neighbours (flex: ${flex})` : ''}`,
+        summary: `${nameOf(item.element)}, ${where}${flex ? `, sized like its neighbours (flex: ${flex})` : ''}${item.onlyAt ? `, only on ${screensUpTo(item.onlyAt)}` : ''}`,
         element: item.element,
         html: html.length > 3000 ? `${html.slice(0, 3000)}…` : html,
     };

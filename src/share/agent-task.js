@@ -108,6 +108,7 @@ export function toAgentTask(report, tokens = []) {
         '- "moved Npx right/down" is a visual nudge: get there with margin, gap, padding or alignment, not `transform`/`translate`.',
         '- "moved before/after X" means change the order in the markup.',
         '- "hidden" means take it out of the layout (remove it, or do not render it).',
+        '- "only on screens Npx and narrower" (added or moved): show it there only, e.g. render it twice and hide one per breakpoint, or reorder with CSS `order` inside a `max-width` media query.',
         '- "On screens Npx and narrower" changes belong in a `max-width` media query (or the project\'s own breakpoint closest to N); the wider page stays as it is.',
         '- "image replaced with …": the new image is not in the project yet. Point the image at a clearly named placeholder path and say so.',
         ...(used.size ? ['- Colours are written as the project\'s own CSS variables where one matches. Keep using them.'] : []),

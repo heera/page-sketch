@@ -34,3 +34,9 @@ inside the panel's device frame, so the user sees and fixes how the page fits th
   reordered elements apply at every size (the frame says so). Drawings stay on the full page. A value set for every
   size cannot be "unset" at one width yet (the frame says so).
 - **Notes / share / agent:** each change lists "On screens W px and narrower:" lines; the CSS gets `@media` blocks.
+- **Phase 2 (done 2026-12-16):** elements added or reordered in the frame are for that width and narrower. Each
+  insertion has a `key` (names it across tab and frame) and `onlyAt` (set from `state.editAt` when added in the
+  frame). The element carries `data-ps-only-at="W"`; overrides.js writes `@media (min-width: W+1px) { display: none }`.
+  A reorder's original gets `at[W].hidden` (phase 1 diff), its copy `onlyAt: W`. `flattenSketch` leaves out insertions
+  that do not show at the frame's width; `applyFrameSketch` merges the frame's list back by key. Notes: "only on
+  screens W px and narrower", "moved before X on screens W px and narrower".

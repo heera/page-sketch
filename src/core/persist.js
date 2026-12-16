@@ -237,6 +237,8 @@ function collect({ typedLabels = true } = {}) {
         insertions: insertions
             .filter((item) => !item.removed && !item.gaveUp)
             .map((item) => ({
+                key: item.key,
+                onlyAt: item.onlyAt ?? null,
                 html: item.element.outerHTML,
                 position: item.position,
                 anchorPath: item.anchorPath,

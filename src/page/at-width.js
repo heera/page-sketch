@@ -67,7 +67,18 @@ function layOver(target, at) {
  * them like any other.
  */
 export function flattenSketch(sketch, viewWidth) {
-    return { ...sketch, overrides: sketch.overrides.map((override) => mergedAt(override, viewWidth)) };
+    return {
+        ...sketch,
+        overrides: sketch.overrides.map((override) => mergedAt(override, viewWidth)),
+        insertions: (sketch.insertions ?? []).filter((item) => showsAt(item, viewWidth)),
+    };
+}
+
+/**
+ * An added element shows everywhere, or (added in the panel) at its width and narrower.
+ */
+function showsAt(insertion, viewWidth) {
+    return !insertion.onlyAt || viewWidth <= insertion.onlyAt;
 }
 
 /**
@@ -157,19 +168,56 @@ export function applyFrameSketch(sketch, frameSketch, width) {
         }
     }
 
-    const insertionsChanged = !same(frameSketch.insertions, sketch.insertions);
+    const added = mergeInsertions(sketch.insertions ?? [], frameSketch.insertions ?? [], width);
 
     return {
         sketch: {
             ...sketch,
             overrides: [...own.values()],
-            insertions: insertionsChanged ? frameSketch.insertions : sketch.insertions,
+            insertions: added.insertions,
         },
-        everySize: everySize || insertionsChanged,
+        everySize: everySize || added.everySize,
         refused: [...new Set(refused)],
         // The frame shows something the result does not: send it the result again.
         resend: fellBack || refused.length > 0,
     };
+}
+
+/**
+ * The frame's added elements back into the whole list, by key: the frame only
+ * had those that show at its width, so the others stay as they are. One added
+ * for every size and changed or deleted in the frame changes for every size;
+ * those added in the panel (onlyAt) are the frame's own.
+ */
+function mergeInsertions(tab, frame, width) {
+    const fromFrame = new Map(frame.map((item) => [item.key, item]));
+    const known = new Set(tab.map((item) => item.key));
+    const insertions = [];
+    let everySize = false;
+
+    for (const item of tab) {
+        if (!showsAt(item, width)) {
+            insertions.push(item);
+            continue;
+        }
+
+        const edited = fromFrame.get(item.key);
+
+        everySize ||= !item.onlyAt && !same(edited, item);
+
+        if (edited) {
+            insertions.push(edited);
+        }
+    }
+
+    for (const item of frame) {
+        if (!known.has(item.key)) {
+            insertions.push(item);
+            everySize ||= !item.onlyAt;
+        }
+    }
+
+    return { insertions, everySize };
 }
 
 /**

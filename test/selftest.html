@@ -2425,6 +2425,127 @@
             }
         });
 
+        test('edit at a screen size: added and reordered elements only at that width', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const until = async (check, ms = 8000) => {
+                for (let waited = 0; waited < ms && !check(); waited += 100) {
+                    await wait(100);
+                }
+
+                return check();
+            };
+            const { applyFrameSketch, flattenSketch } = await import('/src/page/at-width.js');
+            const keys = (list) => list.map((item) => item.key).join(',');
+
+            // Unit: an added element kept for 390 and narrower is not in a wider frame, and a
+            // wider frame's sketch coming back does not lose it.
+            const sketch = {
+                overrides: [],
+                insertions: [
+                    { key: 'a', html: '<p>every</p>', position: 'float', point: { x: 0, y: 0 }, onlyAt: null },
+                    { key: 'b', html: '<p>small</p>', position: 'float', point: { x: 0, y: 0 }, onlyAt: 390 },
+                ],
+            };
+
+            equal(keys(flattenSketch(sketch, 768).insertions), 'a', 'a wider frame does not show it: ');
+            equal(keys(flattenSketch(sketch, 390).insertions), 'a,b', 'that width shows it: ');
+            equal(keys(flattenSketch(sketch, 375).insertions), 'a,b', 'narrower shows it: ');
+
+            const added = { key: 'c', html: '<p>tablet</p>', position: 'float', point: { x: 0, y: 0 }, onlyAt: 768 };
+            const atTablet = applyFrameSketch(sketch, { overrides: [], insertions: [sketch.insertions[0], added] }, 768);
+
+            equal(keys(atTablet.sketch.insertions), 'a,b,c', 'added at 768, the 390 one kept: ');
+            equal(atTablet.everySize, false, 'nothing for every size: ');
+
+            const removedSmall = applyFrameSketch(sketch, { overrides: [], insertions: [sketch.insertions[0]] }, 390);
+
+            equal(keys(removedSmall.sketch.insertions), 'a', 'deleted in the 390 frame: ');
+            equal(removedSmall.everySize, false, 'only that width\'s element: ');
+
+            const editedEvery = applyFrameSketch(sketch, { overrides: [], insertions: [{ ...sketch.insertions[0], html: '<p>changed</p>' }, sketch.insertions[1]] }, 390);
+
+            equal(editedEvery.everySize, true, 'an element added for every size changes for every size: ');
+
+            // Through the frame: a reorder and an addition made while editing at 390.
+            const { openScreenSizes, closeScreenSizes, setFrameEditing } = await import('/src/ui/screen-sizes.js');
+            const { findTarget, overrides } = await import('/src/page/overrides.js');
+            const { insertions } = await import('/src/page/insert.js');
+            const { undo } = await import('/src/core/history.js');
+            const { buildReport, toMarkdown } = await import('/src/share/report.js');
+            const { toAgentTask } = await import('/src/share/agent-task.js');
+            const { state } = await import('/src/state.js');
+            const area = document.createElement('div');
+
+            area.innerHTML = '<div class="row"><div id="preview-target">Target</div><div id="preview-other">Other</div></div>';
+            document.body.append(area);
+
+            const other = area.querySelector('#preview-other');
+            const steps = state.undo.length;
+            const roots = () => [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).filter(Boolean);
+            const tabRoot = roots().filter((item) => item.querySelector('.bar')).at(-1);
+            const live = () => insertions.filter((item) => !item.removed);
+
+            try {
+                openScreenSizes(390, { url: '/test/preview-fixture.html' });
+
+                const frame = tabRoot.querySelector('.screens iframe');
+                const inFrame = (id) => frame.contentDocument?.getElementById(id);
+
+                await until(() => Boolean(frame.contentDocument?.querySelector('page-sketch')?.shadowRoot?.querySelector('.bar')));
+                await wait(300);
+                setFrameEditing(true);
+                await until(() => roots().some((item) => item !== tabRoot && item.querySelector('.bar')));
+
+                // Shift+drag in the frame: Other goes before Target.
+                const frameReorder = await frame.contentWindow.eval("import('/src/page/reorder.js')");
+
+                frameReorder.moveElement(inFrame('preview-other'), inFrame('preview-target'), 'before');
+
+                const moved = () => live().find((item) => item.movedFrom);
+
+                equal(await until(() => Boolean(moved())), true, 'the tab gets the move: ');
+                equal(moved().onlyAt, 390, 'the moved copy is for 390 and narrower: ');
+
+                const original = [...overrides.values()].find((item) => findTarget(item) === other);
+
+                equal(original?.hidden, false, 'the page\'s own element is not hidden for every size: ');
+                equal(original?.at?.[390]?.hidden, true, 'it is hidden at 390: ');
+                equal(getComputedStyle(other).display !== 'none', true, 'the wide tab still shows it in its place: ');
+                equal(moved().element.getAttribute('data-ps-only-at'), '390', 'the copy is marked: ');
+                equal(getComputedStyle(moved().element).display, 'none', 'the wide tab does not show the copy: ');
+                equal(document.getElementById('page-sketch-overrides').textContent.includes('@media (min-width: 391px)'), true, 'CSS hides it above 390: ');
+
+                // Add in the frame: after the selected Target.
+                const frameState = (await frame.contentWindow.eval("import('/src/state.js')")).state;
+                const frameInsert = await frame.contentWindow.eval("import('/src/page/insert.js')");
+
+                frameState.selected = inFrame('preview-target');
+                frameInsert.insertHtml('<p class="only-small">Small screens only</p>', 'after');
+
+                const small = () => live().find((item) => item.html.includes('only-small') || item.element.classList.contains('only-small'));
+
+                equal(await until(() => Boolean(small())), true, 'the tab gets the addition: ');
+                equal(small().onlyAt, 390, 'added for 390 and narrower: ');
+                equal(getComputedStyle(small().element).display, 'none', 'not on the wide tab: ');
+                equal(Boolean(frame.contentDocument.querySelector('.only-small')), true, 'the frame shows it: ');
+
+                const markdown = toMarkdown(buildReport());
+
+                equal(markdown.includes('only on screens 390px and narrower'), true, 'notes say where the addition shows: ');
+                equal(/moved before .*on screens 390px and narrower/.test(markdown), true, 'notes say where the move applies: ');
+                equal(toAgentTask(buildReport()).includes('only on screens'), true, 'the AI task explains it: ');
+            } finally {
+                setFrameEditing(false);
+                closeScreenSizes();
+
+                while (state.undo.length > steps) {
+                    undo();
+                }
+
+                area.remove();
+            }
+        });
+
         test('edit at a screen size: a page change inside the frame leaves no toolbar behind', async () => {
             const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
             const until = async (check, ms = 8000) => {

@@ -1,7 +1,24 @@
 # Page Sketch
 
-A Chrome extension for trying out layout ideas on any web page: move elements,
-edit text, draw shapes and pin notes, then share it. Your sketch is kept in this browser only.
+A Chrome and Firefox extension for changing any web page right where it is, then showing
+exactly what you mean: move, resize and restyle elements, rewrite text, swap images, check it on a
+phone, mark it up, blur private details, record it, and hand it to a developer or an AI agent.
+Your sketch is kept in this browser only; nothing is sent anywhere.
+
+## What it is for
+
+| You want to… | With Page Sketch |
+|---|---|
+| **Show a design change** instead of describing it | Change the live page: drag, resize from any side, Shift+drag to reorder, restyle in the Styles panel, edit text, drop in a new image. Hold O for before/after. |
+| **Hand a change to a developer** | Copy notes or a share file: every change as from → to, with a selector to find it and, on dev builds, the component and source file. |
+| **Let an AI agent build it** | Copy for AI agent: a ready task for Claude Code, Cursor or Copilot, with the page's own colour tokens and what not to touch. |
+| **Check it on phones and laptops** | Screen sizes (W): your change on a phone, tablet (portrait or landscape), laptop or any width, live next to the page. |
+| **Report a bug** | Arrows, boxes and notes on the spot, Blur over private data, a picture of the area or the full page, or a screen recording of it happening. |
+| **Give feedback on a site you cannot edit** | A client's or a competitor's site: sketch on it and send one share file anyone opens in a browser, no extension needed. |
+| **Try copy and content** | Rewrite headlines and buttons, replace product images, add a badge or a card; equal columns stay equal when you add one. |
+| **Check text and layout limits** | Contrast (WCAG AA/AAA) against what is really behind the text; Stress test with long words, long text, empty and right-to-left text. |
+| **Record a walkthrough** | Record screen: every edit, drawing and blur you make while recording is in the video. |
+| **Measure spacing** | Drag snaps to nearby edges and shows the gaps; hold Alt to measure between any two elements. |
 
 ## Install
 
@@ -39,7 +56,7 @@ One row at the bottom of the window (drag it by its dotted grip). Hover any icon
 | Freeze | F | Keep open menus, dropdowns and tooltips open while you edit them. |
 | Add | ⌘D | Add a ready-made element or your own HTML before/after/inside the selection, or free on the page; ⌘D duplicates the selection; ⌘C copies it and ⌘V pastes it after the selection (or at the pointer when nothing is selected), also into another tab, where it arrives as HTML without that page's CSS. Paste or drop an image onto the page. Delete removes an added element. |
 | Styles | S | Side panel with the selection's current styles. Type a value (a bare number means px), ↑/↓ step it, drag a property name to scrub, × removes the change. "All properties" lists every style and adds any other (also `--variables`). "Copy CSS" copies every change on the page. Under the text colour, **contrast** shows the WCAG ratio of the text against what is really behind it (see-through backgrounds counted) with AA/AAA pass or fail; large text uses the lower minimums. **Page palette** (bottom of the panel): the page's own colour variables (ranked by use; a click writes `var(--name)`), its most used colours and its fonts; pick whether a colour click sets text, background or border. Over a photo, video or gradient, **Measure on screen** takes one screenshot with the text hidden and checks the pixels behind it (the ratio 90% of them reach). |
-| Share & export | | **Save share file**: one `.html` anyone can open in a browser (no extension): before/after pictures of the full page, numbered markers on what changed, the list of changes (from → to, with a selector to search for), notes and what they point at, and the CSS. **Copy notes**: the same as text for an issue, PR or chat (works without the extension). **Copy for AI agent**: the same changes written as a task for Claude Code, Cursor or Copilot: where to find each element (selector, source file), what to change, the CSS with the page's own colour tokens (`var(--brand)`) in place of raw colours, and how to read it (a nudge is not a `translate`, sizes were measured at this window width, change only what is listed). On dev builds of React, Vue, Svelte and Angular each change also names its component and source file (e.g. `src/Card.jsx:12 (Card › Grid)`); production Vue sites still get component names. Plus pictures: copy or save the visible area, full page or selected element. |
+| Share & export | | **Record screen**: a video of the tab (or a window or the screen) with everything you do while it runs; the browser asks what to share, the video is saved as a file (MP4, or WebM in older browsers); the red button on the toolbar stops it. **Save share file**: one `.html` anyone can open in a browser (no extension): before/after pictures of the full page, numbered markers on what changed, the list of changes (from → to, with a selector to search for), notes and what they point at, and the CSS. **Copy notes**: the same as text for an issue, PR or chat (works without the extension). **Copy for AI agent**: the same changes written as a task for Claude Code, Cursor or Copilot: where to find each element (selector, source file), what to change, the CSS with the page's own colour tokens (`var(--brand)`) in place of raw colours, and how to read it (a nudge is not a `translate`, sizes were measured at this window width, change only what is listed). On dev builds of React, Vue, Svelte and Angular each change also names its component and source file (e.g. `src/Card.jsx:12 (Card › Grid)`); production Vue sites still get component names. Plus pictures: copy or save the visible area, full page or selected element. |
 | ⋯ | | Show/hide drawings, ask for text after drawing, **stress test** (long text, long words, empty, right to left, on the selection or the whole page; temporary, never saved), reset everything. |
 | – | | Minimize to a round button (drag it anywhere; a click brings the toolbar back with your last tool); the page works normally meanwhile. Close (×) hides the toolbar until you click the extension icon again. Both keep your sketch. Double-click the toolbar's grip to put the toolbar and the round button back in place. |
 

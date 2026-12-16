@@ -177,3 +177,8 @@ Next: blur tool, then screen recording (getDisplayMedia from an extension page, 
 Blur done (draw/blur.js, K): rect.blur drawing + backdrop-filter divs in .blurs outside .root (stays when drawings
 are hidden, in hold-O and the share file's before picture). Bug caught by the test: blur was missing from DRAW_MODES,
 so a real drag selected page text (synthetic events skipped that). 38/38 Chrome. Next: screen recording.
+Screen recording done (share/record.js, Share & export → Record screen): getDisplayMedia (preferCurrentTab) +
+MediaRecorder, red "● m:ss · Stop" button on the toolbar, browser's Stop sharing also ends it, saved as a file.
+No mic (would ask the site). Test stubs the prompt with a canvas stream. Store name now "Page Sketch: Edit & Share
+Any Page"; short description and store description rewritten around use cases; README "What it is for". 39/39 Chrome +
+Firefox. Not testable here: the real share prompt (user checks by hand). Left for 1.4.0: version bump, zips.

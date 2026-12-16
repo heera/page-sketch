@@ -140,6 +140,13 @@ export const TOOLBAR_STYLES = `
     }
     .bubble.frozen .dot { display: block; }
     .box { position: fixed; pointer-events: none; display: none; }
+    /* Recording (share/record.js): the red stop button at the start of the toolbar. */
+    .rec {
+        display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; margin-right: 4px;
+        border-radius: 8px; color: #fff; background: #dc2626; font: 600 12px/1 system-ui, sans-serif; white-space: nowrap;
+    }
+    .rec-dot { width: 8px; height: 8px; border-radius: 50%; background: #fff; animation: rec-blink 1s steps(2) infinite; }
+    @keyframes rec-blink { 50% { opacity: .3; } }
     /* Screen sizes (ui/screen-sizes.js): a floating panel, moved by its top bar. */
     .screens {
         position: fixed; left: 12px; top: 12px; z-index: 1; display: flex; flex-direction: column;

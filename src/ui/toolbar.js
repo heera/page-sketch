@@ -1,6 +1,7 @@
 /**
  * The toolbar, its menus and toast, and the minimized bubble (fixed to the viewport).
  */
+import { toggleRecording } from '../share/record.js';
 import { toggleScreenSizes } from './screen-sizes.js';
 import { platformKeys } from '../util/keys.js';
 import { TOOLBAR_STYLES } from './toolbar-styles.js';
@@ -88,6 +89,7 @@ export function createToolbar() {
                 <button class="share-file" data-capture>Save share file<small>One file anyone can open: before/after, numbered changes, notes, CSS</small></button>
                 <button class="copy-notes">Copy notes<small>What changed, from → to, notes and CSS, as text for an issue or chat</small></button>
                 <button class="copy-agent">Copy for AI agent<small>A task for Claude Code, Cursor or Copilot: what to change, where in the code, with the page's tokens</small></button>
+                <button class="record">Record screen<small>A video of this tab (or your screen) with every edit, drawing and blur you make while it runs</small></button>
                 <hr data-capture>
                 <button data-export="copy" data-capture>Copy picture of visible area</button>
                 <button data-export="copy-element" data-capture>Copy picture of selected element</button>
@@ -216,6 +218,10 @@ export function createToolbar() {
     ui.querySelector('.copy-agent').addEventListener('click', () => {
         closeMenus();
         copyAgentTask();
+    });
+    ui.querySelector('.record').addEventListener('click', () => {
+        closeMenus();
+        toggleRecording();
     });
     tools.append(divider());
     toolButton('minimize', 'Minimize', minimize, '', 'Shrinks to a round button (drag it anywhere); one click brings the toolbar back, with your last tool');

@@ -20,7 +20,7 @@ freeze menus/tooltips, export PNG. No build step.
   - `draw/screens.js`: which drawings show on the current screen of apps that switch screens (decision 004).
   - `ui/help.js`: tooltips (`describe()` on every toolbar button), the ? menu and the one-time welcome card.
   - `share/`: report.js (changes in words: name, selector, from → to; notes and their targets; CSS),
-    notes.js (Copy notes), share-file.js + share-template.js (the self-contained .html share file),
+    notes.js (Copy notes), record.js (Record screen: getDisplayMedia + MediaRecorder in the content script, no permission; MP4 if supported, else WebM; `recording.save` is swapped in tests), share-file.js + share-template.js (the self-contained .html share file),
     source.js (component + file of an element, asked from `page-world/sources.js`, decision 007).
   - `ui/screen-sizes.js`: the page in a same-address frame at a device size (W); background.js starts `main.js startPreview()` in that frame (found by its name), which gets the sketch by postMessage and never saves (`state.preview`).
   - `page/compare.js` before/after (hold O); `page/guides.js` snapping and gaps while dragging.

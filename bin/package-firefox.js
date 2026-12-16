@@ -40,7 +40,7 @@ console.log(zip);
  */
 function firefoxManifest(chrome) {
     const { background, ...rest } = chrome;
-    const name = 'Page Sketch: Edit, Mark Up and Share Any Page';
+    const name = 'Page Sketch: Edit & Share Any Page';
 
     if (name.length > 45) {
         throw new Error(`The Firefox name has ${name.length} characters; addons.mozilla.org allows 45.`);

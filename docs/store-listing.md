@@ -1,11 +1,11 @@
 # Chrome Web Store listing (draft)
 
-**Name (manifest, ≤ 75 chars):** Page Sketch: Edit, Mark Up and Share Any Web Page
+**Name (manifest, ≤ 75 chars; Firefox ≤ 45):** Page Sketch: Edit & Share Any Page (shortened in 1.4.0 so it fits one line on the store page)
 
 **Tagline (the author's own line):** Built for my own work. Shared with everyone, free.
 
 **Short description (manifest, ≤ 132 chars):**
-Try a design change on any web page, then share it: move, restyle, edit text, add elements, draw arrows and notes.
+Change any web page live, check it on a phone, mark it up, blur and record it, then hand it to a developer or AI agent.
 
 **Category:** Developer Tools
 
@@ -18,26 +18,36 @@ Built for my own work. Shared with everyone, free.
 Page Sketch lets you change any web page right where it is, then share exactly what you mean.
 No DevTools, no design file, no code. Your changes are visible only to you.
 
+What people use it for
+- Show a design idea on the live site: move, resize, reorder, restyle, rewrite, swap images.
+- Hand a change to a developer: every change as from → to, with where to find it in the code.
+- Let an AI coding agent build it: a ready task for Claude Code, Cursor or Copilot.
+- Check it on a phone, tablet or laptop before anyone writes code.
+- Report a bug: arrows and notes on the spot, private details blurred, a picture or a screen recording.
+- Give feedback on a client's or any other site, with one file anyone can open.
+- Try headlines, buttons and product images for a landing page.
+- Check contrast and how the layout holds up with long, empty or right-to-left text.
+
 Change
-- Select anything and drag it, resize it from any side, or edit its text. Dragging snaps to nearby edges and shows the gaps in px.
-- Reorder: Shift+drag puts an element before or after another, and the layout closes the gap. Hold Alt to measure distances.
+- Select anything and drag it, resize it from any side, or edit its text. Dragging snaps to nearby edges and shows the gaps in px; hold Alt to measure.
+- Reorder: Shift+drag puts an element before or after another, and the layout closes the gap.
 - Styles panel: colours (with an eyedropper), sizes, spacing and fonts, also for hover, focus and pressed.
 - The page's own palette: its colour variables, colours and fonts, one click to apply.
-- Cut out part of an element with a rectangle, circle or free shape.
 - Add buttons, cards, images or your own HTML; copy and paste elements. A block dropped into a row of columns becomes one more equal column.
 - Replace an image: drop or paste a picture onto it.
+- Cut out part of an element with a rectangle, circle or free shape.
 - Works on React, Vue and other apps: changes stay when the page re-renders.
+
+Check
+- Screen sizes: your changes on phones, tablets (portrait or landscape), laptops or any width, live next to the page.
+- Text contrast (WCAG AA/AAA) against what is really behind the text, also over photos.
+- Stress test: long text, long words, empty text or right to left, to see where a layout breaks.
+- Hold O to see the page as it was, let go to see your change.
 
 Explain
 - Arrows, boxes, freehand and notes that point at what you mean, in thin, normal or bold lines.
-- Blur private details before you share: names, emails, numbers stay hidden in every picture.
-- Undo and redo every step.
-- Hold O to see the page as it was, let go to see your change.
-
-Check
-- Text contrast (WCAG AA/AAA) against what is really behind the text, also over photos.
-- Stress test: long text, long words, empty text or right to left, to see where a layout breaks.
-- Screen sizes: your changes on a phone, tablet, laptop or any width, side by side with the page, portrait or landscape.
+- Blur private details: names, emails and numbers stay hidden in every picture and recording.
+- Undo and redo every step; Reset goes back to the original page in one step.
 
 Share
 - Save a share file: one page anyone can open in a browser, with before/after pictures, numbered changes,
@@ -45,11 +55,12 @@ Share
 - Copy notes: what changed (from → to, with a selector to find it), ready for an issue, PR or chat.
   On dev builds of React, Vue, Svelte and Angular it also names the component and source file.
 - Copy for AI agent: the same changes written as a task for Claude Code, Cursor or Copilot, using the page's own colour tokens.
+- Record screen: a video of the tab with every edit and drawing you make while it runs. No extra permission: the browser asks what to share.
 - Pictures: the visible area, the full page (also long pages and scrolling panels) or one element.
 
 Private by design
 - Your sketch is saved only in your browser, per page, and comes back when you reopen the tool.
-- Nothing is sent anywhere. No account, no tracking.
+- Nothing is sent anywhere. No account, no tracking. Recordings and pictures are saved straight to your computer.
 
 Built for my own work. Shared with everyone, free.
 
@@ -83,7 +94,8 @@ and `#after` → after.png before `#share`.
 - Added blocks become equal columns in a row of columns (manual resizing still wins).
 - Copy for AI agent: a task for Claude Code, Cursor or Copilot with where to find each change and the page's tokens.
 - Alt to measure: the px between the selected element and the one under the pointer.
-- Blur (K): hide private details in pictures and share files.
+- Blur (K): hide private details in pictures, share files and recordings.
+- Record screen (Share & export): a video of the tab with every edit you make; no new permission.
 - Reset button (one undo step brings everything back); the styles panel remembers if it was open.
 - Fixes: resizing `flex: 1` items, Ctrl key names on Windows and Linux, and more.
 

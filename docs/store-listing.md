@@ -72,9 +72,10 @@ Built for my own work. Shared with everyone, free.
 
 **Assets:** in `store/shots/`, made from a made-up product page (`store/demo.html` + `store/scenes.js`)
 with headless Chrome; every edit in them goes through the tool's own code.
-- 1280×800 screenshots, in upload order: `1-change.png` (styles panel, edited button), `2-explain.png`
-  (box, arrow, labels, note), `3-add.png` (added badge, Add menu), `4-share.png` (the share file),
-  `5-help.png` (the ? menu). `before.png`/`after.png` are only the pictures inside the share file.
+- 1280×800 screenshots, in upload order (1.4.0): `1-change.png` (styles panel, edited button), `2-screens.png`
+  (Screen sizes, phone), `3-explain.png` (box, arrow, labels, note, blurred email), `4-share.png` (the share file),
+  `5-agent.png` (Copy for AI agent output beside the sketch). Older extras: `add.png` (Add menu), `help.png` (? menu).
+  `before.png`/`after.png` are only the pictures inside the share file (and the agent shot).
 - 440×280 promo tile: `promo-440x280.png` (from `store/promo.html`).
 - Upload zip: `bin/package.sh` → `dist/page-sketch-<version>.zip` (manifest, background, loader, PNG icons, src/ only).
 
@@ -83,7 +84,7 @@ with headless Chrome; every edit in them goes through the tool's own code.
 Re-render a screenshot (test server running): `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,800 --virtual-time-budget=4000
 --screenshot=store/shots/2-explain.png http://127.0.0.1:8765/store/demo.html#explain`. Render `#plain` → before.png
-and `#after` → after.png before `#share`.
+and `#after` → after.png before `#share` and `#agent`. Use a fresh `--user-data-dir` each run (a reused one caches scenes.js).
 
 ## 1.4.0 release notes (Chrome "What's new" / AMO "Release notes")
 

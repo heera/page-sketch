@@ -1,6 +1,6 @@
 /**
  * Sets up Page Sketch on the demo page for one store screenshot, chosen by
- * #change, #explain, #add, #help or #share (#plain and #after are the share file's pictures). Every edit goes through the tool's own code,
+ * #change, #screens, #explain, #add, #help, #share or #agent (#plain and #after are the share file's pictures). Every edit goes through the tool's own code,
  * so the pictures show what the tool really does.
  */
 const scene = location.hash.slice(1);
@@ -8,6 +8,11 @@ const scene = location.hash.slice(1);
 if (scene && scene !== 'plain') {
     // The pricing scenes start at pricing: headless Chrome draws a blank page after scrollTo.
     if (['explain', 'add', 'plain', 'after', 'share'].includes(scene)) {
+        // A private detail for the blur to hide (explain only).
+        if (scene === 'explain') {
+            document.querySelector('.nav-end a').textContent = 'maria.lopez@northfield.co';
+        }
+
         document.querySelectorAll('.hero, .logos, section:not(.pricing)').forEach((part) => part.remove());
         document.querySelector('.pricing').style.paddingTop = '36px';
     }
@@ -97,7 +102,7 @@ if (scene && scene !== 'plain') {
     }
 
     // The badge comes first in the share scenes: the drawings are placed around the Team card as it ends up.
-    if (scene === 'after' || scene === 'share') {
+    if (scene === 'after' || scene === 'share' || scene === 'agent') {
         state.selected = pro.querySelector('h3');
         insertHtml(BADGE, 'before');
         state.selected = null;
@@ -134,6 +139,27 @@ if (scene && scene !== 'plain') {
 
         label(arrow, 'Show the yearly price too', card.left + 256, card.top - 56);
         write('Free plan feels like the default. Lead with Team instead?', freeButton.left + 60, freeButton.top + 20, freeButton.left + 70, freeButton.bottom + 48, '#8b5cf6');
+
+        // The signed-in email, blurred as the Blur tool does it (explain only: the share pictures have no email).
+        if (scene === 'explain') {
+            const email = box($('.nav-end a'));
+
+            layer.svg.appendChild(svgElement('rect', { class: 'shape blur', x: email.left - 8, y: email.top - 6, width: email.width + 16, height: email.height + 12, rx: 4 }));
+        }
+    }
+
+    if (scene === 'screens') {
+        const { openScreenSizes, sendSketchToPreview } = await import('/src/ui/screen-sizes.js');
+
+        scrollTo(0, 0);
+        openScreenSizes('phone', { url: location.href.split('#')[0] });
+        await wait(2500);
+        sendSketchToPreview();
+        await wait(800);
+    }
+
+    if (scene === 'agent') {
+        await showAgentTask();
     }
 
     if (scene === 'add') {
@@ -162,6 +188,54 @@ if (scene && scene !== 'plain') {
 
     await wait(400);
     document.title = `ready:${scene}`;
+
+    /**
+     * Replaces the page with what Copy for AI agent puts on the clipboard, beside the page it describes
+     * (shots/after.png), as it reads once pasted into a coding agent.
+     */
+    async function showAgentTask() {
+        const { buildReport } = await import('/src/share/report.js');
+        const { toAgentTask } = await import('/src/share/agent-task.js');
+        const { collectPalette } = await import('/src/page/palette.js');
+        const report = buildReport();
+
+        report.url = 'https://plumline.example/';
+        report.title = 'Plumline';
+
+        const blob = await (await fetch('/store/shots/after.png')).blob();
+        const after = await new Promise((resolve) => {
+            const reader = new FileReader();
+
+            reader.onload = () => resolve(reader.result);
+            reader.readAsDataURL(blob);
+        });
+        const task = toAgentTask(report, collectPalette().tokens).replace(/\(seen at [^)]*\)/, '(seen at 1280 × 800 px)');
+        const escape = (text) => text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+        // Prose the task wraps by hand reads as one line here; the panel wraps it to its width.
+        const lines = escape(task).replace(/([a-z,])\n(?=[a-z])/g, '$1 ').split('\n').map((line) =>
+            /^#/.test(line) ? `<b class="h">${line}</b>` : line.replace(/`([^`]+)`/g, '<i>$1</i>'));
+
+        document.open();
+        document.write(`<!DOCTYPE html><meta charset="utf-8"><title>agent</title><style>
+            page-sketch { display: none !important; }
+            body { margin: 0; height: 100vh; display: grid; grid-template-columns: 470px 1fr; grid-template-rows: 100vh; background: #0f0f12; font: 13px/1.55 ui-monospace, SFMono-Regular, Menlo, monospace; color: #d4d4d8; overflow: hidden; }
+            .page { background: #e9e7f0; display: grid; place-items: center; }
+            .page img { width: 410px; border-radius: 10px; box-shadow: 0 18px 40px -18px rgba(0,0,0,.45); }
+            .page p { font: 600 13px system-ui, sans-serif; color: #5d5a6e; margin: 14px 0 0; text-align: center; }
+            .agent { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+            .bar { display: flex; align-items: center; gap: 8px; padding: 14px 20px; border-bottom: 1px solid #27272a; font: 600 13px system-ui, sans-serif; color: #a1a1aa; }
+            .bar span { width: 11px; height: 11px; border-radius: 50%; background: #3f3f46; }
+            .bar strong { margin-left: 8px; color: #e4e4e7; }
+            pre { margin: 0; padding: 18px 24px; white-space: pre-wrap; overflow: hidden; flex: 1; }
+            .h { color: #c4b5fd; } i { font-style: normal; color: #fbbf24; }
+            .prompt { padding: 14px 24px; border-top: 1px solid #27272a; color: #71717a; }
+            .prompt b { color: #4ade80; }
+        </style>
+        <div class="page"><div><img src="${after}" alt=""><p>Your sketch</p></div></div>
+        <div class="agent"><div class="bar"><span></span><span></span><span></span><strong>Copy for AI agent → pasted into your coding agent</strong></div>
+        <pre>${lines.join('\n')}</pre><div class="prompt"><b>›</b> Make these changes</div></div>`);
+        document.close();
+    }
 
     /**
      * Replaces the page with the share file the tool would save for these changes,

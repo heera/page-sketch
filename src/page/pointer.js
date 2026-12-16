@@ -6,6 +6,7 @@ import { pageModeOn } from '../core/lifecycle.js';
 import { dragTo, finishMove, startMove } from './move.js';
 import { componentOf, drillOrEdit, elementAt, pickTarget } from './select.js';
 import { beginTextEdit } from './text-edit.js';
+import { updateMeasure } from './measure.js';
 import { isOurs } from '../util/dom.js';
 import { clearShapeSelection, pressShape } from '../draw/shape-select.js';
 
@@ -77,6 +78,7 @@ export function onPagePointerMove(event) {
 
     if (pageModeOn()) {
         state.hovered = isOurs(event) || state.comparing ? null : pickTarget(event);
+        updateMeasure(event.altKey);
     }
 }
 

@@ -16,10 +16,16 @@ import { closeMenus, setCutShape, ui } from '../ui/toolbar.js';
 import { isOurs } from '../util/dom.js';
 import { shapeKey } from '../draw/shape-select.js';
 import { showOriginal, showSketch } from '../page/compare.js';
+import { clearMeasure, updateMeasure } from '../page/measure.js';
 
 export function onKeyDown(event) {
     if (!state.active || state.minimized) {
         return;
+    }
+
+    // Alt pressed while pointing at something: measure right away, without waiting for a move.
+    if (event.key === 'Alt' && !event.repeat) {
+        updateMeasure(true);
     }
 
     const target = event.composedPath()[0];
@@ -52,6 +58,10 @@ export function onKeyDown(event) {
 }
 
 export function onKeyUp(event) {
+    if (event.key === 'Alt') {
+        clearMeasure();
+    }
+
     if (state.comparing && event.key.toLowerCase() === 'o') {
         event.stopImmediatePropagation();
         showSketch();

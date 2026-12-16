@@ -25,7 +25,19 @@ import { createToolbar, uiHost } from './ui/toolbar.js';
  * capture phase, so our handlers run before the page's and can keep its
  * clicks, hovers and shortcuts quiet while you work.
  */
+/**
+ * What start() returned, so a second call reuses the running tool instead of
+ * building a second toolbar (content.js guards this too; tests and pages that
+ * import the module may not).
+ */
+let started = null;
+
 export function start() {
+    if (started) {
+        activate();
+        return started;
+    }
+
     createToolbar();
     createStylesPanel();
     createLayer();
@@ -69,9 +81,11 @@ export function start() {
     startHistory();
     restoreSaved();
 
-    return {
+    started = {
         toggle,
         // For debugging in the console: what the tool is holding right now.
         inspect: () => ({ overrides: [...overrides.values()], css: overrideStyle.textContent, frozen: state.frozen }),
     };
+
+    return started;
 }

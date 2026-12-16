@@ -153,3 +153,5 @@ Firefox: a scripted ClipboardEvent carries no files, so the paste check runs onl
 Copy for AI agent done (share/agent-task.js, export menu): task Markdown from buildReport(); colours matched to page
 tokens become var(--x); translate left out of the CSS (moves are described in words); rules section. 30/30 Chrome + Firefox.
 Next: Alt to measure.
+Alt to measure done (page/measure.js; pointer move + Alt keydown/keyup). start() now reuses a running tool (tests had
+5 toolbars). Name tag moved above the handles (2500d1c). 32/32 Chrome + Firefox. Next: polish, then screen sizes.

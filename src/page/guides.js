@@ -237,7 +237,7 @@ function draw(around, box, snaps) {
     guidesBox.replaceChildren(...pieces);
 }
 
-function line(kind, left, top, width, height) {
+export function line(kind, left, top, width, height) {
     const node = document.createElement('div');
 
     node.className = `guide ${kind}`;
@@ -251,7 +251,7 @@ function line(kind, left, top, width, height) {
     return node;
 }
 
-function label(value, x, y) {
+export function label(value, x, y) {
     const node = document.createElement('div');
 
     node.className = 'guide-label';

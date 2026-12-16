@@ -106,6 +106,7 @@ export const SHORTCUTS = [
     ['Alt + click', 'Select the exact piece under the pointer'],
     ['U / I', 'Select the parent / go back inside'],
     ['Drag', 'Move; snaps to edges and centres nearby and shows the gaps (⌘/Ctrl held: no snapping)'],
+    ['Alt + point', 'With an element selected: the distances to the one under the pointer, in px'],
     ['Shift + drag', 'Reorder: put it before or after another element (a blue line shows where)'],
     ['Arrows', 'Nudge 1 px (Shift: 10 px)'],
     ['Alt + arrows', 'Resize 1 px (Shift: 10 px)'],

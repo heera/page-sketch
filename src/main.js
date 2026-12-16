@@ -15,7 +15,7 @@ import { watchMaskPolicy } from './page/cut.js';
 import { blockWhileFrozen, createFreezeStyle } from './page/freeze.js';
 import { overrideStyle, overrides, startOverrides } from './page/overrides.js';
 import { onPagePointerDown, onPagePointerMove, onPagePointerUp, swallowPageEvent } from './page/pointer.js';
-import { createStylesPanel } from './ui/styles-panel.js';
+import { restoreStylesPanel, createStylesPanel } from './ui/styles-panel.js';
 import { createToolbar, uiHost } from './ui/toolbar.js';
 
 /**
@@ -80,6 +80,7 @@ export function start() {
     activate();
     startHistory();
     restoreSaved();
+    restoreStylesPanel();
 
     started = {
         toggle,

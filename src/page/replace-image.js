@@ -43,6 +43,24 @@ export function imageAt(x, y) {
 }
 
 /**
+ * The picture a paste should replace: the selection itself, or the one
+ * picture inside it (a click on a photo selects its card). Null otherwise.
+ */
+export function pictureIn(element) {
+    if (!element?.isConnected) {
+        return null;
+    }
+
+    if (kindOf(element)) {
+        return element;
+    }
+
+    const images = element.querySelectorAll('img');
+
+    return images.length === 1 ? images[0] : null;
+}
+
+/**
  * 'img', 'background', or null when `element` shows no picture we can swap.
  */
 export function kindOf(element) {

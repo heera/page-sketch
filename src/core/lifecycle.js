@@ -11,7 +11,7 @@ import { showSketch } from '../page/compare.js';
 import { stopGuides } from '../page/guides.js';
 import { stopStress } from '../page/stress.js';
 import { paintOutlines } from '../ui/outlines.js';
-import { bar, bubble, closeMenus, cutOptions, hint, lineOptions, modeButtons, uiHost } from '../ui/toolbar.js';
+import { bar, bubble, closeMenus, cutOptions, hint, keepBubbleInView, lineOptions, modeButtons, uiHost } from '../ui/toolbar.js';
 
 /**
  * Shows the toolbar and turns the current mode back on.
@@ -54,6 +54,7 @@ export function minimize() {
     state.minimized = true;
     bar.classList.add('minimized');
     bubble.classList.add('show');
+    keepBubbleInView();
 }
 
 export function restoreFromMinimized() {

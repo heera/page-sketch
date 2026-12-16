@@ -1547,6 +1547,274 @@
             }
         });
 
+        // Review fixes (1.4.0): each check below failed before its fix.
+        test('review fixes: moves keep later edits and images, targets, handles, keys, menus, panel', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const { state } = await import('/src/state.js');
+            const { undo, record } = await import('/src/core/history.js');
+            const { startMove, dragTo, finishMove, nudge } = await import('/src/page/move.js');
+            const { overrideFor, overrides, writeOverrides } = await import('/src/page/overrides.js');
+            const { buildReport, toMarkdown } = await import('/src/share/report.js');
+            const { insertHtml, insertions } = await import('/src/page/insert.js');
+            const { INSERT_PRESETS } = await import('/src/config.js');
+            const { setMode } = await import('/src/core/lifecycle.js');
+            const others = [...document.body.children].filter((node) => node.style.display !== 'none');
+            const area = document.createElement('div');
+            const pixel = (colour) => {
+                const canvas = Object.assign(document.createElement('canvas'), { width: 4, height: 4 });
+
+                canvas.getContext('2d').fillStyle = colour;
+                canvas.getContext('2d').fillRect(0, 0, 4, 4);
+
+                return canvas.toDataURL();
+            };
+
+            area.style.cssText = 'position:fixed;left:0;top:0;z-index:1000;background:#fff;width:640px;padding:10px';
+            area.innerHTML = `
+                <div class="row" style="display:flex;gap:10px">
+                    <div class="tile" style="flex:1 1 0%;padding:10px;background:#eee"><b>One</b><img class="pic" style="display:block;width:40px;height:20px"></div>
+                    <div class="tile" style="flex:1 1 0%;padding:10px;background:#ddd"><b>Two</b></div>
+                    <div class="tile" style="flex:1 1 0%;padding:10px;background:#ccc"><b>Three</b></div>
+                </div>
+                <ul class="menu" style="list-style:none;margin:20px 0 0;padding:0">
+                    <li class="m1" style="height:30px"><a href="#" style="display:block;height:30px">First</a></li>
+                    <li class="m2" style="height:30px"><a href="#" style="display:block;height:30px">Second</a></li>
+                </ul>`;
+            area.querySelector('.pic').src = pixel('#f00');
+            others.forEach((node) => (node.style.display = 'none'));
+            document.body.append(area);
+            setMode('move');
+            state.undo.length = 0;
+
+            const shiftDrag = (element, x, y) => {
+                const box = element.getBoundingClientRect();
+
+                startMove(element, { clientX: box.left + 3, clientY: box.top + 3, button: 0 });
+                dragTo({ clientX: x, clientY: y, shiftKey: true });
+                finishMove();
+            };
+            const names = (parent) => [...parent.children].filter((node) => getComputedStyle(node).display !== 'none').map((node) => node.textContent.trim());
+
+            try {
+                await wait(50);
+
+                // 1 + 2 + 3: nudge, replace the photo, then move the tile; then recolour the moved copy.
+                const one = area.querySelector('.tile');
+
+                nudge(one, 40, 0);
+                overrideFor(area.querySelector('.pic')).image = { url: pixel('#00f'), name: 'blue.png', kind: 'img', ratio: null, cover: false };
+                writeOverrides();
+                record();
+
+                const three = area.querySelectorAll('.tile')[2].getBoundingClientRect();
+
+                shiftDrag(one, three.right - 5, three.top + 5);
+                await wait(50);
+                equal(names(area.querySelector('.row')).join(','), 'Two,Three,One', 'moved: ');
+
+                const copy = state.selected;
+
+                equal(/url\("data:image/.test(getComputedStyle(copy.querySelector('img')).content), true, 'the moved copy keeps the replaced photo: ');
+                overrideFor(copy).styles.color = 'rgb(255, 0, 0)';
+                writeOverrides();
+                record();
+
+                const notes = toMarkdown(buildReport());
+
+                equal(/moved after "Three"/.test(notes) && /color: rgb\(255, 0, 0\)/.test(notes), true, `a later edit of the moved copy is in the notes (${notes.split('\n').slice(4, 9).join(' / ')}): `);
+                equal(/40px right|translate/.test(notes), false, 'no stale nudge in the notes: ');
+
+                // 4: Shift+drag with nowhere to land snaps back.
+                const tiles = () => [...area.querySelectorAll('.tile')].filter((node) => getComputedStyle(node).display !== 'none');
+                const two = tiles()[0];
+                const steps = state.undo.length;
+
+                shiftDrag(two, 630, 380);
+                await wait(50);
+                equal(getComputedStyle(two).translate === 'none' || getComputedStyle(two).translate === '0px', true, `no silent free move (${getComputedStyle(two).translate}): `);
+                equal(state.undo.length, steps, 'no step recorded: ');
+
+                // 5: a list item dropped on its neighbour's link goes next to the item, not inside it.
+                const menu = area.querySelector('.menu');
+                const second = area.querySelector('.m2 a').getBoundingClientRect();
+
+                shiftDrag(area.querySelector('.m1'), second.left + 10, second.bottom - 4);
+                await wait(50);
+                equal(names(menu).join(','), 'Second,First', `list order (${names(menu)}): `);
+
+                // 6: a paste with a card selected replaces the card's one photo.
+                const { pictureIn } = await import('/src/page/replace-image.js');
+
+                equal(pictureIn(copy) === copy.querySelector('img'), true, 'the card\'s photo is the paste target: ');
+
+                // 7 + 8: an added column: a click on its handle changes nothing; a resize, then a double-click, brings the column back.
+                state.selected = tiles()[0];
+                insertHtml(INSERT_PRESETS.find((item) => item.label === 'Box').html, 'after');
+                await wait(100);
+
+                const box = state.selected;
+                const width = Math.round(box.getBoundingClientRect().width);
+                const shadow = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).filter((root) => root?.querySelector('.handle')).at(-1);
+                const handle = (dir) => shadow.querySelector(`.handle[data-dir="${dir}"]`);
+                const press = (dir, dx) => {
+                    const at = handle(dir).getBoundingClientRect();
+
+                    handle(dir).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 9, clientX: at.left + 5, clientY: at.top + 5 }));
+
+                    if (dx) {
+                        handle(dir).dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 9, clientX: at.left + 5 + dx, clientY: at.top + 5 }));
+                    }
+
+                    handle(dir).dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 9 }));
+                };
+                const stepsBefore = state.undo.length;
+
+                press('e', 0);
+                await wait(50);
+                equal(Math.round(box.getBoundingClientRect().width), width, 'a click on a handle keeps the size: ');
+                equal(state.undo.length, stepsBefore, 'and records nothing: ');
+
+                press('e', -60);
+                await wait(50);
+                handle('e').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+                await wait(50);
+                equal(Math.abs(Math.round(box.getBoundingClientRect().width) - width) <= 1, true, `double-click gives the column back (${Math.round(box.getBoundingClientRect().width)} vs ${width}): `);
+
+                // 8b: double-click on the left handle keeps an earlier move.
+                nudge(box, 30, 0);
+                press('w', -50);
+                await wait(50);
+                handle('w').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+                await wait(50);
+                equal(overrides.get(box.getAttribute('data-page-sketch')).translate?.x, 30, 'the earlier 30px move stays: ');
+
+                // 9: a floating added element moved into the row drops its old drag offset.
+                const floating = insertHtml('<div class="floater" style="width:50px;height:20px;background:#9cf">F</div>', 'float').element;
+
+                nudge(floating, 70, 0);
+
+                const { moveElement } = await import('/src/page/reorder.js');
+
+                moveElement(floating, tiles()[0], 'before');
+                await wait(50);
+                equal(getComputedStyle(floating).translate === 'none' || getComputedStyle(floating).translate === '0px', true, `no old offset in the row (${getComputedStyle(floating).translate}): `);
+
+                // 10: the picture stylesheet comes back when a page throws it out.
+                document.getElementById('page-sketch-images').remove();
+                await wait(100);
+                equal(Boolean(document.getElementById('page-sketch-images')), true, 'image stylesheet put back: ');
+
+                // 11: Ctrl key names off a Mac; Alt let go after measuring keeps the browser menu closed.
+                const { platformKeys } = await import('/src/util/keys.js');
+
+                equal(platformKeys('⌘Z undoes · ⇧⌘Z redoes', false), 'Ctrl+Z undoes · Ctrl+Shift+Z redoes', 'Windows/Linux key names: ');
+                equal(platformKeys('⌘Z', true), '⌘Z', 'Mac key names: ');
+
+                const { updateMeasure } = await import('/src/page/measure.js');
+
+                state.selected = tiles()[0];
+                state.hovered = tiles()[1];
+                updateMeasure(true);
+
+                const altUp = new KeyboardEvent('keyup', { key: 'Alt', bubbles: true, cancelable: true });
+
+                window.dispatchEvent(altUp);
+                equal(altUp.defaultPrevented, true, 'Alt up after measuring is held back: ');
+                state.hovered = null;
+
+                // 13: with nothing selected, Duplicate and the placement choices are greyed out.
+                const { toggleMenu, closeMenus } = await import('/src/ui/toolbar.js');
+
+                state.selected = null;
+                toggleMenu('.add-menu');
+                equal(shadow.querySelector('.add-menu .duplicate').disabled, true, 'Duplicate greyed out: ');
+                equal(shadow.querySelector('.add-menu .where button[data-position="after"]').disabled, true, 'After greyed out: ');
+                closeMenus();
+
+                // Remember the styles panel: open → kept; the next start opens it.
+                const { toggleStylesPanel, restoreStylesPanel } = await import('/src/ui/styles-panel.js');
+                const hadChrome = 'chrome' in window;
+                const realStorage = window.chrome?.storage;
+                const saved = {};
+
+                window.chrome ??= {};
+                window.chrome.storage = { local: { get: async (key) => ({ [key]: saved[key] }), set: async (items) => Object.assign(saved, items) } };
+
+                try {
+                    const panel = shadow.querySelector('.panel') ?? [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).find((root) => root?.querySelector('.panel'))?.querySelector('.panel');
+                    if (!panel.hidden) {
+                        toggleStylesPanel({ remember: false });
+                    }
+
+                    toggleStylesPanel();
+
+                    equal(Object.values(saved)[0], true, 'open is remembered: ');
+                    toggleStylesPanel({ remember: false });
+                    await restoreStylesPanel();
+                    equal(panel.hidden, false, 'opens again on start: ');
+                    toggleStylesPanel();
+                } finally {
+                    if (hadChrome) {
+                        window.chrome.storage = realStorage;
+                    } else {
+                        delete window.chrome;
+                    }
+                }
+            } finally {
+                while (state.undo.length) {
+                    undo();
+                }
+
+                state.selected = null;
+                state.hovered = null;
+                area.remove();
+                others.forEach((node) => (node.style.display = ''));
+            }
+        });
+
+        test('minimized button can be dragged out of the way; a click still opens the toolbar', async () => {
+            const { minimize } = await import('/src/core/lifecycle.js');
+            const { state } = await import('/src/state.js');
+            const root = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).filter((item) => item?.querySelector('.bubble')).at(-1);
+            const bubble = root.querySelector('.bubble');
+
+            minimize();
+
+            const before = bubble.getBoundingClientRect();
+            const fire = (type, x, y) => bubble.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, button: 0, clientX: x, clientY: y }));
+
+            fire('pointerdown', before.left + 10, before.top + 10);
+            fire('pointermove', before.left - 140, before.top - 90);
+            fire('pointerup', before.left - 140, before.top - 90);
+            bubble.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+            const after = bubble.getBoundingClientRect();
+
+            equal(Math.round(before.left - after.left), 150, 'moved left: ');
+            equal(Math.round(before.top - after.top), 100, 'moved up: ');
+            equal(state.minimized, true, 'a drag does not open the toolbar: ');
+
+            // A spot that is off-screen now (a smaller window) comes back inside on the next minimize.
+            bubble.style.left = `${innerWidth + 300}px`;
+            bubble.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+            equal(state.minimized, false, 'a click opens it: ');
+            minimize();
+            equal(bubble.getBoundingClientRect().right <= innerWidth, true, `back inside the window (${Math.round(bubble.getBoundingClientRect().right)} of ${innerWidth}): `);
+            bubble.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+
+            // Double-click on the grip: both back in their places.
+            const bar = root.querySelector('.bar');
+            const grip = root.querySelector('.grip');
+            const home = bar.getBoundingClientRect();
+
+            Object.assign(bar.style, { left: '20px', top: '20px', bottom: 'auto', transform: 'none' });
+            grip.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+            equal(Math.round(bar.getBoundingClientRect().left), Math.round(home.left), 'toolbar back: ');
+            minimize();
+            equal(Math.round(bubble.getBoundingClientRect().left), Math.round(before.left), 'round button back: ');
+            bubble.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

@@ -84,7 +84,7 @@ export function toAgentTask(report, tokens = []) {
         out.push('## New elements', '');
 
         report.additions.forEach((addition, index) => {
-            out.push(`### ${String.fromCharCode(65 + (index % 26))}. ${addition.summary}`, '', '```html', addition.html, '```', '');
+            out.push(`### New ${index + 1}. ${addition.summary}`, '', '```html', addition.html, '```', '');
         });
     }
 

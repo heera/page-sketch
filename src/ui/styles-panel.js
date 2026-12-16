@@ -133,10 +133,38 @@ export function createStylesPanel() {
     makePanelDraggable(panel.querySelector('header'));
 }
 
-export function toggleStylesPanel() {
+/**
+ * Where the panel's open/closed choice is kept, for every page.
+ */
+const PANEL_KEY = 'ui:styles-panel-open';
+
+/**
+ * Opens the panel when it was open last time (the choice holds across pages and reloads).
+ */
+export async function restoreStylesPanel() {
+    try {
+        const open = (await chrome.storage.local.get(PANEL_KEY))[PANEL_KEY];
+
+        if (open && panel.hidden) {
+            toggleStylesPanel({ remember: false });
+        }
+    } catch {
+        // No extension storage (a test page): the panel starts closed.
+    }
+}
+
+export function toggleStylesPanel({ remember = true } = {}) {
     commitEdit();
     panel.hidden = !panel.hidden;
     stylesButton.classList.toggle('on', !panel.hidden);
+
+    if (remember) {
+        try {
+            chrome.storage.local.set({ [PANEL_KEY]: !panel.hidden }).catch(() => {});
+        } catch {
+            // No extension storage: nothing to remember it in.
+        }
+    }
 
     // A closed panel leaves the page in its normal state.
     if (panel.hidden) {

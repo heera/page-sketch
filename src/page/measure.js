@@ -45,11 +45,18 @@ export function updateMeasure(altKey) {
     guidesBox.replaceChildren(...pieces);
 }
 
+/**
+ * Takes the lines away; true when some were showing.
+ */
 export function clearMeasure() {
-    if (measuring) {
-        measuring = false;
-        guidesBox?.replaceChildren();
+    if (!measuring) {
+        return false;
     }
+
+    measuring = false;
+    guidesBox?.replaceChildren();
+
+    return true;
 }
 
 /**

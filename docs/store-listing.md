@@ -19,11 +19,13 @@ Page Sketch lets you change any web page right where it is, then share exactly w
 No DevTools, no design file, no code. Your changes are visible only to you.
 
 Change
-- Select anything and drag it, resize it, or edit its text. Dragging snaps to nearby edges and shows the gaps in px.
+- Select anything and drag it, resize it from any side, or edit its text. Dragging snaps to nearby edges and shows the gaps in px.
+- Reorder: Shift+drag puts an element before or after another, and the layout closes the gap. Hold Alt to measure distances.
 - Styles panel: colours (with an eyedropper), sizes, spacing and fonts, also for hover, focus and pressed.
 - The page's own palette: its colour variables, colours and fonts, one click to apply.
 - Cut out part of an element with a rectangle, circle or free shape.
-- Add buttons, cards, images or your own HTML; copy and paste elements.
+- Add buttons, cards, images or your own HTML; copy and paste elements. A block dropped into a row of columns becomes one more equal column.
+- Replace an image: drop or paste a picture onto it.
 - Works on React, Vue and other apps: changes stay when the page re-renders.
 
 Explain
@@ -40,6 +42,7 @@ Share
   your notes and the CSS.
 - Copy notes: what changed (from → to, with a selector to find it), ready for an issue, PR or chat.
   On dev builds of React, Vue, Svelte and Angular it also names the component and source file.
+- Copy for AI agent: the same changes written as a task for Claude Code, Cursor or Copilot, using the page's own colour tokens.
 - Pictures: the visible area, the full page (also long pages and scrolling panels) or one element.
 
 Private by design
@@ -68,6 +71,17 @@ Re-render a screenshot (test server running): `"/Applications/Google Chrome.app/
 --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,800 --virtual-time-budget=4000
 --screenshot=store/shots/2-explain.png http://127.0.0.1:8765/store/demo.html#explain`. Render `#plain` → before.png
 and `#after` → after.png before `#share`.
+
+## 1.4.0 release notes (draft; Chrome "What's new" / AMO "Release notes")
+
+- Reorder: Shift+drag an element before or after another; the gap closes, and notes say "moved before …".
+- Replace an image: drop or paste a picture onto an image or background; it fills the same box.
+- Resize from any side or corner; from the left or top the opposite edge stays put.
+- Added blocks become equal columns in a row of columns (manual resizing still wins).
+- Copy for AI agent: a task for Claude Code, Cursor or Copilot with where to find each change and the page's tokens.
+- Alt to measure: the px between the selected element and the one under the pointer.
+- Reset button (one undo step brings everything back); the styles panel remembers if it was open.
+- Fixes: resizing `flex: 1` items, Ctrl key names on Windows and Linux, and more.
 
 ## 1.3.0 release notes (Chrome "What's new" / AMO "Release notes")
 

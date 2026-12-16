@@ -71,7 +71,7 @@ export const MODES = [
         label: 'Select',
         key: 'v',
         group: 'page',
-        hint: 'Click to select · drag to move · double-click to go inside or edit text · path bar picks any piece',
+        hint: 'Click to select · drag to move (Shift: reorder) · double-click to go inside or edit text · Alt: measure · path bar picks any piece',
     },
     { id: 'text', label: 'Edit text', key: 't', group: 'page', hint: 'Click any text and type' },
     {
@@ -111,6 +111,7 @@ export const SHORTCUTS = [
     ['Shift + drag', 'Reorder: put it before or after another element (a blue line shows where)'],
     ['Arrows', 'Nudge 1 px (Shift: 10 px)'],
     ['Alt + arrows', 'Resize 1 px (Shift: 10 px)'],
+    ['Handles', 'Resize from any side or corner (Shift on a corner keeps the shape); double-click one to reset'],
     ['Delete', 'Hide the selected element (added ones are removed)'],
     ['⌘/Ctrl + Z', 'Undo'],
     ['⌘/Ctrl + Shift + Z', 'Redo'],

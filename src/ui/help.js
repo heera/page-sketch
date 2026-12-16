@@ -2,6 +2,7 @@
  * Everything that teaches the tool: instant tooltips on toolbar buttons,
  * the Help menu (how it works + shortcuts) and the one-time welcome card.
  */
+import { platformKeys } from '../util/keys.js';
 import { SHORTCUTS } from '../config.js';
 import { canPersist } from '../core/persist.js';
 
@@ -9,10 +10,10 @@ import { canPersist } from '../core/persist.js';
  * The four things to know, shown in the welcome card and the Help menu.
  */
 const STEPS = [
-    ['Change', 'Select anything (V) and drag it, resize it from its corner, or double-click text to edit it. Styles (S) changes colours, sizes and spacing, also just for hover, focus or pressed.'],
-    ['Add', 'Add ready-made buttons, cards or your own HTML; copy and paste elements; drop an image onto the page.'],
+    ['Change', 'Select anything (V) and drag it (Shift+drag puts it before or after another element), resize it from any side, or double-click text to edit it. Hold Alt and point to measure. Styles (S) changes colours, sizes and spacing, also just for hover, focus or pressed.'],
+    ['Add', 'Add ready-made pieces or your own HTML; copy and paste elements; drop an image onto the page, or onto a picture to replace it.'],
     ['Explain', 'Draw arrows, boxes and notes (A, R, N) to say why.'],
-    ['Share', 'Share & export: a share file anyone can open, notes to paste in an issue or chat, or a picture.'],
+    ['Share', 'Share & export: a share file anyone can open, notes to paste in an issue or chat, a task for your AI coding agent, or a picture.'],
 ];
 
 const PRIVACY = 'Your sketch is saved only in this browser, for this page, and comes back when you open the tool again. Nothing is sent anywhere.';
@@ -57,6 +58,8 @@ export function createHelp(shadowRoot, bar) {
  * Marks a toolbar button for the tooltip: its name, its key and one line on what it does.
  */
 export function describe(button, name, key = '', detail = '') {
+    key = platformKeys(key);
+    detail = platformKeys(detail);
     button.dataset.tip = name;
     button.dataset.key = key;
     button.dataset.detail = detail;

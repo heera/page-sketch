@@ -26,7 +26,10 @@ export function startResize(direction, event) {
 
     const handle = event.currentTarget;
     const sides = { n: direction.includes('n'), e: direction.includes('e'), s: direction.includes('s'), w: direction.includes('w') };
-    const { override, before } = prepareResize(element, { width: sides.e || sides.w, height: sides.n || sides.s });
+    const override = overrideFor(element);
+    const before = snapshot(override);
+    // Readied on the first move, so a click (or double-click) on a handle changes nothing.
+    let prepared = false;
     const rect = element.getBoundingClientRect();
     const start = { x: event.clientX, y: event.clientY, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom };
     const corner = direction.length === 2;
@@ -39,6 +42,11 @@ export function startResize(direction, event) {
     }
 
     const move = (moveEvent) => {
+        if (!prepared) {
+            prepareResize(element, { width: sides.e || sides.w, height: sides.n || sides.s });
+            prepared = true;
+        }
+
         const dx = moveEvent.clientX - start.x;
         const dy = moveEvent.clientY - start.y;
         const width = Math.max(4, Math.round(start.width + (sides.w ? -dx : dx)));
@@ -67,7 +75,7 @@ export function startResize(direction, event) {
         handle.removeEventListener('pointermove', move);
         handle.removeEventListener('pointerup', stop);
 
-        if (JSON.stringify(snapshot(override)) !== JSON.stringify(before)) {
+        if (prepared && JSON.stringify(snapshot(override)) !== JSON.stringify(before)) {
             record();
         }
     };
@@ -92,6 +100,11 @@ function keepFarEdge(element, override, sides, start) {
     }
 
     override.translate = { x: Math.round(translate.x + shift.x), y: Math.round(translate.y + shift.y) };
+    // Remembered apart from moves, so a double-click on the handle takes back only this.
+    override.edgeShift = {
+        x: (override.edgeShift?.x ?? 0) + Math.round(shift.x),
+        y: (override.edgeShift?.y ?? 0) + Math.round(shift.y),
+    };
     writeOverrides();
 }
 
@@ -120,22 +133,31 @@ export function resetSize(direction) {
 
     const override = overrideFor(element);
 
-    // From the left or top, the shift that kept the far edge in place goes too.
     const initial = override.initial.translate;
 
     if (/[ew]/.test(direction)) {
         override.width = null;
+
+        // An added column gets its column size back (see fitIntoRow in insert.js).
+        if (override.fitFlex) {
+            override.styles.flex = override.fitFlex;
+            override.flexFixed = false;
+        }
     }
 
     if (/[ns]/.test(direction)) {
         override.height = null;
     }
 
-    if (override.translate && /[nw]/.test(direction)) {
-        override.translate = {
-            x: direction.includes('w') ? initial.x : override.translate.x,
-            y: direction.includes('n') ? initial.y : override.translate.y,
-        };
+    // From the left or top, the shift that kept the far edge in place goes too (and only that).
+    const shift = override.edgeShift;
+
+    if (override.translate && shift && /[nw]/.test(direction)) {
+        const dx = direction.includes('w') ? shift.x : 0;
+        const dy = direction.includes('n') ? shift.y : 0;
+
+        override.translate = { x: override.translate.x - dx, y: override.translate.y - dy };
+        override.edgeShift = { x: shift.x - dx, y: shift.y - dy };
 
         if (override.translate.x === initial.x && override.translate.y === initial.y) {
             override.translate = null;

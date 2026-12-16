@@ -79,7 +79,8 @@ export function pasteCopy(original, position, anchor = null, point = null, { mov
         point,
         html: original.outerHTML,
         movedFrom,
-        prepare: () => copyLook(original, copy),
+        // A moved element takes its slot exactly: no offset even when the original floats.
+        prepare: () => copyLook(original, copy, { offset: !movedFrom }),
     });
 }
 
@@ -89,8 +90,16 @@ export function pasteCopy(original, position, anchor = null, point = null, { mov
 export function moveInsertion(insertion, anchor, position) {
     const element = insertion.element;
 
+    // From floating into the flow: its drag offsets meant a spot on the page, not in the row.
     if (insertion.position === 'float') {
         ['position', 'left', 'top', 'z-index', 'margin'].forEach((property) => element.style.removeProperty(property));
+
+        const override = overrides.get(element.getAttribute(ID_ATTRIBUTE));
+
+        if (override) {
+            override.translate = null;
+            writeOverrides();
+        }
     }
 
     Object.assign(insertion, {
@@ -157,6 +166,8 @@ function fitIntoRow(element) {
     } else {
         styles.flex = flex;
     }
+
+    overrideFor(element).fitFlex = styles.flex;
 
     writeOverrides();
 }
@@ -259,6 +270,13 @@ export function reattachInsertions() {
         if (insertion.retries.length >= MAX_RETRIES) {
             insertion.gaveUp = true;
             showToast('The page keeps removing an added element, so it was left out');
+
+            // A move that cannot stay in its new place: the element goes back where it was.
+            if (insertion.movedFrom && overrides.has(insertion.movedFrom)) {
+                overrides.get(insertion.movedFrom).hidden = false;
+                writeOverrides();
+            }
+
             continue;
         }
 
@@ -424,37 +442,48 @@ function anchorIdOf(anchor) {
 }
 
 /**
- * Gives the copy the original's size, styles and cuts (not its move).
+ * Gives the copy the original's look: size, styles, cuts and replaced image,
+ * on the element itself and on every part inside it (not its move). A
+ * floating original's copy is offset a little so both show (`offset`).
  */
-function copyLook(original, copy) {
-    const id = original.getAttribute(ID_ATTRIBUTE);
-    const source = id ? overrides.get(id) : null;
-    const floating = /^(absolute|fixed)$/.test(getComputedStyle(original).position);
+function copyLook(original, copy, { offset = true } = {}) {
+    const originals = [original, ...original.querySelectorAll('*')];
+    const copies = [copy, ...copy.querySelectorAll('*')];
+    let changed = false;
 
-    if (!source && !floating) {
-        return;
+    originals.forEach((node, index) => {
+        const id = node.getAttribute(ID_ATTRIBUTE);
+        const source = id ? overrides.get(id) : null;
+
+        if (source && copies[index]) {
+            Object.assign(overrideFor(copies[index]), {
+                width: source.width,
+                height: source.height,
+                flexFixed: source.flexFixed,
+                inlineBlock: source.inlineBlock,
+                styles: { ...source.styles },
+                originalStyles: { ...source.originalStyles },
+                states: JSON.parse(JSON.stringify(source.states)),
+                cuts: source.cuts.map((cut) => ({ ...cut })),
+                image: source.image,
+                text: source.text,
+                originalText: source.originalText,
+            });
+            changed = true;
+        }
+    });
+
+    if (offset && /^(absolute|fixed)$/.test(getComputedStyle(original).position)) {
+        const id = original.getAttribute(ID_ATTRIBUTE);
+        const shift = (id && overrides.get(id)?.translate) || { x: 0, y: 0 };
+
+        overrideFor(copy).translate = { x: shift.x + 16, y: shift.y + 16 };
+        changed = true;
     }
 
-    const target = overrideFor(copy);
-
-    if (source) {
-        Object.assign(target, {
-            width: source.width,
-            height: source.height,
-            flexFixed: source.flexFixed,
-            inlineBlock: source.inlineBlock,
-            styles: { ...source.styles },
-            cuts: source.cuts.map((cut) => ({ ...cut })),
-        });
+    if (changed) {
+        writeOverrides();
     }
-
-    if (floating) {
-        const shift = source?.translate ?? { x: 0, y: 0 };
-
-        target.translate = { x: shift.x + 16, y: shift.y + 16 };
-    }
-
-    writeOverrides();
 }
 
 /**

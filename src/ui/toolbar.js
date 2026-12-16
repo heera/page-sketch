@@ -1,6 +1,7 @@
 /**
  * The toolbar, its menus and toast, and the minimized bubble (fixed to the viewport).
  */
+import { platformKeys } from '../util/keys.js';
 import { TOOLBAR_STYLES } from './toolbar-styles.js';
 import { CUT_SHAPES, ICONS, INSERT_POSITIONS, INSERT_PRESETS, LINE_WIDTHS, MODES, Z_TOOLBAR } from '../config.js';
 import { state } from '../state.js';
@@ -69,7 +70,7 @@ export function createToolbar() {
         </div>
         <div class="guides"></div>
         <div class="compare-badge"><b>Original page</b> · <span class="how"></span></div>
-        <button class="bubble" title="Open Page Sketch">${icon('sketch')}<span class="dot"></span></button>
+        <button class="bubble" title="Open Page Sketch · drag to move it out of the way">${icon('sketch')}<span class="dot"></span></button>
         <div class="bar">
             <div class="tools">
                 <button class="grip" title="Drag to move the toolbar">${icon('grip')}</button>
@@ -97,7 +98,7 @@ export function createToolbar() {
             </div>
             <div class="menu add-menu">
                 <div class="where"><span>Put it</span></div>
-                <button class="duplicate">Duplicate selected<kbd>⌘D</kbd></button>
+                <button class="duplicate">Duplicate selected<kbd>${platformKeys('⌘D')}</kbd></button>
                 <hr>
                 <div class="presets"></div>
                 <hr>
@@ -214,8 +215,8 @@ export function createToolbar() {
         copyAgentTask();
     });
     tools.append(divider());
-    toolButton('minimize', 'Minimize', minimize, '', 'Use the page normally; the round button brings the toolbar back');
-    toolButton('close', 'Close', deactivate, '', 'Your changes stay and are saved. Click the extension icon to reopen.');
+    toolButton('minimize', 'Minimize', minimize, '', 'Shrinks to a round button (drag it anywhere); one click brings the toolbar back, with your last tool');
+    toolButton('close', 'Close', deactivate, '', 'Done for now: your changes stay and are saved. Reopen from the extension icon (often in the puzzle-piece menu)');
 
     ui.querySelector('.marks').classList.add('checked');
     ui.querySelector('.auto').classList.toggle('checked', state.autoLabel);
@@ -253,7 +254,7 @@ export function createToolbar() {
         });
     }
 
-    bubble.addEventListener('click', restoreFromMinimized);
+    makeBubbleDraggable();
     buildAddMenu();
     buildCutOptions();
 
@@ -271,7 +272,7 @@ export function createToolbar() {
         true,
     );
     makeToolbarDraggable(ui.querySelector('.grip'));
-    describe(ui.querySelector('.grip'), 'Move the toolbar', '', 'Drag it anywhere on the screen');
+    describe(ui.querySelector('.grip'), 'Move the toolbar', '', 'Drag it anywhere on the screen; double-click puts it (and the minimized button) back');
     createHelp(ui, bar);
 
 }
@@ -406,6 +407,15 @@ export function toggleMenu(selector) {
     const menu = ui.querySelector(selector);
     const open = !menu.classList.contains('open');
 
+    // Without a selection there is nothing to duplicate and nothing to put a piece next to: it floats.
+    if (selector === '.add-menu') {
+        const selected = Boolean(state.selected?.isConnected);
+
+        menu.querySelector('.duplicate').disabled = !selected;
+        menu.querySelectorAll('.where button:not([data-position="float"])').forEach((button) => (button.disabled = !selected));
+        menu.querySelector('.where').title = selected ? '' : 'Select an element first to put the new piece next to it; without one it floats mid-screen';
+    }
+
     closeMenus();
     menu.classList.toggle('open', open);
 }
@@ -437,7 +447,7 @@ export function showNotice(message, button = null) {
     const notice = ui.querySelector('.notice');
     const action = notice.querySelector('.notice-action');
 
-    notice.querySelector('.notice-text').textContent = message;
+    notice.querySelector('.notice-text').textContent = platformKeys(message);
     action.hidden = !button;
     action.textContent = button?.label ?? '';
     action.onclick = button
@@ -462,7 +472,7 @@ export function hideNotice(prefix = '') {
 }
 
 export function showToast(message) {
-    toast.textContent = message;
+    toast.textContent = platformKeys(message);
     toast.classList.add('show');
     clearTimeout(showToast.timer);
     showToast.timer = setTimeout(() => toast.classList.remove('show'), 2500);
@@ -501,4 +511,105 @@ export function makeToolbarDraggable(grip) {
         grip.addEventListener('pointermove', move);
         grip.addEventListener('pointerup', stop);
     });
+
+    // Double-click: the toolbar back at the bottom centre, the round button back in its corner.
+    grip.addEventListener('dblclick', () => {
+        ['left', 'top', 'bottom', 'transform'].forEach((property) => bar.style.removeProperty(property));
+        ['left', 'top', 'right', 'bottom'].forEach((property) => bubble.style.removeProperty(property));
+
+        try {
+            chrome.storage.local.remove(BUBBLE_KEY).catch(() => {});
+        } catch {
+            // No extension storage: nothing saved to forget.
+        }
+    });
+}
+
+/**
+ * Where the round button sits, kept for every page (it may cover something the person wants to see).
+ */
+const BUBBLE_KEY = 'ui:bubble-position';
+
+/**
+ * Pulls the round button back inside the window (set up in makeBubbleDraggable).
+ */
+export let keepBubbleInView = () => {};
+
+/**
+ * The minimized button: a click opens the toolbar, a drag moves it (and is remembered).
+ */
+function makeBubbleDraggable() {
+    let start = null;
+    let dragged = false;
+
+    const place = ({ left, top }) => {
+        const size = bubble.offsetWidth || 44;
+
+        bubble.style.left = `${Math.max(4, Math.min(innerWidth - size - 4, left))}px`;
+        bubble.style.top = `${Math.max(4, Math.min(innerHeight - size - 4, top))}px`;
+        bubble.style.right = 'auto';
+        bubble.style.bottom = 'auto';
+    };
+
+    bubble.addEventListener('pointerdown', (event) => {
+        const rect = bubble.getBoundingClientRect();
+
+        start = { x: event.clientX, y: event.clientY, left: rect.left, top: rect.top };
+        dragged = false;
+
+        try {
+            bubble.setPointerCapture(event.pointerId);
+        } catch {
+            // A synthetic event has no pointer to capture.
+        }
+    });
+    bubble.addEventListener('pointermove', (event) => {
+        if (!start) {
+            return;
+        }
+
+        const dx = event.clientX - start.x;
+        const dy = event.clientY - start.y;
+
+        // A few px of wobble is still a click.
+        dragged ||= Math.hypot(dx, dy) > 4;
+
+        if (dragged) {
+            place({ left: start.left + dx, top: start.top + dy });
+        }
+    });
+    bubble.addEventListener('pointerup', () => {
+        if (start && dragged) {
+            const rect = bubble.getBoundingClientRect();
+
+            try {
+                chrome.storage.local.set({ [BUBBLE_KEY]: { left: rect.left, top: rect.top } }).catch(() => {});
+            } catch {
+                // No extension storage: kept for this visit only.
+            }
+        }
+
+        start = null;
+    });
+    bubble.addEventListener('click', () => {
+        if (!dragged) {
+            restoreFromMinimized();
+        }
+
+        dragged = false;
+    });
+
+    // A smaller window (or a spot saved on a bigger screen) never leaves it out of reach.
+    keepBubbleInView = () => {
+        if (bubble.style.left) {
+            place({ left: parseFloat(bubble.style.left), top: parseFloat(bubble.style.top) });
+        }
+    };
+    window.addEventListener('resize', keepBubbleInView);
+
+    try {
+        chrome.storage.local.get(BUBBLE_KEY).then((items) => items[BUBBLE_KEY] && place(items[BUBBLE_KEY])).catch(() => {});
+    } catch {
+        // No extension storage: it starts in the corner.
+    }
 }

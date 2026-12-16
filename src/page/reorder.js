@@ -21,7 +21,7 @@ export function dropTarget(dragged, x, y) {
     const under = document
         .elementsFromPoint(x, y)
         .find((node) => node.localName !== 'page-sketch' && !dragged.contains(node) && !node.contains(dragged));
-    const target = under ? componentOf(pickable(under) ?? under) : null;
+    const target = under ? targetFor(dragged, under) : null;
 
     if (!target || target === document.body || target.contains(dragged) || dragged.contains(target)) {
         return null;
@@ -38,6 +38,25 @@ export function dropTarget(dragged, x, y) {
     }
 
     return { target, position };
+}
+
+/**
+ * The element to drop next to, starting from what is under the pointer:
+ * a sibling of the dragged element first (list items, paragraphs in a card),
+ * then something of its kind (a card in another row), then the component.
+ */
+function targetFor(dragged, under) {
+    const chain = [];
+
+    for (let node = under; node && node !== document.body && !node.contains(dragged); node = node.parentElement) {
+        chain.push(node);
+    }
+
+    return (
+        chain.find((node) => node.parentElement === dragged.parentElement)
+        ?? chain.find((node) => node.localName === dragged.localName && node.className === dragged.className && node.className !== '')
+        ?? componentOf(pickable(under) ?? under)
+    );
 }
 
 /**

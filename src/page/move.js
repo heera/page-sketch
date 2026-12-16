@@ -1,6 +1,7 @@
 /**
  * Moving, nudging and hiding elements.
  */
+import { showToast } from '../ui/toolbar.js';
 import { state } from '../state.js';
 import { record } from '../core/history.js';
 import { removeInsertion } from './insert.js';
@@ -46,6 +47,7 @@ export function dragTo(event) {
 
     if (drag.moved) {
         // Shift: reorder. The element follows the pointer, a line shows where it will land.
+        drag.reorder = event.shiftKey;
         drag.drop = event.shiftKey ? dropTarget(drag.element, event.clientX, event.clientY) : null;
 
         // Snaps to the boxes around it; Cmd/Ctrl held moves freely.
@@ -61,7 +63,7 @@ export function dragTo(event) {
 }
 
 export function finishMove() {
-    const { element, override, before, moved, drop } = state.drag;
+    const { element, override, before, moved, drop, reorder } = state.drag;
 
     state.drag = null;
     stopGuides();
@@ -72,6 +74,14 @@ export function finishMove() {
         Object.assign(override, before);
         writeOverrides();
         state.selected = moveElement(element, drop.target, drop.position) ?? element;
+        return;
+    }
+
+    // Shift held but nothing to drop next to: back where it was, not a silent free move.
+    if (moved && reorder) {
+        Object.assign(override, before);
+        writeOverrides();
+        showToast('Nowhere to put it here: point at another element, then let go');
         return;
     }
 

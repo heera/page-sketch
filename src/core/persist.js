@@ -104,7 +104,8 @@ export async function restoreSaved() {
         const found = wanted.filter((override) => findTarget(override)).length;
         const missing = wanted.length - found;
         const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-        const added = insertions.filter((item) => !item.removed).length;
+        // A move is one changed element; its stand-in copy is not an addition.
+        const added = insertions.filter((item) => !item.removed && !item.movedFrom).length;
         const drawings = svg.querySelectorAll('.shape:not(.other-screen)').length;
         const noteCount = root.querySelectorAll('.note:not(.other-screen)').length;
         const parts = [

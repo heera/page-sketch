@@ -35,9 +35,11 @@ export function buildReport() {
 
         const move = moves.get(override.id);
         // The page's own element names the change (the developer finds that one in the code);
-        // a moved one is shown where its copy now stands.
+        // a moved one is shown where its copy now stands, and its look is the copy's: the
+        // copy got the original's look when it moved (copyLook) and takes every later edit.
         const original = findTarget(override);
         const element = move?.element.isConnected ? move.element : original;
+        const look = move ? overrides.get(move.element.getAttribute(ID_ATTRIBUTE)) ?? blankLook(override) : override;
 
         // Added elements are listed with the additions, not as changes.
         if (!move && element && insertions.some((item) => item.element === element && !item.removed)) {
@@ -53,10 +55,10 @@ export function buildReport() {
             // Component and file, on dev builds of React, Vue, Svelte, Angular (see source.js).
             source: sourceText(sourceOf(original)),
             element,
-            lines: move ? movedLines(override, move) : changeLines(override),
+            lines: move ? movedLines(look, move) : changeLines(override),
             // Order is a change in the markup, not in CSS: no "display: none" for the developer.
-            css: move ? cssDeclarations({ ...override, hidden: false }) : cssDeclarations(override),
-            stateCss: stateChanges(override).map(([item, styles]) => ({
+            css: cssDeclarations(look),
+            stateCss: stateChanges(look).map(([item, styles]) => ({
                 pseudo: item.pseudo,
                 lines: Object.entries(styles).map(([property, value]) => `${property}: ${value};`),
             })),
@@ -140,11 +142,18 @@ export function toMarkdown(report) {
 /**
  * A reorder: "moved before "Plan B" card", then any other change it has.
  */
-function movedLines(override, move) {
-    const anchor = move.anchorId ? document.querySelector(`[${ID_ATTRIBUTE}="${move.anchorId}"]:not([${ADDED_ATTRIBUTE}])`) : null;
+function movedLines(look, move) {
+    const anchor = move.anchorId ? document.querySelector(`[${ID_ATTRIBUTE}="${move.anchorId}"]`) : null;
     const where = anchor ? nameOf(anchor) : `\`${move.anchorPath}\``;
 
-    return [`moved ${move.position} ${where}`, ...changeLines({ ...override, hidden: false })];
+    return [`moved ${move.position} ${where}`, ...changeLines(look)];
+}
+
+/**
+ * A moved element whose copy has no look of its own: nothing changed but the place.
+ */
+function blankLook(override) {
+    return { ...override, hidden: false, translate: null, width: null, height: null, styles: {}, states: {}, cuts: [], image: null, text: null };
 }
 
 /**

@@ -159,3 +159,11 @@ Columns: insert.js fitIntoRow(): a block (not span/a/button/input…) placed int
 with grow gets the same (zero basis → neighbours' padding as basis + border-box, so columns come out equal); a resize
 removes it (resize.js). Grid/stack need nothing (cells/full width come for free). Measure no longer wiped by a nudge's
 900 ms clear (cancelFlash). 33/33 Chrome + Firefox.
+Review fixes (two review agents, user approved all): moved copies carry the whole look (children, image, text) and
+notes/share/agent task read it from the copy; Shift+drag with no target snaps back; drop target prefers a sibling,
+then same kind; paste with a card selected replaces its one photo; handle click changes nothing; double-click on w/n
+takes back only its own shift (override.edgeShift) and restores fitIntoRow's column (override.fitFlex); floating
+element moved into a row drops its offset; #page-sketch-images put back after rebuilds; Ctrl key names off a Mac;
+Alt keyup held back after measuring; Add menu greys out Duplicate/After/Before/Inside with no selection; styles panel
+open state remembered (ui:styles-panel-open); minimized button draggable + remembered (ui:bubble-position), kept in
+view; double-click on the grip resets toolbar + button; dividers between toolbar rows. 36/36 Chrome + Firefox.

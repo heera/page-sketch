@@ -6,7 +6,7 @@ import { layerHost } from '../draw/layer.js';
 import { freezeStyle } from './freeze.js';
 import { cutMaskDeclarations } from './cut.js';
 import { reattachInsertions } from './insert.js';
-import { startImages, writeImages } from './replace-image.js';
+import { imageStyle, startImages, writeImages } from './replace-image.js';
 import { refreshStylesPanel } from '../ui/styles-panel.js';
 import { uiHost } from '../ui/toolbar.js';
 
@@ -64,6 +64,10 @@ export function overrideFor(element) {
         cuts: [],
         // A replaced picture: { url, name, kind, ratio, cover }, see replace-image.js.
         image: null,
+        // Shift added by resizing from the left/top, apart from moves (resize.js).
+        edgeShift: null,
+        // The column size an added element got on drop (insert.js fitIntoRow).
+        fitFlex: null,
         // How it looked before any change, for "from → to" in shared notes.
         initial: initialLook(element),
         originalStyles: {},
@@ -113,6 +117,7 @@ export function snapshot(override) {
         states: copyStates(override.states),
         cuts: override.cuts.map((cut) => ({ ...cut })),
         image: override.image ?? null,
+        edgeShift: override.edgeShift ? { ...override.edgeShift } : null,
     };
 }
 
@@ -328,7 +333,7 @@ export function reapplyOverrides() {
         return;
     }
 
-    for (const node of [overrideStyle, freezeStyle, uiHost, layerHost]) {
+    for (const node of [overrideStyle, imageStyle, freezeStyle, uiHost, layerHost]) {
         if (!node.isConnected) {
             document.documentElement.appendChild(node);
         }

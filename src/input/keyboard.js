@@ -58,8 +58,9 @@ export function onKeyDown(event) {
 }
 
 export function onKeyUp(event) {
-    if (event.key === 'Alt') {
-        clearMeasure();
+    // Alt let go after measuring: on Windows and Linux it would otherwise open the browser's menu bar.
+    if (event.key === 'Alt' && clearMeasure()) {
+        event.preventDefault();
     }
 
     if (state.comparing && event.key.toLowerCase() === 'o') {

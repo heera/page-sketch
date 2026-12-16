@@ -4,7 +4,7 @@
 import { state } from '../state.js';
 import { insertHtml, insertImageFile, pasteCopy } from '../page/insert.js';
 import { showToast } from '../ui/toolbar.js';
-import { imageAt, kindOf, replaceImage } from '../page/replace-image.js';
+import { imageAt, pictureIn, replaceImage } from '../page/replace-image.js';
 
 /**
  * Starts copied HTML on the clipboard, so a paste knows it came from us
@@ -72,9 +72,11 @@ export function onPaste(event) {
     event.preventDefault();
     event.stopImmediatePropagation();
 
-    // A selected picture: the pasted one takes its place.
-    if (state.selected?.isConnected && kindOf(state.selected)) {
-        replaceImage(state.selected, images[0]);
+    // A selected picture (or a card holding one): the pasted one takes its place.
+    const picture = pictureIn(state.selected);
+
+    if (picture) {
+        replaceImage(picture, images[0]);
         return;
     }
 

@@ -58,6 +58,9 @@ export const TOOLBAR_STYLES = `
         width: 0; min-width: 100%; box-sizing: border-box;
     }
     .status:empty { display: none; }
+    /* A thin line between the rows: buttons, path bar, hint (and any notice or options shown). */
+    .status { gap: 7px; }
+    .status > :not([hidden], :empty) { border-top: 1px solid #2c2c31; padding-top: 7px; }
     .crumbs { position: relative; display: flex; align-items: center; gap: 2px; overflow-x: auto; scrollbar-width: none; }
     /* Names keep their full width; the bar scrolls instead of squeezing them into each other. */
     .crumbs > * { flex: none; }
@@ -128,7 +131,7 @@ export const TOOLBAR_STYLES = `
     .bubble {
         position: fixed; right: 18px; bottom: 18px; width: 44px; height: 44px; border-radius: 50%;
         display: none; pointer-events: auto; background: #18181b; color: #fff; border: 1px solid #3f3f46;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, .35); cursor: pointer;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, .35); cursor: pointer; touch-action: none;
     }
     .bubble.show { display: inline-flex; }
     .bubble .dot {

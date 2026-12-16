@@ -18,3 +18,19 @@ inside the panel's device frame, so the user sees and fixes how the page fits th
 - Open questions: min-width (mobile-first sites) as an option later; which widths count as "the same"
   (snap to the device presets).
 - Cost: ~2 days with tests (Chrome + Firefox self-test, fail-before for each piece).
+
+## How it is built (2026-12-16)
+
+- **Data:** `override.at = { 390: { styles, states, width, height, translate, hidden, flexFixed, inlineBlock,
+  originalStyles } }`: only what differs at that width. `page/at-width.js` merges (`mergedAt`), flattens a sketch for
+  one width (`flattenSketch`) and turns an edited frame sketch into `at` entries (`applyFrameSketch`).
+- **CSS:** overrides.js writes `@media (max-width: Wpx)` blocks after the normal rules, widest first, each with the
+  merged look, so the narrowest matching block wins. The main page shows them too when the window is that narrow.
+- **The frame** gets the sketch flattened for its width, so it holds plain overrides and edits them as usual. In edit
+  mode it runs the whole tool; its toolbar and styles panel are moved into the tab's document (same origin) and the
+  selection outlines stay in the frame (`boxHost`). After each change the frame posts its sketch; the tab diffs it
+  against the flattened sketch it sent and records one undo step. Undo/redo in the frame go to the tab.
+- **Phase 1 scope:** styles, states, size, move and hide are per width. Text, replaced images, cuts and added or
+  reordered elements apply at every size (the frame says so). Drawings stay on the full page. A value set for every
+  size cannot be "unset" at one width yet (the frame says so).
+- **Notes / share / agent:** each change lists "On screens W px and narrower:" lines; the CSS gets `@media` blocks.

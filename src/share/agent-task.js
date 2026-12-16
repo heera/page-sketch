@@ -8,7 +8,7 @@
 import { collectPalette, toHex } from '../page/palette.js';
 import { showToast } from '../ui/toolbar.js';
 import { copyText } from '../util/dom.js';
-import { buildReport, isEmpty } from './report.js';
+import { buildReport, isEmpty, mediaLines, ruleLines, sizeHeading } from './report.js';
 
 /**
  * A colour in a CSS value: hex, rgb(a), hsl(a).
@@ -70,6 +70,11 @@ export function toAgentTask(report, tokens = []) {
             out.push(`### ${change.number}. ${change.name}`, `- Find it: ${find.join(' · ')}`, '- Change:');
             change.lines.forEach((line) => out.push(`  - ${tokenize(line)}`));
 
+            for (const size of change.sizes) {
+                out.push(`  - ${sizeHeading(size.width)} (a media query):`);
+                size.lines.forEach((line) => out.push(`    - ${tokenize(line)}`));
+            }
+
             const css = cssOf(change).map(tokenize);
 
             if (css.length) {
@@ -103,6 +108,7 @@ export function toAgentTask(report, tokens = []) {
         '- "moved Npx right/down" is a visual nudge: get there with margin, gap, padding or alignment, not `transform`/`translate`.',
         '- "moved before/after X" means change the order in the markup.',
         '- "hidden" means take it out of the layout (remove it, or do not render it).',
+        '- "On screens Npx and narrower" changes belong in a `max-width` media query (or the project\'s own breakpoint closest to N); the wider page stays as it is.',
         '- "image replaced with …": the new image is not in the project yet. Point the image at a clearly named placeholder path and say so.',
         ...(used.size ? ['- Colours are written as the project\'s own CSS variables where one matches. Keep using them.'] : []),
         '- Change only what is listed. When done, list each change number with the file you edited.',
@@ -121,18 +127,14 @@ export function toAgentTask(report, tokens = []) {
 }
 
 /**
- * The change's CSS as lines, with its hover/focus rules, without the translate of a move.
+ * The change's CSS as lines, with its hover/focus rules and per-width media
+ * queries, without the translate of a move.
  */
 function cssOf(change) {
-    const block = (selector, lines) => (lines.length ? [`${selector} {`, ...lines.map((line) => `    ${line}`), '}'] : []);
-
     // A move is described in words ("moved 40px right"); the agent should not copy the translate.
-    const css = change.css.filter((line) => !line.startsWith('translate:'));
+    const noMove = (lines) => lines.filter((line) => !line.startsWith('translate:'));
 
-    return [
-        ...block(change.selector, css),
-        ...change.stateCss.flatMap((state) => block(`${change.selector}${state.pseudo}`, state.lines)),
-    ];
+    return [...ruleLines(change.selector, noMove(change.css), change.stateCss), ...mediaLines(change, (size) => noMove(size.css))];
 }
 
 function safeHex(color) {

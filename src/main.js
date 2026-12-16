@@ -5,8 +5,8 @@ import { watchBlurs } from './draw/blur.js';
 import { FREEZE_BLOCKED, ISOLATED } from './config.js';
 import { state } from './state.js';
 import { activate, deactivate, toggle } from './core/lifecycle.js';
-import { restoreSaved, showSketch as showSavedSketch } from './core/persist.js';
-import { startHistory } from './core/history.js';
+import { acceptFrameSketch, restoreSaved } from './core/persist.js';
+import { resetHistory, startHistory } from './core/history.js';
 import { createLayer, layerHost, sizeLayer } from './draw/layer.js';
 import { watchScreens } from './draw/screens.js';
 import { onKeyDown, onKeyUp } from './input/keyboard.js';
@@ -17,7 +17,8 @@ import { blockWhileFrozen, createFreezeStyle } from './page/freeze.js';
 import { overrideStyle, overrides, startOverrides } from './page/overrides.js';
 import { onPagePointerDown, onPagePointerMove, onPagePointerUp, swallowPageEvent } from './page/pointer.js';
 import { restoreStylesPanel, createStylesPanel } from './ui/styles-panel.js';
-import { createToolbar, uiHost } from './ui/toolbar.js';
+import { createToolbar, moveToolbarTo, showNotice, showToast, ui, uiHost } from './ui/toolbar.js';
+import { closeStylesPanel } from './ui/styles-panel.js';
 
 /**
  * Page Sketch: move elements, edit text, draw and pin notes on any page.
@@ -98,8 +99,12 @@ export function start() {
 
 /**
  * Inside the screen sizes frame: the sketch only, sent by the tab that shows
- * the frame (ui/screen-sizes.js). No toolbar, no drawings, never saved; the
- * page in the frame can be scrolled and clicked as usual.
+ * the frame (ui/screen-sizes.js), already merged for this width. Never saved;
+ * the page in the frame can be scrolled and clicked as usual.
+ *
+ * In edit mode (the panel's Edit button) the whole tool runs here, with its
+ * toolbar and styles panel moved into the tab; each change goes to the tab,
+ * which keeps it for this width and smaller (core/persist.js sendFrameEdit).
  */
 export function startPreview() {
     state.preview = true;
@@ -109,11 +114,62 @@ export function startPreview() {
     deactivate();
     layerHost.style.display = 'none';
     window.addEventListener('message', (event) => {
-        if (event.source === window.parent && event.origin === location.origin && event.data?.type === 'page-sketch:preview-sketch') {
-            showSavedSketch(event.data.sketch);
+        if (event.source !== window.parent || event.origin !== location.origin) {
+            return;
+        }
+
+        if (event.data?.type === 'page-sketch:preview-sketch') {
+            acceptFrameSketch(event.data.sketch);
+            resetHistory();
+            editAt(event.data.editAt ?? null);
+        }
+
+        if (event.data?.type === 'page-sketch:frame-applied') {
+            sayWhatApplied(event.data);
         }
     });
     window.parent.postMessage({ type: 'page-sketch:preview-ready' }, location.origin);
 
     return tool;
+}
+
+/**
+ * Tools that make no sense inside the frame: drawings stay on the full page,
+ * sharing and resetting happen there, and closing is Done (the notice or the panel's Edit button).
+ */
+const FULL_PAGE_ONLY = ['pen', 'arrow', 'box', 'circle', 'note', 'label', 'blur', 'erase', 'reset', 'screens', 'export', 'more', 'minimize', 'close'];
+
+function editAt(width) {
+    const was = state.editAt;
+
+    state.editAt = width;
+
+    if (width && !was) {
+        moveToolbarTo(window.parent.document);
+        ui.querySelectorAll(FULL_PAGE_ONLY.map((name) => `[data-tool="${name}"]`).join(', ')).forEach((button) => (button.hidden = true));
+        ui.querySelector('.swatch')?.setAttribute('hidden', '');
+        activate();
+    }
+
+    if (width) {
+        showNotice(`Editing at ${width}px and narrower: the full page keeps its own look.`, { label: 'Done', action: finishEditing });
+    }
+
+    if (!width && was) {
+        closeStylesPanel();
+        deactivate();
+        moveToolbarTo(null);
+    }
+}
+
+function finishEditing() {
+    window.parent.postMessage({ type: 'page-sketch:frame-done' }, location.origin);
+}
+
+function sayWhatApplied({ everySize, refused }) {
+    if (refused?.length) {
+        showToast(`${refused.join(', ')} is set for every size: change it on the full page`);
+    } else if (everySize) {
+        showToast('Text, pictures, cuts and added elements change at every size');
+    }
 }

@@ -185,3 +185,9 @@ Firefox. Not testable here: the real share prompt (user checks by hand). Left fo
 1.4.0 release prepared: version 1.4.0, zips dist/page-sketch-1.4.0.zip + dist/page-sketch-firefox-1.4.0.zip
 (permissions unchanged from 1.3.0), release + AMO reviewer notes in docs/store-listing.md. 41/41 Chrome + Firefox.
 User uploads to both stores. Next release: 1.5.0, editing inside the screen sizes panel (docs/tasks/plan-1.5.0.md).
+1.5.0 started: edit at a screen size (plan-1.5.0.md "How it is built"). Screen sizes panel has Edit: the frame runs the
+whole tool, its toolbar + styles panel move into the tab (outlines stay in the frame), each change goes to the tab as
+override.at[W] (page/at-width.js), written as @media (max-width: W) blocks; undo/redo from the frame use the tab's
+history; notes / share file / AI task list "On screens W px and narrower" and @media CSS. Phase 1 scope: styles, states,
+size, move, hide per width; text, images, cuts, added elements for every size. 43/43 Chrome + Firefox.
+Next: try it on real sites (extension path), then phase 2 (added/reordered elements only at that width).

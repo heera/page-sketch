@@ -46,6 +46,12 @@ export function record() {
 }
 
 export function undo() {
+    // Inside the screen sizes frame the tab keeps the one history.
+    if (state.editAt) {
+        window.parent.postMessage({ type: 'page-sketch:frame-undo' }, location.origin);
+        return;
+    }
+
     if (state.undo.length) {
         const now = sketchSnapshot();
 
@@ -56,6 +62,11 @@ export function undo() {
 }
 
 export function redo() {
+    if (state.editAt) {
+        window.parent.postMessage({ type: 'page-sketch:frame-redo' }, location.origin);
+        return;
+    }
+
     if (state.redo.length) {
         const now = sketchSnapshot();
 
@@ -73,6 +84,16 @@ export function clearHistory() {
     state.redo.length = 0;
     current = sketchSnapshot();
     refreshUndoButton();
+}
+
+/**
+ * Starts over from what is on the page now, with nothing to undo (the screen
+ * sizes frame, after the tab sent it the sketch).
+ */
+export function resetHistory() {
+    state.undo.length = 0;
+    state.redo.length = 0;
+    current = sketchSnapshot();
 }
 
 /**
@@ -95,7 +116,8 @@ function goTo(sketch) {
 export function refreshUndoButton() {
     saveSoon();
 
-    undoButton.disabled = state.undo.length === 0;
-    undoButton.querySelector('.count').textContent = state.undo.length || '';
-    redoButton.disabled = state.redo.length === 0;
+    // In the screen sizes frame the tab holds the history: both stay available.
+    undoButton.disabled = !state.editAt && state.undo.length === 0;
+    undoButton.querySelector('.count').textContent = state.editAt ? '' : state.undo.length || '';
+    redoButton.disabled = !state.editAt && state.redo.length === 0;
 }

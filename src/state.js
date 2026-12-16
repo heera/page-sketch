@@ -35,4 +35,8 @@ export const state = {
     screenSizes: false,
     // Running inside that panel's frame: no toolbar, never saves (main.js startPreview).
     preview: false,
+    // Editing inside that frame at this width (px), changes go to the tab (main.js, at-width.js).
+    editAt: null,
+    // In the tab: the screen sizes frame is being edited, this page's own tool waits.
+    frameEditing: false,
 };

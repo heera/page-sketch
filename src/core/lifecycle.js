@@ -11,7 +11,7 @@ import { showSketch } from '../page/compare.js';
 import { stopGuides } from '../page/guides.js';
 import { stopStress } from '../page/stress.js';
 import { paintOutlines } from '../ui/outlines.js';
-import { bar, bubble, closeMenus, cutOptions, hint, keepBubbleInView, lineOptions, markShape, modeButtons, placeToolPop, uiHost } from '../ui/toolbar.js';
+import { bar, boxHost, bubble, closeMenus, cutOptions, hint, keepBubbleInView, lineOptions, markShape, modeButtons, placeToolPop, uiHost } from '../ui/toolbar.js';
 
 /**
  * Shows the toolbar and turns the current mode back on.
@@ -19,6 +19,7 @@ import { bar, bubble, closeMenus, cutOptions, hint, keepBubbleInView, lineOption
 export function activate() {
     state.active = true;
     uiHost.style.display = '';
+    boxHost?.style.removeProperty('display');
     sizeLayer();
     setMode(state.mode);
     state.frame ||= requestAnimationFrame(paintOutlines);
@@ -39,6 +40,7 @@ export function deactivate() {
     state.hovered = null;
     state.selected = null;
     uiHost.style.display = 'none';
+    boxHost?.style.setProperty('display', 'none', 'important');
     root.classList.remove('drawing', 'erasing');
     unfreeze();
     clearForcedState();

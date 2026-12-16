@@ -7,8 +7,9 @@ import { freezeStyle } from './freeze.js';
 import { cutMaskDeclarations } from './cut.js';
 import { reattachInsertions } from './insert.js';
 import { imageStyle, startImages, writeImages } from './replace-image.js';
+import { hasAt, mergedAt, widthsOf } from './at-width.js';
 import { refreshStylesPanel } from '../ui/styles-panel.js';
-import { uiHost } from '../ui/toolbar.js';
+import { boxHost, uiHost } from '../ui/toolbar.js';
 
 export let overrideStyle;
 let overrideCheckPending = false;
@@ -98,6 +99,7 @@ export function loadOverride(saved) {
         states: copyStates(saved.states),
         originalStates: copyStates(saved.originalStates),
         cuts: saved.cuts.map((cut) => ({ ...cut })),
+        at: saved.at ? structuredClone(saved.at) : {},
     };
 
     overrides.set(override.id, override);
@@ -157,7 +159,8 @@ export function isActive(override) {
             Object.keys(override.styles).length ||
             stateChanges(override).length ||
             override.cuts.length ||
-            override.image,
+            override.image ||
+            hasAt(override),
     );
 }
 
@@ -167,38 +170,61 @@ export function isActive(override) {
  */
 export function writeOverrides() {
     const rules = [];
+    const widths = new Set();
 
     for (const override of overrides.values()) {
-        const declarations = layoutDeclarations(override);
+        rules.push(...rulesFor(override));
+        widthsOf(override).forEach((width) => widths.add(width));
+    }
 
-        for (const [property, value] of Object.entries(override.styles)) {
-            declarations.push(`${property}: ${value} !important`);
-        }
+    // Changes made at a screen width (at-width.js), widest first: the narrowest that matches wins.
+    for (const width of [...widths].sort((a, b) => b - a)) {
+        const inner = [...overrides.values()]
+            .filter((override) => override.at?.[width])
+            .flatMap((override) => rulesFor(mergedAt(override, width)));
 
-        if (override.cuts.length) {
-            const element = findTarget(override);
-
-            if (element) {
-                declarations.push(...cutMaskDeclarations(override, element));
-            }
-        }
-
-        if (declarations.length) {
-            rules.push(`[${ID_ATTRIBUTE}="${override.id}"] { ${declarations.join('; ')}; }`);
-        }
-
-        // A state change shows in the real state and while the styles panel forces that state.
-        for (const [item, styles] of stateChanges(override)) {
-            const element = `[${ID_ATTRIBUTE}="${override.id}"]`;
-            const body = Object.entries(styles).map(([property, value]) => `${property}: ${value} !important`);
-
-            rules.push(`${element}${item.pseudo}, ${element}[${item.attribute}] { ${body.join('; ')}; }`);
+        if (inner.length) {
+            rules.push(`@media (max-width: ${width}px) {\n${inner.map((rule) => `  ${rule}`).join('\n')}\n}`);
         }
     }
 
     overrideStyle.textContent = rules.join('\n');
     writeImages();
     refreshStylesPanel();
+}
+
+/**
+ * The CSS rules for one override's look: its own rule, then one per changed state.
+ */
+function rulesFor(override) {
+    const rules = [];
+    const element = `[${ID_ATTRIBUTE}="${override.id}"]`;
+    const declarations = layoutDeclarations(override);
+
+    for (const [property, value] of Object.entries(override.styles)) {
+        declarations.push(`${property}: ${value} !important`);
+    }
+
+    if (override.cuts.length) {
+        const target = findTarget(override);
+
+        if (target) {
+            declarations.push(...cutMaskDeclarations(override, target));
+        }
+    }
+
+    if (declarations.length) {
+        rules.push(`${element} { ${declarations.join('; ')}; }`);
+    }
+
+    // A state change shows in the real state and while the styles panel forces that state.
+    for (const [item, styles] of stateChanges(override)) {
+        const body = Object.entries(styles).map(([property, value]) => `${property}: ${value} !important`);
+
+        rules.push(`${element}${item.pseudo}, ${element}[${item.attribute}] { ${body.join('; ')}; }`);
+    }
+
+    return rules;
 }
 
 /**
@@ -333,7 +359,7 @@ export function reapplyOverrides() {
         return;
     }
 
-    for (const node of [overrideStyle, imageStyle, freezeStyle, uiHost, layerHost]) {
+    for (const node of [overrideStyle, imageStyle, freezeStyle, uiHost, layerHost, boxHost].filter(Boolean)) {
         if (!node.isConnected) {
             document.documentElement.appendChild(node);
         }

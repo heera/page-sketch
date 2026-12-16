@@ -661,3 +661,27 @@ export function placeToolPop() {
     pop.classList.toggle('below', barBox.top < pop.offsetHeight + 24);
     pop.style.left = `${Math.max(0, Math.min(barBox.width - pop.offsetWidth, centre - pop.offsetWidth / 2))}px`;
 }
+
+/**
+ * The selection outlines, apart from the toolbar once it has been moved
+ * (moveToolbarTo): outlines stay with the page they outline.
+ */
+export let boxHost = null;
+
+/**
+ * Puts the toolbar, menus and styles panel into another same-origin document
+ * (the tab, when this tool runs inside the screen sizes frame in edit mode),
+ * keeping the outlines here. `doc` null brings them back.
+ */
+export function moveToolbarTo(doc) {
+    if (!boxHost) {
+        boxHost = makeHost('position:fixed;top:0;left:0;width:0;height:0;', Z_TOOLBAR);
+
+        const boxes = boxHost.attachShadow({ mode: 'open' });
+
+        boxes.innerHTML = `<style>${TOOLBAR_STYLES}</style>`;
+        boxes.append(hoverBox, selBox, guidesBox, ui.querySelector('.compare-badge'));
+    }
+
+    (doc ?? document).documentElement.appendChild(uiHost);
+}

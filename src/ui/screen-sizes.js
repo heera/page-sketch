@@ -1,7 +1,8 @@
 /**
  * Screen sizes: the page at phone or tablet width, with the sketch applied,
  * in a floating panel (drag its top bar; double-click puts it back). Keep editing the full page; the panel
- * follows each change.
+ * follows each change. Edit (in the panel's top bar) edits inside the frame instead: those changes apply at
+ * that width and narrower (page/at-width.js).
  *
  * The panel holds a same-address frame. Page Sketch runs inside it in
  * preview mode (main.js startPreview: no toolbar, never saves) and gets the
@@ -9,8 +10,12 @@
  * sketch is never touched from the frame.
  */
 import { state } from '../state.js';
-import { sketchSnapshot } from '../core/persist.js';
-import { icon, ui } from './toolbar.js';
+import { showSketch, sketchSnapshot } from '../core/persist.js';
+import { record, redo, undo } from '../core/history.js';
+import { activate } from '../core/lifecycle.js';
+import { applyFrameSketch, flattenSketch } from '../page/at-width.js';
+import { closeStylesPanel } from './styles-panel.js';
+import { bar, closeMenus, guidesBox, hoverBox, icon, selBox, ui } from './toolbar.js';
 
 export const PREVIEW_NAME = 'page-sketch-preview';
 
@@ -52,6 +57,8 @@ let height = 0;
 let ready = false;
 let readyTimer = 0;
 let sendTimer = 0;
+// The frame already shows what it just sent us: no need to send it back.
+let skipNextSend = false;
 
 export function screenSizesOpen() {
     return Boolean(panel && !panel.hidden);
@@ -89,6 +96,8 @@ export function closeScreenSizes() {
         return;
     }
 
+    setFrameEditing(false);
+
     panel.hidden = true;
     state.screenSizes = false;
     clearTimeout(readyTimer);
@@ -106,12 +115,85 @@ export function sendSketchToPreview() {
         return;
     }
 
+    if (skipNextSend) {
+        skipNextSend = false;
+        return;
+    }
+
     clearTimeout(sendTimer);
     sendTimer = setTimeout(send, 150);
 }
 
+/**
+ * The sketch as it looks at the frame's width (per-width changes merged in),
+ * and whether the frame is being edited, at which width.
+ */
 function send() {
-    frame.contentWindow?.postMessage({ type: 'page-sketch:preview-sketch', sketch: sketchSnapshot() }, location.origin);
+    clearTimeout(sendTimer);
+    frame.contentWindow?.postMessage(
+        {
+            type: 'page-sketch:preview-sketch',
+            sketch: flattenSketch(sketchSnapshot(), width),
+            editAt: state.frameEditing ? width : null,
+        },
+        location.origin,
+    );
+}
+
+/**
+ * Edit inside the frame (its own toolbar shows in place of this page's), or stop.
+ */
+export function setFrameEditing(on) {
+    if (Boolean(on) === state.frameEditing) {
+        return;
+    }
+
+    state.frameEditing = Boolean(on);
+    panel.querySelector('.edit').classList.toggle('on', state.frameEditing);
+    panel.querySelector('.edit').textContent = state.frameEditing ? 'Done' : 'Edit';
+    pauseThisPage(state.frameEditing);
+
+    if (ready) {
+        send();
+    }
+}
+
+/**
+ * While the frame is edited, this page's own toolbar and outlines step aside
+ * and its tool ignores the page (the panel stays).
+ */
+function pauseThisPage(on) {
+    for (const node of [bar, hoverBox, selBox, guidesBox]) {
+        node.style.visibility = on ? 'hidden' : '';
+    }
+
+    if (on) {
+        closeMenus();
+        closeStylesPanel();
+        Object.assign(state, { selected: null, hovered: null, drag: null, active: false });
+    } else {
+        activate();
+    }
+}
+
+/**
+ * A change made in the frame: kept for its width and smaller, as one undo step here.
+ */
+function applyFrameEdit(frameSketch) {
+    const now = sketchSnapshot();
+    const result = applyFrameSketch(now, frameSketch, width);
+
+    if (JSON.stringify([result.sketch.overrides, result.sketch.insertions]) === JSON.stringify([now.overrides, now.insertions])) {
+        if (result.refused.length) {
+            send();
+        }
+    } else {
+        skipNextSend = !result.resend;
+        showSketch(result.sketch);
+        record();
+    }
+
+    frame.contentWindow?.postMessage({ type: 'page-sketch:frame-applied', everySize: result.everySize, refused: result.refused }, location.origin);
 }
 
 function load(url) {
@@ -165,7 +247,23 @@ function onFrameLoad() {
 }
 
 function onMessage(event) {
-    if (event.source !== frame?.contentWindow || event.data?.type !== 'page-sketch:preview-ready') {
+    if (event.source !== frame?.contentWindow || event.origin !== location.origin) {
+        return;
+    }
+
+    const type = event.data?.type;
+
+    if (type === 'page-sketch:frame-edit' && state.frameEditing) {
+        applyFrameEdit(event.data.sketch);
+    } else if (type === 'page-sketch:frame-undo' && state.frameEditing) {
+        undo();
+    } else if (type === 'page-sketch:frame-redo' && state.frameEditing) {
+        redo();
+    } else if (type === 'page-sketch:frame-done') {
+        setFrameEditing(false);
+    }
+
+    if (type !== 'page-sketch:preview-ready') {
         return;
     }
 
@@ -209,6 +307,11 @@ function show() {
     panel.querySelector('.rotate').disabled = !device?.turns;
     panel.querySelector('.rotate').classList.toggle('on', rotated && Boolean(device));
     fit();
+
+    // A new width: the frame needs the look for it (and edits go to the new width).
+    if (ready) {
+        send();
+    }
 }
 
 /**
@@ -258,6 +361,7 @@ function build() {
             </select>
             <button class="rotate" title="Portrait / landscape">${icon('rotate')}</button>
             <label class="custom"><input type="number" min="240" max="2560" step="10" aria-label="Width in px"> px</label>
+            <button class="edit" title="Edit here: changes apply at this width and narrower, the full page keeps its look">Edit</button>
             <button class="reload" title="Load the page again">${icon('reset')}</button>
             <button class="close" title="Close (W or Esc)">${icon('close')}</button>
         </header>
@@ -279,6 +383,7 @@ function build() {
     });
     panel.querySelector('.rotate').addEventListener('click', rotate);
     panel.querySelector('input').addEventListener('change', (event) => setWidth(event.target.value));
+    panel.querySelector('.edit').addEventListener('click', () => setFrameEditing(!state.frameEditing));
     panel.querySelector('.reload').addEventListener('click', () => load(frame.dataset.url ?? location.href));
     panel.querySelector('.close').addEventListener('click', closeScreenSizes);
     makeMovable(panel.querySelector('header'));

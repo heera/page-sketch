@@ -162,6 +162,7 @@ export const TOOLBAR_STYLES = `
     .screens header button { display: inline-flex; align-items: center; justify-content: center; }
     .screens header button svg { width: 16px; height: 16px; }
     .screens header button.on { background: #2563eb; color: #fff; }
+    .screens header .edit { font-weight: 600; }
     .screens header button:disabled { opacity: .35; }
     .screens select {
         height: 26px; flex: 1 1 150px; min-width: 0; max-width: 220px; padding: 0 6px; color: #e4e4e7; background: #27272a;

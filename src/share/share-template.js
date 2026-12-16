@@ -79,7 +79,9 @@ function changesHtml(report) {
                 <strong>${escape(change.name)}</strong>
                 <code class="selector">${escape(change.selector)}</code>
                 ${change.source ? `<code class="source">${escape(change.source)}</code>` : ''}
-                <ul>${change.lines.map((line) => `<li>${escape(line)}</li>`).join('')}</ul>
+                <ul>${change.lines.map((line) => `<li>${escape(line)}</li>`).join('')}${(change.sizes ?? [])
+                    .map((size) => `<li>On screens ${size.width}px and narrower:<ul>${size.lines.map((line) => `<li>${escape(line)}</li>`).join('')}</ul></li>`)
+                    .join('')}</ul>
             </div>
         </li>`);
 

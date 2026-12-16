@@ -12,7 +12,7 @@ import { canPersist } from '../core/persist.js';
 const STEPS = [
     ['Change', 'Select anything (V) and drag it (Shift+drag puts it before or after another element), resize it from any side, or double-click text to edit it. Hold Alt and point to measure. Styles (S) changes colours, sizes and spacing, also just for hover, focus or pressed.'],
     ['Add', 'Add ready-made pieces or your own HTML; copy and paste elements; drop an image onto the page, or onto a picture to replace it.'],
-    ['Explain', 'Draw arrows, boxes and notes (A, R, N) to say why; Blur (K) hides private details. Screen sizes (W) shows it on a phone.'],
+    ['Explain', 'Draw arrows, boxes and notes (A, R, N) to say why; Blur (K) hides private details. Screen sizes (W) shows it on a phone; Edit there changes only that width and narrower.'],
     ['Share', 'Share & export: a share file anyone can open, notes to paste in an issue or chat, a task for your AI coding agent, a picture, or a screen recording.'],
 ];
 

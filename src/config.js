@@ -104,7 +104,7 @@ export const SHORTCUTS = [
     ['F', 'Freeze menus and tooltips open'],
     ['S', 'Show or hide the styles panel'],
     ['Hold O', 'See the page as it was; let go to see your sketch again'],
-    ['W', 'Screen sizes: your changes at phone, tablet or any width, next to the page'],
+    ['W', 'Screen sizes: your changes at phone, tablet or any width, next to the page; Edit there for that width and narrower'],
     ['⌘/Ctrl + D', 'Duplicate the selected element'],
     ['⌘/Ctrl + C, V', 'Copy the selected element; paste after the selection (or at the pointer)'],
     ['Drop / paste an image', 'Onto a picture (or a selected one): replaces it in the same box'],

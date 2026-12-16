@@ -38,8 +38,13 @@ export function canPersist() {
  * Saves a moment after the last change, so typing and dragging stay smooth.
  */
 export function saveSoon() {
-    // The screen sizes panel follows every change; its own copy never saves.
+    // The screen sizes panel follows every change; its own copy never saves,
+    // but in edit mode it hands each change to the tab.
     if (state.preview) {
+        if (state.editAt) {
+            sendFrameEdit();
+        }
+
         return;
     }
 
@@ -51,6 +56,33 @@ export function saveSoon() {
 
     clearTimeout(saveTimer);
     saveTimer = setTimeout(save, SAVE_DELAY);
+}
+
+let lastFrameSketch = '';
+
+/**
+ * Inside the screen sizes frame in edit mode: the edited sketch goes to the
+ * tab, which keeps it per width (at-width.js). Only when something changed.
+ */
+function sendFrameEdit() {
+    const sketch = sketchSnapshot();
+    const key = JSON.stringify([sketch.overrides, sketch.insertions]);
+
+    if (key !== lastFrameSketch) {
+        lastFrameSketch = key;
+        window.parent.postMessage({ type: 'page-sketch:frame-edit', sketch }, location.origin);
+    }
+}
+
+/**
+ * What the tab just sent the frame: not an edit of its own.
+ */
+export function acceptFrameSketch(sketch) {
+    showSketch(sketch);
+
+    const now = sketchSnapshot();
+
+    lastFrameSketch = JSON.stringify([now.overrides, now.insertions]);
 }
 
 async function save() {

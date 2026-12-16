@@ -10,6 +10,7 @@ import { layerHost, root, svg } from '../draw/layer.js';
 import { onOtherScreen } from '../draw/screens.js';
 import { insertions } from '../page/insert.js';
 import { cssPath, findTarget, isActive, overrides, stateChanges } from '../page/overrides.js';
+import { widthsOf } from '../page/at-width.js';
 import { componentOf, pickable } from '../page/select.js';
 import { uiHost } from '../ui/toolbar.js';
 import { sourceOf, sourceText } from './source.js';
@@ -58,10 +59,13 @@ export function buildReport() {
             lines: move ? movedLines(look, move) : changeLines(override),
             // Order is a change in the markup, not in CSS: no "display: none" for the developer.
             css: cssDeclarations(look),
-            stateCss: stateChanges(look).map(([item, styles]) => ({
-                pseudo: item.pseudo,
-                lines: Object.entries(styles).map(([property, value]) => `${property}: ${value};`),
-            })),
+            stateCss: stateCssOf(look),
+            // Changes made in the screen sizes panel, for that width and narrower (page/at-width.js).
+            sizes: widthsOf(look).map((width) => {
+                const at = atLook(look, width);
+
+                return { width, lines: changeLines(at), css: cssDeclarations(at), stateCss: stateCssOf(at) };
+            }),
         };
 
         changes.push(change);
@@ -107,6 +111,11 @@ export function toMarkdown(report) {
                 out.push(`   - source: ${change.source}`);
             }
             change.lines.forEach((line) => out.push(`   - ${line}`));
+
+            for (const size of change.sizes) {
+                out.push(`   - ${sizeHeading(size.width)}:`);
+                size.lines.forEach((line) => out.push(`     - ${line}`));
+            }
         }
 
         out.push('');
@@ -137,6 +146,36 @@ export function toMarkdown(report) {
     }
 
     return out.join('\n').trim();
+}
+
+function stateCssOf(override) {
+    return stateChanges(override).map(([item, styles]) => ({
+        pseudo: item.pseudo,
+        lines: Object.entries(styles).map(([property, value]) => `${property}: ${value};`),
+    }));
+}
+
+/**
+ * Only what was changed at one screen width, shaped like an override, so it reads
+ * and writes as CSS the same way. "From" values are the ones seen at that width.
+ */
+function atLook(override, width) {
+    const at = override.at[width];
+
+    return {
+        ...override,
+        translate: at.translate ?? null,
+        width: at.width ?? null,
+        height: at.height ?? null,
+        hidden: at.hidden ?? false,
+        styles: at.styles ?? {},
+        originalStyles: { ...override.originalStyles, ...at.originalStyles },
+        states: at.states ?? {},
+        originalStates: {},
+        text: null,
+        cuts: [],
+        image: null,
+    };
 }
 
 /**
@@ -256,19 +295,39 @@ function cssDeclarations(override) {
     return declarations;
 }
 
-function cssText(changes) {
-    const block = (selector, lines) => `${selector} {\n${lines.map((line) => `    ${line}`).join('\n')}\n}`;
+/**
+ * "On screens 390px and narrower", for a change made at that width.
+ */
+export function sizeHeading(width) {
+    return `On screens ${width}px and narrower`;
+}
 
+/**
+ * A change's rules (its own, then one per state) as CSS lines.
+ */
+export function ruleLines(selector, css, stateCss, indent = '') {
+    const block = (name, lines) => (lines.length ? [`${indent}${name} {`, ...lines.map((line) => `${indent}    ${line}`), `${indent}}`] : []);
+
+    // Each state as its own rule: ".link:hover, .link:focus" works in any stylesheet.
+    return [...block(selector, css), ...stateCss.flatMap((state) => block(`${selector}${state.pseudo}`, state.lines))];
+}
+
+/**
+ * The change's CSS for each width it was changed at, as `@media` blocks.
+ */
+export function mediaLines(change, cssFor = (size) => size.css) {
+    return change.sizes.flatMap((size) => {
+        const inner = ruleLines(change.selector, cssFor(size), size.stateCss, '    ');
+
+        return inner.length ? [`@media (max-width: ${size.width}px) {`, ...inner, '}'] : [];
+    });
+}
+
+function cssText(changes) {
     return changes
-        .filter((change) => change.css.length || change.stateCss.length)
-        .map((change) =>
-            [
-                `/* ${change.number}. ${safeComment(change.name)} */`,
-                ...(change.css.length ? [block(change.selector, change.css)] : []),
-                // Each state as its own rule: ".link:hover, .link:focus" works in any stylesheet.
-                ...change.stateCss.map((state) => block(`${change.selector}${state.pseudo}`, state.lines)),
-            ].join('\n'),
-        )
+        .map((change) => [...ruleLines(change.selector, change.css, change.stateCss), ...mediaLines(change)])
+        .map((lines, index) => (lines.length ? [`/* ${changes[index].number}. ${safeComment(changes[index].name)} */`, ...lines].join('\n') : ''))
+        .filter(Boolean)
         .join('\n\n');
 }
 

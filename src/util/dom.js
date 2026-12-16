@@ -3,7 +3,7 @@
  */
 import { SVG_NS } from '../config.js';
 import { layerHost } from '../draw/layer.js';
-import { uiHost } from '../ui/toolbar.js';
+import { boxHost, uiHost } from '../ui/toolbar.js';
 
 /**
  * Creates a host element on <html> (not <body>, whose positioning pages often change).
@@ -22,7 +22,7 @@ export function makeHost(position, zIndex) {
 export function isOurs(event) {
     const path = event.composedPath();
 
-    return path.includes(uiHost) || path.includes(layerHost);
+    return path.includes(uiHost) || path.includes(layerHost) || Boolean(boxHost && path.includes(boxHost));
 }
 
 export function svgElement(tag, attributes) {

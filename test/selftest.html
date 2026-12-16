@@ -2170,6 +2170,166 @@
             }
         });
 
+        test('edit at a screen size: changes kept per width, CSS in @media, notes say which width', async () => {
+            const { applyFrameSketch, flattenSketch, mergedAt } = await import('/src/page/at-width.js');
+            const { overrideFor, overrides, overrideStyle, writeOverrides } = await import('/src/page/overrides.js');
+            const { buildReport, toMarkdown } = await import('/src/share/report.js');
+            const { toAgentTask } = await import('/src/share/agent-task.js');
+            const base = {
+                id: '900', path: 'body', translate: null, width: null, height: null, hidden: false, flexFixed: false, inlineBlock: false,
+                text: 'Hi', originalText: 'Hi', image: null, cuts: [], styles: { color: 'red' }, states: {}, originalStyles: { color: 'black' },
+                originalStates: {}, initial: { width: 100, height: 20, translate: { x: 0, y: 0 } }, at: {},
+            };
+            const sketch = { overrides: [base], insertions: [] };
+
+            // An edit in the frame at 390: only the difference is kept, at 390.
+            const frame = flattenSketch(sketch, 390);
+
+            frame.overrides[0].styles['font-size'] = '14px';
+            frame.overrides[0].originalStyles['font-size'] = '16px';
+            frame.overrides[0].translate = { x: 0, y: 20 };
+            frame.overrides[0].text = 'Hello';
+
+            const first = applyFrameSketch(sketch, frame, 390);
+            const kept = first.sketch.overrides[0];
+
+            equal(JSON.stringify(kept.at[390].styles), '{"font-size":"14px"}', 'style kept at 390: ');
+            equal(JSON.stringify(kept.at[390].translate), '{"x":0,"y":20}', 'move kept at 390: ');
+            equal(JSON.stringify(kept.styles), '{"color":"red"}', 'every-size styles untouched: ');
+            equal(kept.translate, null, 'no move for every size: ');
+            equal(kept.text, 'Hello', 'text changes at every size: ');
+            equal(first.everySize, true, 'says text is for every size: ');
+            equal(mergedAt(kept, 768).styles['font-size'], undefined, 'a wider screen does not get it: ');
+            equal(mergedAt(kept, 360).styles['font-size'], '14px', 'a narrower screen does: ');
+
+            // Taken away again in the frame: gone from 390. A value for every size cannot be taken away there.
+            const again = flattenSketch(first.sketch, 390);
+
+            delete again.overrides[0].styles['font-size'];
+            delete again.overrides[0].styles.color;
+
+            const second = applyFrameSketch(first.sketch, again, 390);
+
+            equal(second.sketch.overrides[0].at[390].styles, undefined, 'reset at 390 removes it: ');
+            equal(second.refused.join(), 'color', 'every-size colour refused at one width: ');
+            equal(second.resend, true, 'the frame is told to show the result again: ');
+
+            // In the page's stylesheet: @media blocks, widest first; the wide page is unchanged.
+            const area = document.createElement('div');
+
+            area.innerHTML = '<p class="at-width-probe" style="font-size:20px">Probe text</p>';
+            document.body.append(area);
+
+            const probe = area.firstElementChild;
+            const override = overrideFor(probe);
+
+            override.at = { 390: { styles: { 'font-size': '13px' }, originalStyles: { 'font-size': '20px' } }, 768: { styles: { 'font-size': '15px' } } };
+            writeOverrides();
+
+            try {
+                const css = overrideStyle.textContent;
+
+                equal(css.indexOf('@media (max-width: 768px)') > -1 && css.indexOf('@media (max-width: 768px)') < css.indexOf('@media (max-width: 390px)'), true, 'widest block first: ');
+                equal(getComputedStyle(probe).fontSize, '20px', 'the wide page keeps its look: ');
+
+                const report = buildReport();
+                const change = report.changes.find((item) => item.element === probe);
+                const markdown = toMarkdown(report);
+
+                equal(change.sizes.map((size) => size.width).join(), '768,390', 'widths in the notes: ');
+                equal(change.sizes[1].lines[0], 'font-size: 20px → 13px', 'from → to at that width: ');
+                equal(markdown.includes('On screens 390px and narrower:'), true, 'notes name the width: ');
+                equal(markdown.includes('@media (max-width: 390px) {'), true, 'CSS has the media query: ');
+                equal(toAgentTask(report).includes('On screens 390px and narrower (a media query):'), true, 'agent task names the width: ');
+            } finally {
+                overrides.delete(override.id);
+                probe.removeAttribute('data-page-sketch');
+                area.remove();
+                writeOverrides();
+            }
+        });
+
+        test('edit at a screen size: the frame gets the toolbar, its changes go to the tab per width, one history', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const until = async (check, ms = 8000) => {
+                for (let waited = 0; waited < ms && !check(); waited += 100) {
+                    await wait(100);
+                }
+
+                return check();
+            };
+            const { openScreenSizes, closeScreenSizes, setFrameEditing } = await import('/src/ui/screen-sizes.js');
+            const { findTarget, overrides } = await import('/src/page/overrides.js');
+            const { undo } = await import('/src/core/history.js');
+            const { state } = await import('/src/state.js');
+            const area = document.createElement('div');
+
+            area.innerHTML = '<div id="preview-target">Target</div>';
+            document.body.append(area);
+
+            const target = area.firstElementChild;
+            const steps = state.undo.length;
+            const roots = () => [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).filter(Boolean);
+            const tabRoot = roots().filter((item) => item.querySelector('.bar')).at(-1);
+
+            try {
+                openScreenSizes(390, { url: '/test/preview-fixture.html' });
+
+                const frame = tabRoot.querySelector('.screens iframe');
+                const inFrame = () => frame.contentDocument?.getElementById('preview-target');
+
+                equal(await until(() => Boolean(frame.contentDocument?.querySelector('page-sketch')?.shadowRoot?.querySelector('.bar'))), true, 'the frame runs the tool: ');
+                await wait(300);
+                setFrameEditing(true);
+
+                const frameRoot = () => roots().find((item) => item !== tabRoot && item.querySelector('.bar'));
+
+                equal(await until(() => Boolean(frameRoot())), true, 'the frame\'s toolbar shows in the tab: ');
+                equal(tabRoot.querySelector('.bar').style.visibility, 'hidden', 'the tab\'s own toolbar steps aside: ');
+                equal(frameRoot().querySelector('[data-tool="pen"]').hidden, true, 'drawing tools stay on the full page: ');
+                equal(frameRoot().querySelector('.notice-text').textContent.includes('390px and narrower'), true, 'says the width: ');
+
+                // A change made in the frame, as its styles panel makes one.
+                const frameOverrides = await frame.contentWindow.eval("import('/src/page/overrides.js')");
+                const frameHistory = await frame.contentWindow.eval("import('/src/core/history.js')");
+                const edited = frameOverrides.overrideFor(inFrame());
+
+                edited.originalStyles['font-size'] = '16px';
+                edited.styles['font-size'] = '30px';
+                frameOverrides.writeOverrides();
+                frameHistory.record();
+
+                const atTab = () => [...overrides.values()].find((item) => item.at?.[390]?.styles?.['font-size'] === '30px');
+
+                equal(await until(() => Boolean(atTab())), true, 'the tab keeps it at 390: ');
+                equal(Object.keys(atTab().styles).length, 0, 'not for every size: ');
+                equal(findTarget(atTab()) === target, true, 'on the tab\'s own element: ');
+                equal(getComputedStyle(target).fontSize !== '30px', true, 'the wide tab keeps its look: ');
+                equal(frame.contentWindow.getComputedStyle(inFrame()).fontSize, '30px', 'the frame shows it: ');
+                equal(state.undo.length, steps + 1, 'one undo step in the tab: ');
+
+                // Undo in the frame's toolbar goes through the tab's history.
+                frameRoot().querySelector('[data-tool="undo"]').click();
+                equal(await until(() => frame.contentWindow.getComputedStyle(inFrame()).fontSize !== '30px'), true, 'undo from the frame: ');
+                equal(Boolean(atTab()), false, 'gone in the tab too: ');
+
+                // Done: the tab's toolbar is back, the frame's goes home.
+                frameRoot().querySelector('.notice-action').click();
+                equal(await until(() => !frameRoot()), true, 'the frame\'s toolbar leaves the tab: ');
+                equal(tabRoot.querySelector('.bar').style.visibility, '', 'the tab\'s toolbar is back: ');
+                equal(state.active && !state.frameEditing, true, 'the tab\'s tool works again: ');
+            } finally {
+                setFrameEditing(false);
+                closeScreenSizes();
+
+                while (state.undo.length > steps) {
+                    undo();
+                }
+
+                area.remove();
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

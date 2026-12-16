@@ -153,6 +153,15 @@ export async function restoreStylesPanel() {
     }
 }
 
+/**
+ * Closes the panel if it is open, without remembering that (leaving the screen sizes frame).
+ */
+export function closeStylesPanel() {
+    if (panel && !panel.hidden) {
+        toggleStylesPanel({ remember: false });
+    }
+}
+
 export function toggleStylesPanel({ remember = true } = {}) {
     commitEdit();
     panel.hidden = !panel.hidden;

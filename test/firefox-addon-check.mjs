@@ -11,7 +11,7 @@
  * host access to 127.0.0.1 (the frame's injection otherwise needs a click).
  */
 import { spawn } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -148,5 +148,9 @@ try {
     console.log(results.every((line) => line.startsWith('PASS')) ? 'ALL PASS' : 'SOME FAILED');
     try { ws?.close(); } catch {}
     firefox.kill();
+    // Firefox needs a moment to let go of its profile before it can be removed.
+    await sleep(1500);
+    rmSync(EXT, { recursive: true, force: true });
+    rmSync(profile, { recursive: true, force: true });
     process.exitCode = results.every((line) => line.startsWith('PASS')) ? 0 : 1;
 }

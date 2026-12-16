@@ -15,7 +15,7 @@ const manifest = JSON.parse(readFileSync(join(root, 'manifest.json'), 'utf8'));
 rmSync(out, { recursive: true, force: true });
 mkdirSync(join(out, 'icons'), { recursive: true });
 
-for (const file of ['background.js', 'content.js', 'LICENSE']) {
+for (const file of ['background.js', 'content.js', 'keep.js', 'keep-allow.html', 'manage.html', 'LICENSE']) {
     cpSync(join(root, file), join(out, file));
 }
 

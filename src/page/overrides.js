@@ -1,12 +1,13 @@
 /**
  * Page changes kept in our own stylesheet so React, Vue and friends cannot erase them.
  */
-import { ADDED_ATTRIBUTE, ELEMENT_STATES, ID_ATTRIBUTE, ONLY_AT_ATTRIBUTE } from '../config.js';
+import { ELEMENT_STATES, ID_ATTRIBUTE, ONLY_AT_ATTRIBUTE } from '../config.js';
+import { cssPath, fingerprint, ownText, resolvePath, sameContent } from './paths.js';
 import { layerHost } from '../draw/layer.js';
 import { freezeStyle } from './freeze.js';
 import { cutMaskDeclarations } from './cut.js';
 import { insertions, reattachInsertions } from './insert.js';
-import { imageStyle, startImages, writeImages } from './replace-image.js';
+import { imageDeclarations, imageStyle, startImages, writeImages } from './replace-image.js';
 import { hasAt, mergedAt, widthsOf } from './at-width.js';
 import { refreshStylesPanel } from '../ui/styles-panel.js';
 import { boxHost, uiHost } from '../ui/toolbar.js';
@@ -201,11 +202,33 @@ export function writeOverrides() {
 }
 
 /**
+ * Every rule one override needs, for `selector` instead of our own attribute: its look,
+ * its states, its screen widths (@media) and a replaced picture. For a kept look
+ * (keep/compile.js), which must work without the tool; `target` measures cuts.
+ */
+export function standaloneRules(override, selector, target) {
+    const rules = rulesFor(override, selector, target);
+
+    for (const width of widthsOf(override)) {
+        const inner = rulesFor(mergedAt(override, width), selector, target);
+
+        if (inner.length) {
+            rules.push(`@media (max-width: ${width}px) {\n${inner.map((rule) => `  ${rule}`).join('\n')}\n}`);
+        }
+    }
+
+    if (override.image) {
+        rules.push(`${selector} { ${imageDeclarations(override.image).map((item) => `${item} !important`).join('; ')}; }`);
+    }
+
+    return rules;
+}
+
+/**
  * The CSS rules for one override's look: its own rule, then one per changed state.
  */
-function rulesFor(override) {
+function rulesFor(override, element = `[${ID_ATTRIBUTE}="${override.id}"]`, target = undefined) {
     const rules = [];
-    const element = `[${ID_ATTRIBUTE}="${override.id}"]`;
     const declarations = layoutDeclarations(override);
 
     for (const [property, value] of Object.entries(override.styles)) {
@@ -213,7 +236,7 @@ function rulesFor(override) {
     }
 
     if (override.cuts.length) {
-        const target = findTarget(override);
+        target ??= findTarget(override);
 
         if (target) {
             declarations.push(...cutMaskDeclarations(override, target));
@@ -332,22 +355,7 @@ export function putText(element, text) {
     }
 }
 
-export function ownText(element) {
-    return [...element.childNodes]
-        .filter((child) => child.nodeType === Node.TEXT_NODE)
-        .map((child) => child.data)
-        .join('');
-}
-
-export function fingerprint(element) {
-    return element.textContent.trim().slice(0, 120);
-}
-
-export function sameContent(element, override) {
-    const text = fingerprint(element);
-
-    return text === override.fingerprint || (override.originalText !== null && ownText(element) === override.originalText);
-}
+export { cssPath, fingerprint, ownText, resolvePath, sameContent };
 
 /**
  * While paused (a "before" screenshot), re-renders are not corrected; call
@@ -404,85 +412,6 @@ export function scheduleOverrideCheck() {
         overrideCheckPending = true;
         requestAnimationFrame(reapplyOverrides);
     }
-}
-
-/**
- * A selector that finds the same spot again after a re-render: the
- * nearest unique id, then tag:nth-of-type steps down to the element.
- * Elements we added are not counted, since a re-render may drop them.
- */
-export function cssPath(element) {
-    const steps = [];
-
-    for (let node = element; node && node !== document.documentElement; node = node.parentElement) {
-        if (node === document.body) {
-            steps.unshift('body');
-            break;
-        }
-
-        if (node.id && document.querySelectorAll(`#${CSS.escape(node.id)}`).length === 1) {
-            steps.unshift(`#${CSS.escape(node.id)}`);
-            break;
-        }
-
-        let index = 1;
-
-        for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
-            index += sibling.localName === node.localName && !sibling.hasAttribute(ADDED_ATTRIBUTE) ? 1 : 0;
-        }
-
-        steps.unshift(`${CSS.escape(node.localName)}:nth-of-type(${index})`);
-    }
-
-    return steps.join(' > ');
-}
-
-/**
- * Finds the element a cssPath() points at, counting siblings the same way
- * cssPath() does: elements we added are skipped.
- */
-export function resolvePath(path) {
-    let node = document.documentElement;
-
-    for (const step of path.split(' > ')) {
-        if (step === 'body') {
-            node = document.body;
-            continue;
-        }
-
-        if (step.startsWith('#')) {
-            try {
-                node = document.querySelector(step);
-            } catch {
-                return null;
-            }
-
-            if (!node) {
-                return null;
-            }
-
-            continue;
-        }
-
-        const match = step.match(/^(.+):nth-of-type\((\d+)\)$/);
-
-        if (!match) {
-            return null;
-        }
-
-        const tag = match[1].replace(/\\/g, '');
-        const index = Number(match[2]);
-
-        node = [...node.children].filter((child) => child.localName === tag && !child.hasAttribute(ADDED_ATTRIBUTE))[
-            index - 1
-        ];
-
-        if (!node) {
-            return null;
-        }
-    }
-
-    return node === document.documentElement ? null : node;
 }
 
 /**

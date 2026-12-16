@@ -217,6 +217,21 @@ export const ID_ATTRIBUTE = 'data-page-sketch';
 export const ADDED_ATTRIBUTE = 'data-ps-added';
 
 /**
+ * Kept looks (src/keep/, decision 008): page elements a kept change applies to
+ * carry the change ids (a space-separated list), elements a kept look added carry
+ * their item id, and elements inside those their old sketch id (for their CSS).
+ */
+export const KEPT_ATTRIBUTE = 'data-ps-kept';
+export const KEPT_ADDED_ATTRIBUTE = 'data-ps-kept-add';
+export const KEPT_CHILD_ATTRIBUTE = 'data-ps-kept-child';
+
+/**
+ * Elements that are not the page's own (added by a sketch or a kept look): paths and
+ * selectors never count them, so they find the same spot with or without them.
+ */
+export const ADDED_SELECTOR = `[${ADDED_ATTRIBUTE}], [${KEPT_ADDED_ATTRIBUTE}]`;
+
+/**
  * On an element added in the screen sizes panel: the width it shows at and
  * below (hidden on wider screens, see overrides.js).
  */

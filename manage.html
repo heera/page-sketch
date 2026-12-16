@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Page Sketch · Kept sites</title>
+    <link rel="icon" href="icons/icon-32.png">
+    <link rel="stylesheet" href="src/keep/pages.css">
+</head>
+<body class="manage">
+    <main>
+        <header>
+            <img class="logo" src="icons/icon-48.png" alt="" width="40" height="40">
+            <div>
+                <h1>Kept sites</h1>
+                <p>Sites where your Page Sketch changes stay, every visit. Only in this browser.</p>
+            </div>
+            <div class="tools">
+                <button class="secondary" id="export">Export</button>
+                <label class="secondary button">Import<input type="file" id="import" accept="application/json,.json" hidden></label>
+            </div>
+        </header>
+
+        <p class="banner" id="needs" hidden><span></span><button class="primary" id="allow-all">Allow</button></p>
+
+        <section id="sites"></section>
+
+        <div class="empty" id="empty" hidden>
+            <h2>No kept sites yet</h2>
+            <p>Open Page Sketch on a site, hide or change what bothers you, then choose <b>More → Keep on this site…</b>
+                Your changes will show on every visit, and you can manage them here.</p>
+        </div>
+
+        <footer id="footer" hidden>
+            <button class="danger" id="restore-all">Restore all sites</button>
+            <span>Removes every kept change from every site. Your sketches are not touched.</span>
+        </footer>
+    </main>
+    <div class="toast" id="toast" hidden><span></span><button id="toast-action"></button></div>
+    <script type="module" src="src/keep/manage.js"></script>
+</body>
+</html>

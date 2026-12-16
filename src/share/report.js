@@ -4,7 +4,7 @@
  * the notes and what they point at, and the CSS. Used by "Copy notes", the
  * share file and the styles panel's "Copy CSS".
  */
-import { ADDED_ATTRIBUTE, ID_ATTRIBUTE } from '../config.js';
+import { ADDED_SELECTOR, ID_ATTRIBUTE } from '../config.js';
 import { labels } from '../draw/labels.js';
 import { layerHost, root, svg } from '../draw/layer.js';
 import { onOtherScreen } from '../draw/screens.js';
@@ -580,7 +580,7 @@ function stepFor(node) {
     }
 
     // Count only what is on the real page: elements the tool added are not there.
-    const siblings = [...node.parentElement.children].filter((sibling) => !sibling.hasAttribute(ADDED_ATTRIBUTE));
+    const siblings = [...node.parentElement.children].filter((sibling) => !sibling.matches(ADDED_SELECTOR));
     const twins = siblings.filter((sibling) => sibling.matches(simple));
 
     return twins.length > 1 ? `${simple}:nth-child(${siblings.indexOf(node) + 1})` : simple;
@@ -614,13 +614,13 @@ let realPageCopy = null;
  * A copy of the body without added elements, made once per report.
  */
 function realPage() {
-    if (!document.querySelector(`[${ADDED_ATTRIBUTE}]`)) {
+    if (!document.querySelector(ADDED_SELECTOR)) {
         return document;
     }
 
     if (!realPageCopy) {
         realPageCopy = document.body.cloneNode(true);
-        realPageCopy.querySelectorAll(`[${ADDED_ATTRIBUTE}]`).forEach((node) => node.remove());
+        realPageCopy.querySelectorAll(ADDED_SELECTOR).forEach((node) => node.remove());
         queueMicrotask(() => (realPageCopy = null));
     }
 

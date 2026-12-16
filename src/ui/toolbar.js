@@ -12,6 +12,7 @@ import { resetSketch, startFresh } from '../core/persist.js';
 import { createHelp, describe } from './help.js';
 import { deactivate, minimize, restoreFromMinimized, setMode } from '../core/lifecycle.js';
 import { root } from '../draw/layer.js';
+import { createKeepUi } from './keep-panel.js';
 import { canCapture, exportPng } from '../export/png.js';
 import { copyNotes } from '../share/notes.js';
 import { copyAgentTask } from '../share/agent-task.js';
@@ -112,6 +113,8 @@ export function createToolbar() {
                 <p class="tip">Tip: paste or drop an image straight onto the page.</p>
             </div>
             <div class="menu more-menu">
+                <button class="keep">Keep on this site…<small>Your changes stay every time you visit, even with Page Sketch closed</small></button>
+                <hr>
                 <button class="marks">Show drawings<span class="check">✓</span></button>
                 <button class="auto">Ask for text after drawing<span class="check">✓</span></button>
                 <hr>
@@ -285,6 +288,7 @@ export function createToolbar() {
     makeToolbarDraggable(ui.querySelector('.grip'));
     describe(ui.querySelector('.grip'), 'Move the toolbar', '', 'Drag it anywhere on the screen; double-click puts it (and the minimized button) back');
     createHelp(ui, bar);
+    createKeepUi(ui, bar);
 
 }
 

@@ -38,3 +38,5 @@ coordinates, so they need their own rule (`draw/screens.js`):
 
 Tested in test/selftest.html (shared rail stays, screen-only content hides, 11 px shift, dot on an edge) and on
 Agentimus (dashboard → readiness → discovery).
+
+Update (2026-12-16): sketches still never apply on their own. Keeping chosen changes on a site is a separate, opt-in step: see decision 008.

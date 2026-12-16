@@ -2910,6 +2910,460 @@
             }
         });
 
+        // Keep my changes (decision 008). A stand-in for chrome.storage.local, then a fresh
+        // runtime plays "the next visit": the page as the site serves it, the tool closed.
+        const keepKit = async () => {
+            const saved = {};
+            const realChrome = window.chrome;
+            const pick = (keys) => keys === null ? { ...saved } : Object.fromEntries([keys].flat().filter((key) => key in saved).map((key) => [key, structuredClone(saved[key])]));
+
+            window.chrome = {
+                storage: {
+                    local: {
+                        get: async (keys) => pick(keys),
+                        set: async (items) => Object.assign(saved, structuredClone(items)),
+                        remove: async (keys) => [keys].flat().forEach((key) => delete saved[key]),
+                    },
+                },
+            };
+
+            const frames = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+            const { createKeep } = await import('/src/keep/runtime.js');
+            const runtimes = [];
+            const visit = async (page = location.pathname) => {
+                const keep = createKeep({ origin: location.origin, page: () => page, watchStorage: false });
+
+                runtimes.push(keep);
+                await keep.ready;
+                await frames();
+
+                return keep;
+            };
+            const area = document.createElement('div');
+            const markup = `
+                <div class="promo-bar">Sale! 50% off</div>
+                <p>Hello there</p>
+                <h3>Old title</h3>
+                <ul class="links"><li>One</li><li>Two</li></ul>`;
+
+            area.id = 'keep-area';
+            area.innerHTML = markup;
+            document.body.append(area);
+
+            return {
+                saved,
+                area,
+                visit,
+                frames,
+                // The site serves the page again: original markup, no sketch, no tags.
+                reload: () => (area.innerHTML = markup),
+                async done() {
+                    runtimes.forEach((keep) => keep.stop());
+                    area.remove();
+
+                    // Sketch changes a test left on its area must not find the next test's area.
+                    const { overrides, writeOverrides } = await import('/src/page/overrides.js');
+
+                    [...overrides].filter(([, override]) => override.path.startsWith('#keep-area')).forEach(([id]) => overrides.delete(id));
+                    writeOverrides();
+                    window.chrome = realChrome;
+
+                    if (!realChrome) {
+                        delete window.chrome;
+                    }
+                },
+            };
+        };
+
+        // Makes the three classic fixes in the sketch: hide a banner, a colour, a text edit.
+        const sketchFixes = async (area) => {
+            const { overrideFor, putText, writeOverrides } = await import('/src/page/overrides.js');
+            const promo = area.querySelector('.promo-bar');
+            const paragraph = area.querySelector('p');
+            const heading = area.querySelector('h3');
+            const titleChange = overrideFor(heading);
+
+            overrideFor(promo).hidden = true;
+            overrideFor(paragraph).styles.color = 'rgb(255, 0, 0)';
+            titleChange.originalText = 'Old title';
+            titleChange.text = 'New title';
+            putText(heading, 'New title');
+            writeOverrides();
+        };
+
+        test('keep: a hide, a colour and a text edit come back on the next visit, without the tool', async () => {
+            const kit = await keepKit();
+
+            try {
+                const { keepableChanges } = await import('/src/keep/compile.js');
+                const { keepRows } = await import('/src/ui/keep-panel.js');
+                const { overrides } = await import('/src/page/overrides.js');
+
+                await sketchFixes(kit.area);
+
+                const rows = keepableChanges().filter((row) => kit.area.contains(document.querySelector(`[data-page-sketch="${row.key.slice(7)}"]`)));
+
+                equal(rows.length, 3, 'rows offered: ');
+                equal(await keepRows(rows, 'site'), true, 'kept: ');
+                equal([...overrides.values()].some((override) => /Sale|Hello|title/.test(override.fingerprint)), false, 'gone from the sketch: ');
+
+                kit.reload();
+                await kit.visit();
+
+                equal(getComputedStyle(kit.area.querySelector('.promo-bar')).display, 'none', 'banner: ');
+                equal(getComputedStyle(kit.area.querySelector('p')).color, 'rgb(255, 0, 0)', 'colour: ');
+                equal(kit.area.querySelector('h3').textContent, 'New title', 'text: ');
+            } finally {
+                await kit.done();
+            }
+        });
+
+        test('keep: a banner with a class is hidden the moment it appears (no flash)', async () => {
+            const kit = await keepKit();
+
+            try {
+                const { keepableChanges } = await import('/src/keep/compile.js');
+                const { keepRows } = await import('/src/ui/keep-panel.js');
+
+                await sketchFixes(kit.area);
+                await keepRows(keepableChanges().filter((row) => row.name.includes('Sale')), 'site');
+                kit.area.innerHTML = '';
+                await kit.visit();
+
+                // Added by a script after load: no frame, no tagging, the stylesheet alone.
+                kit.area.insertAdjacentHTML('beforeend', '<div class="promo-bar">Sale! 50% off</div>');
+                equal(getComputedStyle(kit.area.querySelector('.promo-bar')).display, 'none');
+            } finally {
+                await kit.done();
+            }
+        });
+
+        test('keep: changes survive a re-render with the tool closed', async () => {
+            const kit = await keepKit();
+
+            try {
+                const { keepableChanges } = await import('/src/keep/compile.js');
+                const { keepRows } = await import('/src/ui/keep-panel.js');
+
+                await sketchFixes(kit.area);
+                await keepRows(keepableChanges().filter((row) => /Sale|Hello|title/.test(row.name)), 'site');
+                kit.reload();
+                await kit.visit();
+
+                // The framework swaps the nodes for new ones with the original content.
+                kit.area.querySelector('h3').replaceWith(Object.assign(document.createElement('h3'), { textContent: 'Old title' }));
+                kit.area.querySelector('p').replaceWith(Object.assign(document.createElement('p'), { textContent: 'Hello there' }));
+                await kit.frames();
+
+                equal(kit.area.querySelector('h3').textContent, 'New title', 'text: ');
+                equal(getComputedStyle(kit.area.querySelector('p')).color, 'rgb(255, 0, 0)', 'colour: ');
+            } finally {
+                await kit.done();
+            }
+        });
+
+        test('keep: "only this page" stays off other pages; "every page" shows there', async () => {
+            const kit = await keepKit();
+
+            try {
+                const { keepableChanges } = await import('/src/keep/compile.js');
+                const { keepRows } = await import('/src/ui/keep-panel.js');
+
+                await sketchFixes(kit.area);
+
+                const rows = keepableChanges().filter((row) => /Sale|Hello|title/.test(row.name));
+
+                await keepRows(rows.filter((row) => row.name.includes('Sale')), 'site');
+                await keepRows(rows.filter((row) => !row.name.includes('Sale')), 'page');
+                kit.reload();
+                await kit.visit('/another/page');
+
+                equal(getComputedStyle(kit.area.querySelector('.promo-bar')).display, 'none', 'site-wide hide: ');
+                equal(kit.area.querySelector('h3').textContent, 'Old title', 'page-only text: ');
+                equal(getComputedStyle(kit.area.querySelector('p')).color === 'rgb(255, 0, 0)', false, 'page-only colour: ');
+            } finally {
+                await kit.done();
+            }
+        });
+
+        test('keep: remove one (undo puts it back), pause, show the original, restore the site', async () => {
+            const kit = await keepKit();
+
+            try {
+                const { keepableChanges } = await import('/src/keep/compile.js');
+                const { keepRows } = await import('/src/ui/keep-panel.js');
+                const store = await import('/src/keep/store.js');
+                const shown = (selector) => getComputedStyle(kit.area.querySelector(selector)).display !== 'none';
+
+                await sketchFixes(kit.area);
+                await keepRows(keepableChanges().filter((row) => /Sale|Hello|title/.test(row.name)), 'site');
+                kit.reload();
+
+                const keep = await kit.visit();
+                const banner = keep.all().find((item) => item.name.includes('Sale'));
+                const removed = await store.removeItem(location.origin, banner.id);
+
+                await keep.reload();
+                equal(shown('.promo-bar'), true, 'removed: ');
+                await store.putBackItem(location.origin, removed);
+                await keep.reload();
+                equal(shown('.promo-bar'), false, 'undo: ');
+
+                await store.setPaused(location.origin, true);
+                await keep.reload();
+                equal(shown('.promo-bar'), true, 'paused, banner: ');
+                equal(kit.area.querySelector('h3').textContent, 'Old title', 'paused, text: ');
+                await store.setPaused(location.origin, false);
+                await keep.reload();
+                await kit.frames();
+                equal(kit.area.querySelector('h3').textContent, 'New title', 'resumed: ');
+
+                keep.peek(150);
+                equal(shown('.promo-bar'), true, 'peek: ');
+                await new Promise((resolve) => setTimeout(resolve, 250));
+                await kit.frames();
+                equal(shown('.promo-bar'), false, 'after the peek: ');
+
+                await store.removeSite(location.origin);
+                await keep.reload();
+                equal(shown('.promo-bar'), true, 'restored, banner: ');
+                equal(kit.area.querySelector('h3').textContent, 'Old title', 'restored, text: ');
+                equal(Object.keys(kit.saved).some((key) => key.startsWith('kept')), false, 'nothing left in storage: ');
+            } finally {
+                await kit.done();
+            }
+        });
+
+        test('keep: a changed site skips the change and leaves the neighbour alone', async () => {
+            const kit = await keepKit();
+
+            try {
+                const { keepableChanges } = await import('/src/keep/compile.js');
+                const { keepRows } = await import('/src/ui/keep-panel.js');
+
+                await sketchFixes(kit.area);
+                // The paragraph has no id or class: it is found by place + the text it showed.
+                await keepRows(keepableChanges().filter((row) => row.name.includes('Hello')), 'site');
+                kit.reload();
+                kit.area.querySelector('p').textContent = 'A different paragraph now';
+
+                const keep = await kit.visit();
+
+                equal(getComputedStyle(kit.area.querySelector('p')).color === 'rgb(255, 0, 0)', false, 'not misapplied: ');
+                equal(keep.status()[0].found, false, 'reported as not found: ');
+            } finally {
+                await kit.done();
+            }
+        });
+
+        test('keep: an added element is put back next to its anchor', async () => {
+            const kit = await keepKit();
+
+            try {
+                const { keepableChanges } = await import('/src/keep/compile.js');
+                const { keepRows } = await import('/src/ui/keep-panel.js');
+                const { insertHtml } = await import('/src/page/insert.js');
+                const { state } = await import('/src/state.js');
+
+                state.selected = kit.area.querySelector('.links');
+                insertHtml('<p class="my-note">Remember the milk</p>', 'after');
+                await keepRows(keepableChanges().filter((row) => row.name.includes('milk')), 'site');
+                equal(kit.area.querySelectorAll('.my-note').length, 0, 'the sketch copy left: ');
+
+                kit.reload();
+                await kit.visit();
+
+                const note = kit.area.querySelector('.my-note');
+
+                equal(note?.previousElementSibling?.className, 'links', 'after its anchor: ');
+                note.remove();
+                await kit.frames();
+                equal(kit.area.querySelectorAll('.my-note').length, 1, 'back after the page removed it: ');
+            } finally {
+                await kit.done();
+            }
+        });
+
+        test('keep: generated and state names are not trusted (React, Svelte, CSS modules, atomic CSS, Angular, Vue)', async () => {
+            const { isGenerated, isStateClass } = await import('/src/page/paths.js');
+
+            for (const token of ['mount_0_0_Ab', ':r1:', '«r5»', 'x1n2onr6', 'x78zum5', 'css-1x2y3z', 'sc-bdVaJa', 'svelte-1kz0f9a', 'jsx-2481', 'title__a8B2c', 'ember123']) {
+                equal(isGenerated(token), true, `${token}: `);
+            }
+
+            for (const token of ['promo-bar', 'main_content', 'card__title', 'site-header', 'col-md-6', 'Sponsored', 'item2']) {
+                equal(isGenerated(token), false, `${token}: `);
+            }
+
+            for (const token of ['active', 'is-open', 'ng-star-inserted', 'router-link-active', 'v-enter-active', 'menu-open']) {
+                equal(isStateClass(token), true, `${token}: `);
+            }
+
+            equal(isStateClass('promo-bar'), false, 'promo-bar: ');
+        });
+
+        // An app page whose ids and classes are generated per load or build, whose wrappers get
+        // state classes at runtime, and whose boxes show changing text (feeds, counters).
+        test('keep: changes come back on an app whose ids, classes and texts change every load', async () => {
+            const kit = await keepKit();
+            const app = (load) => `
+                <div id="mount_0_0_${load}">
+                    <div class="x9f619 x1n2onr6 css-${load}1x2y ${load === 'Ab' ? 'is-ready' : ''}">
+                        <aside class="x1n2onr6 x9f619 svelte-${load}9z0k" aria-label="Sponsored">Ad ${load}: shoes, ${load === 'Ab' ? 12 : 3} min ago</aside>
+                        <div class="x1n2onr6 x9f619"><span id=":r${load}:">Feed item A</span></div>
+                        <div class="x1n2onr6 x9f619"><span>Feed item B</span></div>
+                        <nav class="rail sc-${load}VaJa" role="navigation" aria-label="Shortcuts">Groups · ${load === 'Ab' ? 4 : 9} new</nav>
+                    </div>
+                </div>`;
+
+            try {
+                const { keepableChanges } = await import('/src/keep/compile.js');
+                const { keepRows } = await import('/src/ui/keep-panel.js');
+                const { overrideFor, writeOverrides } = await import('/src/page/overrides.js');
+
+                kit.area.innerHTML = app('Ab');
+                overrideFor(kit.area.querySelector('aside')).hidden = true;
+                overrideFor(kit.area.querySelector('span')).styles.color = 'rgb(255, 0, 0)';
+                overrideFor(kit.area.querySelector('nav')).styles['font-weight'] = '700';
+                writeOverrides();
+                await keepRows(keepableChanges().filter((row) => /Ad Ab|Feed item A|Groups/.test(row.name)), 'site');
+
+                // The next load: new generated names, no state class, new texts.
+                kit.area.innerHTML = app('Zq');
+                await kit.visit();
+
+                const [itemA, itemB] = kit.area.querySelectorAll('span');
+
+                equal(getComputedStyle(kit.area.querySelector('aside')).display, 'none', 'ad hidden: ');
+                equal(getComputedStyle(itemA).color, 'rgb(255, 0, 0)', 'item A coloured: ');
+                equal(getComputedStyle(itemB).color === 'rgb(255, 0, 0)', false, 'item B untouched: ');
+                equal(getComputedStyle(kit.area.querySelector('nav')).fontWeight, '700', 'rail bold: ');
+                equal(getComputedStyle(itemB.parentElement).display === 'none', false, 'same classes, not hidden: ');
+            } finally {
+                await kit.done();
+            }
+        });
+
+        // A side rail: a "Sponsored" box with no names of its own, rotating ads, and sections
+        // (birthdays) that come and go above it, so its path and its text both change.
+        test('keep: a box of rotating ads stays hidden when its ads and its place change', async () => {
+            const kit = await keepKit();
+            const box = (title, ads) => `<div class="x1n2onr6 x9f619"><div><h3><span>${title}</span></h3>${ads.map((ad) => `<a class="x1i10hfl">${ad}</a>`).join('')}</div></div>`;
+            const rail = (load, { birthdays = false, ads = [] } = {}) => `
+                <div id="mount_0_0_${load}"><div class="x78zum5 xdt5ytf">
+                    ${birthdays ? box('Birthdays', ['Rafi has a birthday today']) : ''}
+                    ${ads.length ? box('Sponsored', ads) : ''}
+                    ${box('Contacts', ['Mahdin Khan', 'Ismail Hossin'])}
+                </div></div>`;
+            const sponsored = () => [...kit.area.querySelectorAll('h3')].find((h3) => h3.textContent === 'Sponsored')?.closest('.x1n2onr6');
+            const contacts = () => [...kit.area.querySelectorAll('h3')].find((h3) => h3.textContent === 'Contacts').closest('.x1n2onr6');
+
+            try {
+                const { keepableChanges } = await import('/src/keep/compile.js');
+                const { keepRows } = await import('/src/ui/keep-panel.js');
+                const { overrideFor, writeOverrides } = await import('/src/page/overrides.js');
+
+                kit.area.innerHTML = rail('Ab', { ads: ['Start TikTok Ads! getstarted.tiktok.com', 'Launch your business shopify.com'] });
+                overrideFor(sponsored()).hidden = true;
+                writeOverrides();
+                await keepRows(keepableChanges().filter((row) => row.name.includes('Sponsored')), 'site');
+
+                // Next load: other ads, a birthdays box above, a new mount id.
+                kit.area.innerHTML = rail('Zq', { birthdays: true, ads: ['Cheap flights to Dhaka', 'Learn to code in 30 days'] });
+                await kit.visit();
+                equal(getComputedStyle(sponsored()).display, 'none', 'other ads, shifted: ');
+                equal(getComputedStyle(contacts()).display === 'none', false, 'contacts untouched: ');
+
+                // And the box arriving a moment after the rest of the page.
+                await kit.done();
+
+                const late = await keepKit();
+
+                Object.assign(late.saved, kit.saved);
+                late.area.innerHTML = rail('Qx', {});
+                await late.visit();
+                late.area.querySelector('.x78zum5').insertAdjacentHTML('afterbegin', box('Sponsored', ['Buy shoes now']));
+                await new Promise((resolve) => setTimeout(resolve, 1300));
+                await late.frames();
+
+                const lateBox = [...late.area.querySelectorAll('h3')].find((h3) => h3.textContent === 'Sponsored').closest('.x1n2onr6');
+
+                equal(getComputedStyle(lateBox).display, 'none', 'arrives late: ');
+                await late.done();
+            } finally {
+                await kit.done();
+            }
+        });
+
+        test('keep: five earlier versions; going back can be undone', async () => {
+            const kit = await keepKit();
+
+            try {
+                const store = await import('/src/keep/store.js');
+                const item = (n) => ({ id: `i${n}`, page: '*', name: `v${n}`, lines: [], css: '', target: null, text: null, add: null });
+
+                for (let n = 1; n <= 7; n++) {
+                    await store.writeItems(location.origin, [item(n)]);
+                }
+
+                let entry = await store.readSite(location.origin);
+
+                equal(entry.versions.length, store.MAX_VERSIONS, 'versions kept: ');
+                equal(entry.versions[0].items[0].name, 'v6', 'newest earlier: ');
+                await store.goBackTo(location.origin, 0);
+                entry = await store.readSite(location.origin);
+                equal(entry.items[0].name, 'v6', 'went back: ');
+                equal(entry.versions[0].items[0].name, 'v7', 'and can return: ');
+            } finally {
+                await kit.done();
+            }
+        });
+
+        test('keep: export, restore all, import brings the look back', async () => {
+            const kit = await keepKit();
+
+            try {
+                const store = await import('/src/keep/store.js');
+
+                await store.writeItems('https://example.com', [{ id: 'a', page: '*', name: 'Banner', lines: [], css: '__PS__ { display: none !important; }', target: { selector: '.x', strong: true, path: 'body', fingerprint: '' }, text: null, add: null }]);
+
+                const file = JSON.parse(JSON.stringify(await store.exportAll()));
+
+                await store.removeSite('https://example.com');
+                equal((await store.listSites()).length, 0, 'restored: ');
+                equal((await store.importAll(file)).join(), 'https://example.com', 'imported: ');
+                equal((await store.readSite('https://example.com')).items[0].name, 'Banner', 'back: ');
+
+                let refused = false;
+
+                try {
+                    await store.importAll({ hello: 1 });
+                } catch {
+                    refused = true;
+                }
+
+                equal(refused, true, 'other files refused: ');
+            } finally {
+                await kit.done();
+            }
+        });
+
+        test('keep: Start fresh clears the sketch, not the kept look', async () => {
+            const kit = await keepKit();
+
+            try {
+                const store = await import('/src/keep/store.js');
+                const { startFresh } = await import('/src/core/persist.js');
+
+                await store.writeItems(location.origin, [{ id: 'a', page: '*', name: 'Banner', lines: [], css: '', target: null, text: null, add: null }]);
+                startFresh();
+                await new Promise((resolve) => setTimeout(resolve, 900));
+                equal((await store.readSite(location.origin))?.items.length, 1);
+            } finally {
+                await kit.done();
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

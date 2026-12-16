@@ -127,9 +127,7 @@ export function writeImages() {
             continue;
         }
 
-        const declarations = image.kind === 'img'
-            ? [`content: url("${image.url}")`, 'object-fit: cover', ...(image.ratio ? [`aspect-ratio: ${image.ratio}`] : [])]
-            : [`background-image: url("${image.url}")`, ...(image.cover ? ['background-size: cover', 'background-position: center'] : [])];
+        const declarations = imageDeclarations(image);
 
         rules.push(`[${ID_ATTRIBUTE}="${override.id}"] { ${declarations.map((item) => `${item} !important`).join('; ')}; }`);
     }
@@ -140,6 +138,15 @@ export function writeImages() {
         written = css;
         imageStyle.textContent = css;
     }
+}
+
+/**
+ * The CSS that shows a replaced picture (without !important).
+ */
+export function imageDeclarations(image) {
+    return image.kind === 'img'
+        ? [`content: url("${image.url}")`, 'object-fit: cover', ...(image.ratio ? [`aspect-ratio: ${image.ratio}`] : [])]
+        : [`background-image: url("${image.url}")`, ...(image.cover ? ['background-size: cover', 'background-position: center'] : [])];
 }
 
 /**

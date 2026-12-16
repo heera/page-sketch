@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Allow Page Sketch</title>
+    <link rel="stylesheet" href="src/keep/pages.css">
+</head>
+<body class="allow">
+    <main>
+        <img class="logo" src="icons/icon-48.png" alt="" width="40" height="40">
+        <h1>Keep your look on <span class="host"></span>?</h1>
+        <p>So your changes show every time you open this site, your browser needs to let Page Sketch run there.</p>
+        <ul class="promises">
+            <li>Only on <b class="host"></b>, nowhere else</li>
+            <li>Nothing leaves your computer</li>
+            <li>Pause or restore the site any time</li>
+        </ul>
+        <div class="actions">
+            <button class="secondary" id="later">Not now</button>
+            <button class="primary" id="allow">Allow</button>
+        </div>
+        <p class="done" hidden>All set. You can close this window.</p>
+        <p class="declined" hidden>No problem. Your changes are saved; they show while Page Sketch is open. Allow later from the green chip or Manage kept sites.</p>
+    </main>
+    <script type="module" src="src/keep/allow.js"></script>
+</body>
+</html>

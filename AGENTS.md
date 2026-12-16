@@ -33,6 +33,7 @@ freeze menus/tooltips, export PNG. No build step.
 - Check imports: `npm install` once, then `npm run check` (or `TSC=/path/to/tsc npm run check`).
 - Firefox: `node bin/package-firefox.js` → `dist/firefox/` + zip, same `src/`, own manifest (decision 006).
 - `store/`: Chrome Web Store assets (demo page, scenes, promo tile, `shots/`); `bin/package.sh` builds the upload zip in `dist/`.
+- Keep my changes (decision 008): `keep.js` loader registered per kept site by background.js → `src/keep/runtime.js`; `src/keep/` store, compile, allow page, Manage page (`manage.html`); `src/ui/keep-panel.js` card/chip/panel; `src/page/paths.js` paths and stable names shared by tool and runtime.
 - Decisions: `docs/decisions/`. Hand-over notes: `docs/tasks/current.md`.
 
 - Self-test: `python3 test/serve.py`, open http://127.0.0.1:8765/test/selftest.html (title says PASS n/n). In Firefox too: add `?report` and each result is logged by `test/serve.py`. Add a test for every bug fixed.

@@ -101,7 +101,64 @@ export function moveInsertion(insertion, anchor, position) {
         retries: [],
     });
     attach(insertion);
+    fitIntoRow(element);
     state.selected = element;
+}
+
+/**
+ * Tags and inline styles that make an element a small inline piece (a badge,
+ * a button): those keep their own size in a row. Flex items all compute as
+ * blocks, so this is read from the element itself, not getComputedStyle.
+ */
+const INLINE_TAGS = /^(a|abbr|b|button|code|em|i|img|input|label|mark|select|small|span|strong|textarea)$/;
+
+/**
+ * Something block-level dropped into a flex row becomes a column like its
+ * neighbours (as in Gutenberg): when they all share one flex size with some
+ * grow, it gets the same, so two equal columns become three.
+ */
+function fitIntoRow(element) {
+    const parent = element.parentElement;
+    const inline = INLINE_TAGS.test(element.localName) || /^inline/.test(element.style.display);
+
+    if (!parent || inline || /^(absolute|fixed)$/.test(element.style.position)) {
+        return;
+    }
+
+    const row = getComputedStyle(parent);
+
+    if (!/flex/.test(row.display) || !row.flexDirection.startsWith('row') || parseFloat(getComputedStyle(element).flexGrow) > 0) {
+        return;
+    }
+
+    const siblings = [...parent.children]
+        .filter((node) => node !== element && !node.hasAttribute(ADDED_ATTRIBUTE))
+        .map((node) => getComputedStyle(node))
+        .filter((style) => style.display !== 'none' && !/^(absolute|fixed)$/.test(style.position));
+    const flexes = new Set(siblings.map((style) => `${style.flexGrow} ${style.flexShrink} ${style.flexBasis}`));
+    const [flex] = flexes;
+
+    if (flexes.size !== 1 || !(parseFloat(flex) > 0)) {
+        return;
+    }
+
+    const [grow, shrink, basis] = flex.split(' ');
+    const styles = overrideFor(element).styles;
+
+    // A zero basis (flex: 1) shares the row after each item's padding: starting from the
+    // neighbours' padding, border-box, gives equal columns whatever this one's own padding.
+    if (parseFloat(basis) === 0) {
+        const sample = siblings[0];
+        const sides = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'];
+        const outside = sample.boxSizing === 'border-box' ? 0 : sides.reduce((sum, side) => sum + parseFloat(sample[side]), 0);
+
+        styles.flex = `${grow} ${shrink} ${Math.round(outside)}px`;
+        styles['box-sizing'] = 'border-box';
+    } else {
+        styles.flex = flex;
+    }
+
+    writeOverrides();
 }
 
 /**
@@ -263,6 +320,7 @@ function place(element, position, { html, anchorElement = null, point = null, mo
 
     insertions.push(insertion);
     prepare?.();
+    fitIntoRow(element);
     state.selected = element;
     setMode('move');
     record();

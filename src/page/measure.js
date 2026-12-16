@@ -8,7 +8,7 @@
  */
 import { state } from '../state.js';
 import { guidesBox } from '../ui/toolbar.js';
-import { label, line } from './guides.js';
+import { cancelFlash, label, line } from './guides.js';
 
 let measuring = false;
 
@@ -26,6 +26,7 @@ export function updateMeasure(altKey) {
     }
 
     measuring = true;
+    cancelFlash();
 
     const a = toPage(from.getBoundingClientRect());
     const b = toPage(to.getBoundingClientRect());

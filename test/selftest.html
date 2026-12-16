@@ -1409,6 +1409,14 @@
                 await wait(30);
                 equal(labels(), '10,20,30,40', 'edges to the container (left 10, top 20, bottom 30, right 40): ');
 
+                // A nudge's lines clear after a moment; that must not wipe the measure drawn since.
+                const { flashGuides } = await import('/src/page/guides.js');
+
+                flashGuides(area.querySelector('.one'));
+                point(area.querySelector('.outer'), true);
+                await wait(1000);
+                equal(labels(), '10,20,30,40', 'still shown after a nudge\'s lines time out: ');
+
                 // Diagonal neighbours: a gap on each axis.
                 equal(distances({ left: 0, right: 10, top: 0, bottom: 10 }, { left: 30, right: 40, top: 50, bottom: 60 }).map((segment) => segment.to - segment.from).join(','), '20,40', 'diagonal: ');
             } finally {
@@ -1427,6 +1435,65 @@
             start();
             equal([...document.querySelectorAll('page-sketch')].filter((host) => host.shadowRoot?.querySelector('.bar')).length, 1, 'toolbars: ');
             equal(document.querySelectorAll('#page-sketch-overrides').length, 1, 'override stylesheets: ');
+        });
+
+        // Gutenberg-like columns: a block dropped into a flex row of equal columns becomes one more equal column.
+        test('a block added to a row of equal columns becomes another equal column', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const { state } = await import('/src/state.js');
+            const { undo } = await import('/src/core/history.js');
+            const { insertHtml } = await import('/src/page/insert.js');
+            const { INSERT_PRESETS } = await import('/src/config.js');
+            const { buildReport, toMarkdown } = await import('/src/share/report.js');
+            const others = [...document.body.children].filter((node) => node.style.display !== 'none');
+            const area = document.createElement('div');
+
+            area.style.cssText = 'position:fixed;left:0;top:0;z-index:1000;background:#fff;width:620px';
+            area.innerHTML = `<div class="cols" style="display:flex;gap:10px">
+                    <div class="col" style="flex:1 1 0%;padding:20px;background:#eee">A</div>
+                    <div class="col" style="flex:1 1 0%;padding:20px;background:#ddd">B</div>
+                </div>`;
+            others.forEach((node) => (node.style.display = 'none'));
+            document.body.append(area);
+            state.undo.length = 0;
+
+            const widths = () => [...area.querySelector('.cols').children].map((node) => Math.round(node.getBoundingClientRect().width));
+            const preset = (label) => INSERT_PRESETS.find((item) => item.label === label).html;
+
+            try {
+                // A Box between the two columns: three columns of 200px.
+                state.selected = area.querySelector('.col');
+                insertHtml(preset('Box'), 'after');
+                await wait(50);
+                equal(widths().length === 3 && Math.max(...widths()) - Math.min(...widths()) <= 1, true, `three equal columns (${widths()}): `);
+                equal(/sized like its neighbours \(flex: 1 1 40px\)/.test(toMarkdown(buildReport())), true, 'notes say how it is sized: ');
+
+                // Resizing it by hand still works: the hand-set width wins over the column size.
+                const { resizeBy } = await import('/src/page/resize.js');
+                const added = area.querySelector('.cols').children[1];
+
+                resizeBy(added, 100 - Math.round(added.getBoundingClientRect().width), 0);
+                await wait(50);
+                equal(widths()[1], 100, 'resized by hand: ');
+                undo();
+                undo();
+                await wait(50);
+                equal(widths().join(','), '305,305', 'undo: two columns again: ');
+
+                // A badge keeps its own small size.
+                state.selected = area.querySelector('.col');
+                insertHtml(preset('Badge'), 'after');
+                await wait(50);
+                equal(widths()[1] < 100, true, `badge not stretched (${widths()}): `);
+            } finally {
+                while (state.undo.length) {
+                    undo();
+                }
+
+                state.selected = null;
+                area.remove();
+                others.forEach((node) => (node.style.display = ''));
+            }
         });
 
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).

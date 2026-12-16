@@ -155,3 +155,7 @@ tokens become var(--x); translate left out of the CSS (moves are described in wo
 Next: Alt to measure.
 Alt to measure done (page/measure.js; pointer move + Alt keydown/keyup). start() now reuses a running tool (tests had
 5 toolbars). Name tag moved above the handles (2500d1c). 32/32 Chrome + Firefox. Next: polish, then screen sizes.
+Columns: insert.js fitIntoRow(): a block (not span/a/button/input…) placed into a flex row whose items share one flex
+with grow gets the same (zero basis → neighbours' padding as basis + border-box, so columns come out equal); a resize
+removes it (resize.js). Grid/stack need nothing (cells/full width come for free). Measure no longer wiped by a nudge's
+900 ms clear (cancelFlash). 33/33 Chrome + Firefox.

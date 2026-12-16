@@ -164,6 +164,11 @@ export function prepareResize(element, axes) {
         const mainAxisIsWidth = parent.flexDirection.startsWith('row');
 
         override.flexFixed ||= mainAxisIsWidth ? axes.width : axes.height;
+
+        // A size set by hand wins over the column size an added element got on drop (insert.js).
+        if (override.flexFixed) {
+            delete override.styles.flex;
+        }
     }
 
     return { override, before };

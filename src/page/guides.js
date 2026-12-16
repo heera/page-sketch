@@ -55,6 +55,13 @@ export function stopGuides() {
 }
 
 /**
+ * Drops a nudge's pending clear, so it cannot wipe lines drawn since (Alt to measure).
+ */
+export function cancelFlash() {
+    clearTimeout(flashTimer);
+}
+
+/**
  * After a nudge: the gaps around the element for a moment, no snapping.
  */
 export function flashGuides(element) {

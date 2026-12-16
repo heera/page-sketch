@@ -269,8 +269,11 @@ function additionOf(item, byElement, changes) {
         .replace(/\s(data-page-sketch|data-ps-[\w-]+)(="[^"]*")?/g, '')
         .replace(/(="data:[^"]{0,40})[^"]*"/g, '$1…"');
 
+    // Sized like its neighbours in a flex row (see fitIntoRow in insert.js).
+    const flex = overrides.get(item.element.getAttribute(ID_ATTRIBUTE))?.styles.flex;
+
     return {
-        summary: `${nameOf(item.element)}, ${where}`,
+        summary: `${nameOf(item.element)}, ${where}${flex ? `, sized like its neighbours (flex: ${flex})` : ''}`,
         element: item.element,
         html: html.length > 3000 ? `${html.slice(0, 3000)}…` : html,
     };

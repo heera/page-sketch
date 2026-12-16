@@ -5,6 +5,7 @@ import { FROZEN_STATES } from '../config.js';
 import { state } from '../state.js';
 import { bubble, freezeButton, showToast } from '../ui/toolbar.js';
 import { isOurs } from '../util/dom.js';
+import { textBeingEdited } from './text-edit.js';
 
 export let freezeStyle;
 
@@ -103,7 +104,7 @@ export function blockWhileFrozen(event) {
         return;
     }
 
-    if (event.target instanceof Node && state.editingElement?.contains(event.target)) {
+    if (event.target instanceof Node && textBeingEdited()?.contains(event.target)) {
         return;
     }
 

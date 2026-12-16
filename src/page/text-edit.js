@@ -42,24 +42,42 @@ export function beginTextEdit(element, point = null) {
     element.focus();
     placeCaret(element, point);
 
-    element.addEventListener(
-        'focusout',
-        () => {
-            state.editingElement = null;
-            element.removeEventListener('input', keepTyping);
-            attribute === null
-                ? element.removeAttribute('contenteditable')
-                : element.setAttribute('contenteditable', attribute);
+    const finish = () => {
+        element.removeEventListener('focusout', finish);
+        endEdit = null;
+        state.editingElement = null;
+        element.removeEventListener('input', keepTyping);
+        attribute === null
+            ? element.removeAttribute('contenteditable')
+            : element.setAttribute('contenteditable', attribute);
 
-            if ((override.text ?? originalText) === (before.text ?? originalText)) {
-                restore(override, before);
-                return;
-            }
+        if ((override.text ?? originalText) === (before.text ?? originalText)) {
+            restore(override, before);
+            return;
+        }
 
-            record();
-        },
-        { once: true },
-    );
+        record();
+    };
+
+    endEdit = finish;
+    element.addEventListener('focusout', finish);
+}
+
+/**
+ * Ends the edit in progress, if any.
+ */
+let endEdit = null;
+
+/**
+ * The text being edited, or null. An edit whose text has left the page (the site
+ * drew it again) ends here: Firefox sends no focusout for a removed element.
+ */
+export function textBeingEdited() {
+    if (state.editingElement && !state.editingElement.isConnected) {
+        endEdit?.();
+    }
+
+    return state.editingElement;
 }
 
 export function placeCaret(element, point) {

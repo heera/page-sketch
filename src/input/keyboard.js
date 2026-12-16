@@ -12,6 +12,7 @@ import { duplicateSelected } from '../page/insert.js';
 import { hide, nudge } from '../page/move.js';
 import { resizeBy } from '../page/resize.js';
 import { pickable, stepInto } from '../page/select.js';
+import { textBeingEdited } from '../page/text-edit.js';
 import { toggleStylesPanel } from '../ui/styles-panel.js';
 import { closeMenus, setCutShape, ui } from '../ui/toolbar.js';
 import { isOurs } from '../util/dom.js';
@@ -55,6 +56,12 @@ export function onKeyDown(event) {
             target.blur();
         }
 
+        // Page text we are editing: the keys type into it, but the site's own handlers never
+        // hear them (on youtube.com they left the video for the home page).
+        if (textBeingEdited()?.contains(target)) {
+            event.stopImmediatePropagation();
+        }
+
         return;
     }
 
@@ -65,6 +72,10 @@ export function onKeyDown(event) {
 }
 
 export function onKeyUp(event) {
+    if (state.active && textBeingEdited()?.contains(event.composedPath()[0])) {
+        event.stopImmediatePropagation();
+    }
+
     // Alt let go after measuring: on Windows and Linux it would otherwise open the browser's menu bar.
     if (event.key === 'Alt' && clearMeasure()) {
         event.preventDefault();
@@ -158,8 +169,11 @@ export function handleKey(event) {
         return true;
     }
 
-    if (selected && (key === 'Delete' || key === 'Backspace')) {
-        hide(selected);
+    // The Cut tool with nothing marked: Delete takes the whole selection, as in Select.
+    const deletable = state.mode === 'move' || state.mode === 'cut' ? state.selected : null;
+
+    if (deletable && (key === 'Delete' || key === 'Backspace')) {
+        hide(deletable);
         return true;
     }
 

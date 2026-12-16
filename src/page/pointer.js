@@ -5,7 +5,7 @@ import { state } from '../state.js';
 import { pageModeOn } from '../core/lifecycle.js';
 import { dragTo, finishMove, startMove } from './move.js';
 import { componentOf, drillOrEdit, elementAt, pickTarget } from './select.js';
-import { beginTextEdit } from './text-edit.js';
+import { beginTextEdit, textBeingEdited } from './text-edit.js';
 import { updateMeasure } from './measure.js';
 import { isOurs } from '../util/dom.js';
 import { clearShapeSelection, pressShape } from '../draw/shape-select.js';
@@ -22,7 +22,7 @@ export function onPagePointerDown(event) {
         return;
     }
 
-    const editing = state.editingElement;
+    const editing = textBeingEdited();
 
     // Clicks inside the text being edited place the caret as usual.
     if (editing?.contains(event.target)) {
@@ -112,7 +112,7 @@ export function swallowPageEvent(event) {
 
     event.stopImmediatePropagation();
 
-    const inEdit = state.editingElement?.contains(event.target);
+    const inEdit = textBeingEdited()?.contains(event.target);
 
     if (state.mode === 'move' && event.type === 'dblclick' && !inEdit) {
         drillOrEdit(event);

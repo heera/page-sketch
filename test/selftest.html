@@ -543,6 +543,70 @@
             }
         });
 
+        // youtube.com: a card selected while the Cut tool was on, then Delete: nothing happened.
+        test('Delete hides the selection in the Cut tool when no part is marked', async () => {
+            const { state } = await import('/src/state.js');
+            const { setMode } = await import('/src/core/lifecycle.js');
+            const { undo } = await import('/src/core/history.js');
+            const box = document.createElement('div');
+
+            box.innerHTML = '<div class="video-card" style="width:200px;height:120px;background:#ccc">Video</div>';
+            document.body.append(box);
+
+            const card = box.firstElementChild;
+
+            try {
+                setMode('cut');
+                state.selected = card;
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+                equal(getComputedStyle(card).display, 'none', 'the card is hidden: ');
+                undo();
+                equal(getComputedStyle(card).display, 'block', 'undo brings it back: ');
+            } finally {
+                setMode('move');
+                state.selected = null;
+                box.remove();
+            }
+        });
+
+        // youtube.com: a key typed into text being edited reached the site's own key handlers,
+        // which took the page away from the video.
+        test('text being edited: keys go to the text, not to the site', async () => {
+            const { state } = await import('/src/state.js');
+            const { setMode } = await import('/src/core/lifecycle.js');
+            const { beginTextEdit } = await import('/src/page/text-edit.js');
+            const box = document.createElement('div');
+            const seen = [];
+            const siteKeys = (event) => seen.push(event.type + ' ' + event.key);
+
+            box.innerHTML = '<a href="#video" class="card"><span class="channel">Channel name</span></a>';
+            document.body.append(box);
+            document.addEventListener('keydown', siteKeys);
+            document.addEventListener('keyup', siteKeys);
+
+            const span = box.querySelector('.channel');
+
+            try {
+                setMode('text');
+                beginTextEdit(span);
+                equal(document.activeElement, span, 'editing the text: ');
+
+                const down = new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true, composed: true });
+
+                span.dispatchEvent(down);
+                span.dispatchEvent(new KeyboardEvent('keyup', { key: 'End', bubbles: true, cancelable: true, composed: true }));
+                equal(seen.join(', '), '', 'the site heard no key: ');
+                equal(down.defaultPrevented, false, 'the browser still moves the caret: ');
+            } finally {
+                span.blur();
+                setMode('move');
+                document.removeEventListener('keydown', siteKeys);
+                document.removeEventListener('keyup', siteKeys);
+                state.selected = null;
+                box.remove();
+            }
+        });
+
         // github.com: the toolbar at the bottom covered the panel's size line.
         test('screen sizes: the panel stays clear of the toolbar', async () => {
             const { openScreenSizes, closeScreenSizes } = await import('/src/ui/screen-sizes.js');

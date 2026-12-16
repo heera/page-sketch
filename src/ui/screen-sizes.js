@@ -15,14 +15,15 @@ import { icon, ui } from './toolbar.js';
 export const PREVIEW_NAME = 'page-sketch-preview';
 
 /**
- * Common screens in CSS px (portrait for phones and tablets); rotate swaps the sides.
+ * Common screens in CSS px. Phones and tablets (`turns`) start upright and rotate;
+ * laptops and desktops are always landscape.
  */
 export const DEVICES = [
-    { id: 'phone-small', label: 'Small phone (Android)', width: 360, height: 780 },
-    { id: 'phone', label: 'iPhone', width: 390, height: 844 },
-    { id: 'phone-large', label: 'Large phone', width: 430, height: 932 },
-    { id: 'tablet', label: 'Tablet (iPad)', width: 768, height: 1024 },
-    { id: 'tablet-large', label: 'Large tablet (iPad Pro)', width: 1024, height: 1366 },
+    { id: 'phone-small', label: 'Small phone (Android)', width: 360, height: 780, turns: true },
+    { id: 'phone', label: 'iPhone', width: 390, height: 844, turns: true },
+    { id: 'phone-large', label: 'Large phone', width: 430, height: 932, turns: true },
+    { id: 'tablet', label: 'Tablet (iPad)', width: 768, height: 1024, turns: true },
+    { id: 'tablet-large', label: 'Large tablet (iPad Pro)', width: 1024, height: 1366, turns: true },
     { id: 'laptop-13', label: 'Laptop 13"', width: 1280, height: 800 },
     { id: 'laptop-15', label: 'Laptop 15"', width: 1440, height: 900 },
     { id: 'desktop', label: 'Desktop', width: 1920, height: 1080 },
@@ -176,7 +177,8 @@ function onMessage(event) {
  */
 export function setDevice(id, turn = rotated) {
     device = DEVICES.find((item) => item.id === id) ?? DEVICES[1];
-    rotated = turn;
+    // Turned stays turned from phone to tablet; a laptop is never on its side.
+    rotated = Boolean(device.turns && turn);
     width = rotated ? device.height : device.width;
     height = rotated ? device.width : device.height;
     show();
@@ -193,7 +195,7 @@ export function setWidth(size) {
 }
 
 export function rotate() {
-    if (device) {
+    if (device?.turns) {
         setDevice(device.id, !rotated);
     }
 }
@@ -201,7 +203,7 @@ export function rotate() {
 function show() {
     panel.querySelector('select').value = device?.id ?? 'custom';
     panel.querySelector('input').value = width;
-    panel.querySelector('.rotate').disabled = !device;
+    panel.querySelector('.rotate').disabled = !device?.turns;
     panel.querySelector('.rotate').classList.toggle('on', rotated && Boolean(device));
     fit();
 }

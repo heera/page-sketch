@@ -1895,10 +1895,11 @@
                 equal(await until(() => size() === '768x1024', 2000), true, `tablet portrait (${size()}): `);
                 root.querySelector('.screens .rotate').click();
                 equal(await until(() => size() === '1024x768', 2000), true, `tablet landscape (${size()}): `);
+                pick('phone');
+                equal(await until(() => size() === '844x390', 2000), true, `turned stays turned from tablet to phone (${size()}): `);
                 pick('laptop-13');
-                equal(await until(() => size() === '800x1280', 2000), true, `a turned device stays turned (${size()}): `);
-                root.querySelector('.screens .rotate').click();
-                equal(await until(() => size() === '1280x800', 2000), true, `laptop 13" (${size()}): `);
+                equal(await until(() => size() === '1280x800', 2000), true, `a laptop is never on its side (${size()}): `);
+                equal(root.querySelector('.screens .rotate').disabled, true, 'no rotate for a laptop: ');
 
                 const stage = root.querySelector('.screens .stage').getBoundingClientRect();
 

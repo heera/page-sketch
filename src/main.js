@@ -2,7 +2,7 @@
  * Entry point: builds the tool and wires its listeners. Loaded by content.js.
  */
 import { watchBlurs } from './draw/blur.js';
-import { FREEZE_BLOCKED, ISOLATED } from './config.js';
+import { FREEZE_BLOCKED, HOVER_EVENTS, ISOLATED } from './config.js';
 import { state } from './state.js';
 import { activate, deactivate, toggle } from './core/lifecycle.js';
 import { acceptFrameSketch, restoreSaved } from './core/persist.js';
@@ -13,7 +13,7 @@ import { onKeyDown, onKeyUp } from './input/keyboard.js';
 import { showSketch } from './page/compare.js';
 import { onCopy, onDragOver, onDrop, onPaste, trackPointer } from './input/paste.js';
 import { watchMaskPolicy } from './page/cut.js';
-import { blockWhileFrozen, createFreezeStyle } from './page/freeze.js';
+import { blockWhileFrozen, createFreezeStyle, holdHover } from './page/freeze.js';
 import { overrideStyle, overrides, startOverrides } from './page/overrides.js';
 import { onPagePointerDown, onPagePointerMove, onPagePointerUp, swallowPageEvent } from './page/pointer.js';
 import { restoreStylesPanel, createStylesPanel } from './ui/styles-panel.js';
@@ -70,6 +70,10 @@ export function start() {
     // Registered after our own handlers, so ours still run while the page's are held back.
     for (const type of FREEZE_BLOCKED) {
         window.addEventListener(type, blockWhileFrozen, true);
+    }
+
+    for (const type of HOVER_EVENTS) {
+        document.addEventListener(type, holdHover, true);
     }
 
     // Clicks and focus on our toolbar or notes never reach the page, so its "click outside" code stays quiet.

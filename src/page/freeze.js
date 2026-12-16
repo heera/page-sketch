@@ -1,7 +1,7 @@
 /**
  * Freeze: keep menus, dropdowns and tooltips open while editing them.
  */
-import { FROZEN_STATES } from '../config.js';
+import { FROZEN_STATES, HOVER_EVENTS } from '../config.js';
 import { state } from '../state.js';
 import { bubble, freezeButton, showToast } from '../ui/toolbar.js';
 import { isOurs } from '../util/dom.js';
@@ -58,6 +58,7 @@ export function freeze() {
 
 export function unfreeze() {
     clearTimeout(state.freezeTimer);
+    state.freezeTimer = 0;
 
     for (const element of document.querySelectorAll('[data-ps-hover], [data-ps-focus-within], [data-ps-focus], [data-ps-pick]')) {
         ['data-ps-hover', 'data-ps-focus-within', 'data-ps-focus', 'data-ps-pick'].forEach((name) =>
@@ -84,6 +85,7 @@ export function freezeAfterCountdown() {
 
     const tick = () => {
         if (seconds === 0) {
+            state.freezeTimer = 0;
             freeze();
             return;
         }
@@ -101,6 +103,28 @@ export function toggleFreeze() {
 
 export function blockWhileFrozen(event) {
     if (!state.frozen || isOurs(event)) {
+        return;
+    }
+
+    if (event.target instanceof Node && textBeingEdited()?.contains(event.target)) {
+        return;
+    }
+
+    event.stopImmediatePropagation();
+}
+
+/**
+ * A tool on (not Interact): the page's scripts hear no hover or pointer movement.
+ * Otherwise a site lays its own preview or popup over what is pointed at
+ * (youtube.com), and that is what gets picked. Interact gives hover back, to
+ * open a menu before freezing it. Listens on the document, so our own window
+ * listeners (outlines, drags) still hear everything first.
+ */
+export function holdHover(event) {
+    // The Freeze countdown is for pointing at a menu to open it: hover gets through then too.
+    const open = state.mode === 'browse' || state.freezeTimer;
+
+    if (!state.active || state.minimized || open || !HOVER_EVENTS.has(event.type) || isOurs(event)) {
         return;
     }
 

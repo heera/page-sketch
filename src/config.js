@@ -144,6 +144,24 @@ export const COMPONENT_TAGS = new Set([
     'svg',
 ]);
 
+/**
+ * Pointer hover and movement: while a tool is on (not Interact), page scripts
+ * never hear them, so no site opens previews or popups over what is being
+ * edited (freeze.js holdHover). CSS :hover still shows.
+ */
+export const HOVER_EVENTS = new Set([
+    'mouseover',
+    'mouseout',
+    'mouseenter',
+    'mouseleave',
+    'pointerover',
+    'pointerout',
+    'pointerenter',
+    'pointerleave',
+    'mousemove',
+    'pointermove',
+]);
+
 export const FREEZE_BLOCKED = [
     'mouseover',
     'mouseout',

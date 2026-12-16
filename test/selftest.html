@@ -543,6 +543,60 @@
             }
         });
 
+        // youtube.com: resting the pointer on a video made the site lay its preview player over the
+        // card, so a click picked the preview, not the card. While a tool is on, the page's scripts
+        // hear no hover; Interact gives it back (to open a menu, then Freeze it).
+        test('the page hears no hover while a tool is on, and does in Interact', async () => {
+            const { state } = await import('/src/state.js');
+            const { setMode } = await import('/src/core/lifecycle.js');
+            const box = document.createElement('div');
+            const heard = [];
+            const types = ['mouseover', 'mouseenter', 'pointerover', 'pointerenter', 'mousemove', 'pointermove', 'mouseout', 'mouseleave'];
+
+            box.innerHTML = '<div class="video-card" style="position:fixed;left:40px;top:40px;width:200px;height:120px;z-index:2147483000;background:#ccc">Video</div>';
+            document.body.append(box);
+
+            const card = box.firstElementChild;
+            const rect = card.getBoundingClientRect();
+            const point = { clientX: rect.left + 50, clientY: rect.top + 50, bubbles: true, cancelable: true, composed: true };
+
+            types.forEach((type) => card.addEventListener(type, () => heard.push(type)));
+
+            const hover = () => types.forEach((type) => card.dispatchEvent(type.startsWith('pointer') ? new PointerEvent(type, point) : new MouseEvent(type, point)));
+
+            try {
+                setMode('move');
+                hover();
+                equal(heard.join(','), '', 'Select: the page hears no hover: ');
+                equal(state.hovered, card, 'our own outline still follows the pointer: ');
+
+                setMode('pen');
+                hover();
+                equal(heard.join(','), '', 'a drawing tool: none either: ');
+
+                setMode('browse');
+                hover();
+                equal(heard.length, types.length, 'Interact: the page hears it all: ');
+
+                // The Freeze button's countdown: point at a menu to open it, so hover gets through.
+                const { freezeAfterCountdown, unfreeze } = await import('/src/page/freeze.js');
+
+                setMode('move');
+                heard.length = 0;
+                freezeAfterCountdown();
+                hover();
+                unfreeze();
+                equal(heard.length, types.length, 'during the Freeze countdown the page hears it: ');
+                heard.length = 0;
+                hover();
+                equal(heard.join(','), '', 'and not after: ');
+            } finally {
+                setMode('move');
+                state.hovered = null;
+                box.remove();
+            }
+        });
+
         // youtube.com: a card selected while the Cut tool was on, then Delete: nothing happened.
         test('Delete hides the selection in the Cut tool when no part is marked', async () => {
             const { state } = await import('/src/state.js');

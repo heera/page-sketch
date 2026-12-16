@@ -65,6 +65,9 @@ component down to the exact piece under the pointer; click one to select it. Dou
 one level inside; double-click on text edits it. Alt+click selects the exact piece. U / I go out / in.
 
 Editing a menu or tooltip: switch to Interact (B), open it, press F, then Select (V) and edit.
+While any tool except Interact is on, the page's scripts do not hear the pointer hover, so sites
+cannot open previews or popups over what you point at (a video preview over its card, say); CSS
+hover effects still show.
 
 ## Saved sketches and help
 

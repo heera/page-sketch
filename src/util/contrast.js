@@ -13,26 +13,26 @@ const LARGE = [3, 4.5];
 let canvasContext = null;
 
 /**
- * { ratio, aa, aaa, large, approximate, text, background } for an element's own text colour.
- * `approximate`: an image or gradient is behind the text, so only its colour layers were counted.
+ * { ratio, aa, aaa, large, overImage, text, background } for an element's own text colour.
+ * `overImage`: a photo, video or gradient is behind the text, so colours alone
+ * cannot tell; `ratio` then only counts the colour layers (see measure-contrast.js).
  */
 export function contrastOf(element) {
     const style = getComputedStyle(element);
-    const { color: background, approximate } = backgroundBehind(element);
+    const { color: background, overImage } = backgroundBehind(element);
     const text = over(parseColor(style.color), background);
-    const ratio = contrastRatio(text, background);
+
+    return { ...judge(contrastRatio(text, background), style), overImage, text: toCss(text), background: toCss(background) };
+}
+
+/**
+ * Pass or fail for a ratio, with the minimums that fit the element's text size.
+ */
+export function judge(ratio, style) {
     const large = isLargeText(parseFloat(style.fontSize), Number(style.fontWeight) || 400);
     const [aaMinimum, aaaMinimum] = large ? LARGE : NORMAL;
 
-    return {
-        ratio,
-        aa: ratio >= aaMinimum,
-        aaa: ratio >= aaaMinimum,
-        large,
-        approximate,
-        text: toCss(text),
-        background: toCss(background),
-    };
+    return { ratio, aa: ratio >= aaMinimum, aaa: ratio >= aaaMinimum, large };
 }
 
 /**
@@ -43,18 +43,27 @@ export function isLargeText(sizePx, weight) {
 }
 
 /**
- * The opaque colour behind an element: its own background and every
- * parent's, from the nearest opaque one up, over white (the browser's canvas).
+ * The opaque colour behind an element's text. What is painted there is not
+ * always a parent: a hero photo is often a separate layer placed behind the
+ * text. So on screen, take what the browser stacks under the middle of the
+ * element, from the element down; off screen, the element and its parents.
+ * See-through layers are mixed from the nearest opaque one up, over white.
  */
 export function backgroundBehind(element) {
     const layers = [];
-    let approximate = false;
+    let overImage = false;
 
-    for (let node = element; node; node = node.parentElement) {
+    for (const node of paintedBehind(element)) {
         const style = getComputedStyle(node);
-        const color = parseColor(style.backgroundColor);
+        const own = node === element || element.contains(node);
+        const media = !own && (MEDIA_TAGS.has(node.localName) || (node instanceof SVGSVGElement && !node.closest('page-sketch')));
 
-        approximate ||= style.backgroundImage !== 'none';
+        if (media || style.backgroundImage !== 'none') {
+            overImage = true;
+            break;
+        }
+
+        const color = parseColor(style.backgroundColor);
 
         if (color.a > 0) {
             layers.push(color);
@@ -71,7 +80,29 @@ export function backgroundBehind(element) {
         result = over(layer, result);
     }
 
-    return { color: result, approximate };
+    return { color: result, overImage };
+}
+
+const MEDIA_TAGS = new Set(['img', 'video', 'canvas', 'picture', 'iframe', 'object', 'embed']);
+
+function paintedBehind(element) {
+    const rect = element.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const ancestors = [];
+
+    for (let node = element; node; node = node.parentElement) {
+        ancestors.push(node);
+    }
+
+    if (x < 0 || y < 0 || x >= innerWidth || y >= innerHeight || !document.elementsFromPoint) {
+        return ancestors;
+    }
+
+    const stack = document.elementsFromPoint(x, y).filter((node) => node.localName !== 'page-sketch');
+    const start = stack.findIndex((node) => node === element || element.contains(node));
+
+    return start === -1 ? ancestors : stack.slice(start);
 }
 
 export function contrastRatio(first, second) {
@@ -135,6 +166,6 @@ export function parseColor(value) {
     return { r, g, b, a: a / 255 };
 }
 
-function toCss({ r, g, b }) {
+export function toCss({ r, g, b }) {
     return `rgb(${r}, ${g}, ${b})`;
 }

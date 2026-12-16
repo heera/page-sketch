@@ -12,6 +12,8 @@ import { PANEL_STYLES } from './styles-panel-styles.js';
 import { buildReport } from '../share/report.js';
 import { copyText } from '../util/dom.js';
 import { contrastOf } from '../util/contrast.js';
+import { measureOnScreen, measuredContrast } from '../page/measure-contrast.js';
+import { canCapture } from '../export/png.js';
 import { icon, showToast, stylesButton, ui } from './toolbar.js';
 
 /**
@@ -216,22 +218,45 @@ function render(element) {
 
 /**
  * "Aa 4.8:1 · AA ✓ · AAA ✗": the text colour against what is really behind it (WCAG 2).
+ * Over a photo or gradient, colours cannot tell: then it offers to measure from the screen.
  */
 function showContrast(element) {
     const result = contrastOf(element);
-    const ratio = `${result.approximate ? '≈' : ''}${(Math.floor(result.ratio * 10) / 10).toFixed(1)}:1`;
+    const measured = result.overImage ? measuredContrast(element) : null;
+    const shown = measured ?? result;
+    const minimums = shown.large ? 'AA 3:1, AAA 4.5:1 (large text)' : 'AA 4.5:1, AAA 7:1';
     const mark = (pass, level) => `<span class="${pass ? 'pass' : 'fail'}">${level} ${pass ? '✓' : '✗'}</span>`;
-    const minimums = result.large ? 'AA 3:1, AAA 4.5:1 (large text)' : 'AA 4.5:1, AAA 7:1';
+    const ratioText = (ratio) => `${(Math.floor(ratio * 10) / 10).toFixed(1)}:1`;
+
+    if (result.overImage && !measured) {
+        contrastLine.innerHTML = `
+            <span class="label">contrast</span>
+            <span class="sample image">Aa</span>
+            ${canCapture() ? '<button class="measure">Measure on screen</button>' : '<span class="note">over an image</span>'}`;
+        contrastLine.querySelector('.sample').style.color = result.text;
+        contrastLine.title = 'A photo, video or gradient is behind the text, so its colours alone cannot tell the contrast.'
+            + (canCapture() ? ' Measure takes one screenshot with the text hidden and checks the pixels behind it.' : '');
+        contrastLine.querySelector('.measure')?.addEventListener('click', () => {
+            measureOnScreen(element)
+                .then(() => refreshStylesPanel())
+                .catch((error) => showToast(`Could not measure: ${error.message}`));
+        });
+        return;
+    }
 
     contrastLine.innerHTML = `
         <span class="label">contrast</span>
         <span class="sample">Aa</span>
-        <b>${ratio}</b>
-        ${mark(result.aa, 'AA')}
-        ${mark(result.aaa, 'AAA')}`;
-    contrastLine.querySelector('.sample').style.cssText = `color: ${result.text}; background: ${result.background}`;
-    contrastLine.title = `Text against what is behind it. WCAG minimums: ${minimums}.`
-        + (result.approximate ? ' An image or gradient is behind the text: only its colours were counted.' : '');
+        <b>${measured ? '≈' : ''}${ratioText(shown.ratio)}</b>
+        ${mark(shown.aa, 'AA')}
+        ${mark(shown.aaa, 'AAA')}`;
+    contrastLine.querySelector('.sample').style.cssText = measured
+        ? `color: ${result.text}`
+        : `color: ${result.text}; background: ${result.background}`;
+    contrastLine.querySelector('.sample').classList.toggle('image', Boolean(measured));
+    contrastLine.title = measured
+        ? `Measured on screen: 90% of the background behind the text gives at least ${ratioText(measured.ratio)} (from ${ratioText(measured.worst)} to ${ratioText(measured.best)}). WCAG minimums: ${minimums}.`
+        : `Text against what is behind it. WCAG minimums: ${minimums}.`;
 }
 
 /**

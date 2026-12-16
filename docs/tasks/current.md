@@ -129,3 +129,6 @@ Not yet checked: the real extension loader (MAIN-world injection), Firefox, a Re
 Source hints pushed (fa80d53; user saw "SurfaceTiles › AgentimusApp (Vue)" in the real extension). Plan: ONE 1.3.0 release with
 guides, before/after, source hints, contrast check, multiple sketches per page, page palette, stress test (screen-size check later, own release).
 Contrast check done: util/contrast.js + a "contrast" line under the text colour in the styles panel. Self-test 22/22.
+Contrast fix (user found it on the heera.it hero: 1.4:1 for light text on a photo): the background is now what the browser
+stacks under the text (elementsFromPoint), not only parents; over a photo/gradient the panel offers "Measure on screen"
+(page/measure-contrast.js: screenshot with the text hidden, 90% of the pixels). User confirmed ≈11.8:1 on heera.it. Self-test 23/23.

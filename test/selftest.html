@@ -842,6 +842,52 @@
             }
         });
 
+        // heera.it hero: a photo layer placed behind the title is not one of its parents.
+        // The light page behind them must not be taken as the background (it gave 1.4:1).
+        test('text over a photo layer is not judged against the page colour', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const { contrastOf } = await import('/src/util/contrast.js');
+            const { ratiosAgainst } = await import('/src/page/measure-contrast.js');
+            const { state } = await import('/src/state.js');
+            const { stylesPanelOpen, toggleStylesPanel } = await import('/src/ui/styles-panel.js');
+            const hero = document.createElement('section');
+
+            hero.style.cssText = 'position:fixed;left:0;top:0;width:400px;height:200px;z-index:1000';
+            hero.innerHTML = `
+                <div class="bg" style="position:absolute;inset:0"><img alt="" style="width:100%;height:100%;display:block;background:#2b1d12"></div>
+                <div class="inner" style="position:relative"><h1 style="margin:0;color:rgb(204,204,204);font-size:40px">Sheikh Heera</h1></div>`;
+            document.body.append(hero);
+
+            const title = hero.querySelector('h1');
+
+            try {
+                equal(contrastOf(title).overImage, true, 'over the photo: ');
+
+                // Measured pixels: light grey text on dark pixels passes, on light pixels fails.
+                const dark = new Uint8ClampedArray([20, 20, 20, 255, 30, 30, 30, 255]);
+                const [ratio] = ratiosAgainst(dark, { r: 204, g: 204, b: 204, a: 1 });
+
+                equal(ratio > 10, true, `on dark pixels ${ratio.toFixed(1)}: `);
+
+                // Without screenshots (test page) the panel says so instead of showing a wrong number.
+                state.selected = title;
+
+                if (!stylesPanelOpen()) {
+                    toggleStylesPanel();
+                }
+
+                await wait(200);
+
+                const panelRoot = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).find((root) => root?.querySelector('.panel'));
+                const line = panelRoot.querySelector('.panel .contrast').textContent.replace(/\s+/g, ' ').trim();
+
+                equal(line, 'contrast Aa over an image', 'panel line: ');
+            } finally {
+                state.selected = null;
+                hero.remove();
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

@@ -74,6 +74,13 @@ export const PANEL_STYLES = `
         flex: none; padding: 0 5px; border-radius: 4px; border: 1px solid #3f3f46; font: 600 12px/18px system-ui, sans-serif;
     }
     .panel .contrast b { color: #f4f4f5; font-weight: 600; }
+    .panel .contrast .sample.image { background: linear-gradient(135deg, #3f2a1a, #a07850 55%, #1c1917); }
+    .panel .contrast .note { color: #a1a1aa; }
+    .panel .contrast button.measure {
+        height: 20px; min-width: 0; padding: 0 8px; border-radius: 5px; background: #232326; color: #e4e4e7;
+        font: 11px/20px system-ui, sans-serif;
+    }
+    .panel .contrast button.measure:hover { background: #2563eb; color: #fff; }
     .panel .contrast .pass { color: #4ade80; }
     .panel .contrast .fail { color: #f87171; }
     .panel details.all { padding: 6px 12px 8px; border-bottom: 1px solid #2e2e33; }

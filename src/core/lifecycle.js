@@ -32,6 +32,8 @@ export function deactivate() {
     showSketch();
     stopStress();
     state.active = false;
+    // Opening again starts in Select: a click should never draw by surprise (minimize keeps the tool).
+    state.mode = 'move';
     state.drag = null;
     stopGuides();
     state.hovered = null;

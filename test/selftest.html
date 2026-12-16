@@ -2051,6 +2051,16 @@
             }
         });
 
+        test('closing and opening again starts in Select, not the last drawing tool', async () => {
+            const { state } = await import('/src/state.js');
+            const { activate, deactivate, setMode } = await import('/src/core/lifecycle.js');
+
+            setMode('blur');
+            deactivate();
+            activate();
+            equal(state.mode, 'move', 'Select after reopening: ');
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

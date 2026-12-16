@@ -1301,6 +1301,48 @@
             }
         });
 
+        // Copy for an AI agent: a task with where to find each change, tokens in place of raw colours, and the rules.
+        test('Copy for AI agent writes a task with tokens, CSS and rules', async () => {
+            const { state } = await import('/src/state.js');
+            const { undo } = await import('/src/core/history.js');
+            const { overrideFor, writeOverrides } = await import('/src/page/overrides.js');
+            const { record } = await import('/src/core/history.js');
+            const { buildReport } = await import('/src/share/report.js');
+            const { toAgentTask } = await import('/src/share/agent-task.js');
+            const box = Object.assign(document.createElement('button'), { className: 'buy-now', textContent: 'Buy now' });
+
+            document.body.append(box);
+            state.undo.length = 0;
+
+            try {
+                const override = overrideFor(box);
+
+                override.styles.color = '#a07850';
+                override.translate = { x: 40, y: 0 };
+                writeOverrides();
+                record();
+
+                const task = toAgentTask(buildReport(), [{ name: '--brand', value: '#a07850', hex: '#a07850' }]);
+
+                equal(task.startsWith('# Make these UI changes:'), true, 'a task heading: ');
+                equal(/### \d+\. "Buy now" button/.test(task), true, `names the change (${task.split('\n').filter((line) => line.startsWith('###')).join(', ')}): `);
+                equal(task.includes('- Find it: `button.buy-now`'), true, 'says where to find it: ');
+                equal(/translate: 40px/.test(task), false, 'no translate in the CSS (a nudge is described in words): ');
+                equal(task.includes('color: var(--brand);'), true, 'token in place of the raw colour: ');
+                equal(task.includes('#a07850;'), false, 'no raw colour left in the CSS: ');
+                equal(task.includes('moved 40px right'), true, 'the change in words: ');
+                equal(task.includes('not `transform`/`translate`'), true, 'explains a nudge: ');
+                equal(task.includes(`window ${innerWidth}px wide`), true, 'says the width it was measured at: ');
+                equal(task.includes('- `--brand`: #a07850'), true, 'lists the token: ');
+            } finally {
+                while (state.undo.length) {
+                    undo();
+                }
+
+                box.remove();
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

@@ -150,3 +150,6 @@ background-image in #page-sketch-images; same box (aspect-ratio + object-fit cov
 Resize: handles on all 4 sides + corners (user asked); left/top keep the far edge via measured translate.
 Bug fixed: flex items with `flex: 1` (basis 0) collapsed to their padding on resize; now flex-basis:auto. 29/29 Chrome + Firefox.
 Firefox: a scripted ClipboardEvent carries no files, so the paste check runs only where it can.
+Copy for AI agent done (share/agent-task.js, export menu): task Markdown from buildReport(); colours matched to page
+tokens become var(--x); translate left out of the CSS (moves are described in words); rules section. 30/30 Chrome + Firefox.
+Next: Alt to measure.

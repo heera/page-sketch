@@ -11,6 +11,7 @@ import { deactivate, minimize, restoreFromMinimized, setMode } from '../core/lif
 import { root } from '../draw/layer.js';
 import { canCapture, exportPng } from '../export/png.js';
 import { copyNotes } from '../share/notes.js';
+import { copyAgentTask } from '../share/agent-task.js';
 import { saveShareFile } from '../share/share-file.js';
 import { freezeAfterCountdown, unfreeze } from '../page/freeze.js';
 import { duplicateSelected, insertHtml } from '../page/insert.js';
@@ -84,6 +85,7 @@ export function createToolbar() {
             <div class="menu export-menu">
                 <button class="share-file" data-capture>Save share file<small>One file anyone can open: before/after, numbered changes, notes, CSS</small></button>
                 <button class="copy-notes">Copy notes<small>What changed, from → to, notes and CSS, as text for an issue or chat</small></button>
+                <button class="copy-agent">Copy for AI agent<small>A task for Claude Code, Cursor or Copilot: what to change, where in the code, with the page's tokens</small></button>
                 <hr data-capture>
                 <button data-export="copy" data-capture>Copy picture of visible area</button>
                 <button data-export="copy-element" data-capture>Copy picture of selected element</button>
@@ -205,6 +207,10 @@ export function createToolbar() {
     ui.querySelector('.copy-notes').addEventListener('click', () => {
         closeMenus();
         copyNotes();
+    });
+    ui.querySelector('.copy-agent').addEventListener('click', () => {
+        closeMenus();
+        copyAgentTask();
     });
     tools.append(divider());
     toolButton('minimize', 'Minimize', minimize, '', 'Use the page normally; the round button brings the toolbar back');

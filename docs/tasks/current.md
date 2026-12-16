@@ -168,7 +168,7 @@ Alt keyup held back after measuring; Add menu greys out Duplicate/After/Before/I
 open state remembered (ui:styles-panel-open); minimized button draggable + remembered (ui:bubble-position), kept in
 view; double-click on the grip resets toolbar + button; dividers between toolbar rows. 36/36 Chrome + Firefox.
 Screen sizes done (ui/screen-sizes.js, W): floating panel moved by its top bar (remembered, double-click resets) with a same-address sandboxed frame;
-device list with real width × height (phones, tablets, laptops 13"/15", desktop) + rotate + custom width; scaled to fit.
+device list with real width × height (phones, tablets, laptops (1280, 1366, MacBook Air 13"/15"), desktop) + rotate + custom width; scaled to fit.
 background.js injects startPreviewFrame into all frames, only the one named page-sketch-preview starts (preview mode:
 no toolbar, no drawings, never saves); sketch arrives by postMessage after every change (persist.js saveSoon). Self-test
 uses test/preview-fixture.html and loads the module into the frame directly. 37/37 Chrome + Firefox.

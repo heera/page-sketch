@@ -24,8 +24,11 @@ export const DEVICES = [
     { id: 'phone-large', label: 'Large phone', width: 430, height: 932, turns: true },
     { id: 'tablet', label: 'Tablet (iPad)', width: 768, height: 1024, turns: true },
     { id: 'tablet-large', label: 'Large tablet (iPad Pro)', width: 1024, height: 1366, turns: true },
-    { id: 'laptop-13', label: 'Laptop 13"', width: 1280, height: 800 },
-    { id: 'laptop-15', label: 'Laptop 15"', width: 1440, height: 900 },
+    // Default "looks like" sizes, not the panels' pixels: a 13" MacBook Air shows 1470 wide.
+    { id: 'laptop-small', label: 'Small laptop', width: 1280, height: 800 },
+    { id: 'laptop', label: 'Windows laptop', width: 1366, height: 768 },
+    { id: 'macbook-13', label: 'MacBook Air 13"', width: 1470, height: 956 },
+    { id: 'macbook-15', label: 'MacBook Air 15"', width: 1710, height: 1112 },
     { id: 'desktop', label: 'Desktop', width: 1920, height: 1080 },
 ];
 

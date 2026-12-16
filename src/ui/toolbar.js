@@ -80,9 +80,11 @@ export function createToolbar() {
             <div class="status">
                 <div class="crumbs"></div>
                 <div class="notice" hidden><span class="notice-text"></span><button class="notice-action" hidden></button><button class="notice-close" title="Dismiss">×</button></div>
+                <div class="hint"></div>
+            </div>
+            <div class="tool-pop" hidden>
                 <div class="options cut-options" hidden></div>
                 <div class="options line-options" hidden></div>
-                <div class="hint"></div>
             </div>
             <div class="toast"></div>
             <div class="menu export-menu">
@@ -348,8 +350,9 @@ function buildCutOptions() {
     for (const shape of CUT_SHAPES) {
         const button = document.createElement('button');
 
-        button.innerHTML = `${icon(shape.icon)}<span>${shape.label}</span>`;
+        button.innerHTML = icon(shape.icon);
         button.dataset.shape = shape.id;
+        describe(button, shape.label);
         button.addEventListener('click', () => setCutShape(shape.id));
         cutOptions.append(button);
     }
@@ -362,8 +365,9 @@ function buildCutOptions() {
         const button = document.createElement('button');
 
         // A sample of the line itself, so the choice needs no reading.
-        button.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16" style="stroke-width:${option.width}"/></svg><span>${option.label}</span>`;
+        button.innerHTML = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16" style="stroke-width:${option.width}"/></svg>`;
         button.dataset.width = String(option.width);
+        describe(button, `${option.label} line`);
         button.addEventListener('click', () => {
             setLineWidth(option.width);
 
@@ -519,6 +523,7 @@ export function makeToolbarDraggable(grip) {
                 bottom: 'auto',
                 transform: 'none',
             });
+            placeToolPop();
         };
 
         const stop = () => {
@@ -534,6 +539,7 @@ export function makeToolbarDraggable(grip) {
     grip.addEventListener('dblclick', () => {
         ['left', 'top', 'bottom', 'transform'].forEach((property) => bar.style.removeProperty(property));
         ['left', 'top', 'right', 'bottom'].forEach((property) => bubble.style.removeProperty(property));
+        placeToolPop();
 
         try {
             chrome.storage.local.remove(BUBBLE_KEY).catch(() => {});
@@ -630,4 +636,28 @@ function makeBubbleDraggable() {
     } catch {
         // No extension storage: it starts in the corner.
     }
+}
+
+/**
+ * The active tool's choices (shapes, line widths) in a small popup over its
+ * button, so the toolbar keeps its height. Below the bar when the bar sits at
+ * the top of the screen. Hidden while no choice applies.
+ */
+export function placeToolPop() {
+    const pop = ui.querySelector('.tool-pop');
+    const button = modeButtons.get(state.mode);
+    const choices = [...pop.children].some((child) => !child.hidden);
+
+    pop.hidden = !choices || !button;
+
+    if (pop.hidden) {
+        return;
+    }
+
+    const barBox = bar.getBoundingClientRect();
+    const buttonBox = button.getBoundingClientRect();
+    const centre = buttonBox.left + buttonBox.width / 2 - barBox.left;
+
+    pop.classList.toggle('below', barBox.top < pop.offsetHeight + 24);
+    pop.style.left = `${Math.max(0, Math.min(barBox.width - pop.offsetWidth, centre - pop.offsetWidth / 2))}px`;
 }

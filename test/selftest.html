@@ -2138,6 +2138,38 @@
             equal(state.mode, 'move', 'Select after reopening: ');
         });
 
+        test('tool choices pop up over the active tool; the toolbar keeps its height', async () => {
+            const { setMode } = await import('/src/core/lifecycle.js');
+            const root = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).filter((item) => item?.querySelector('.bar')).at(-1);
+            const bar = root.querySelector('.bar');
+
+            try {
+                setMode('move');
+
+                const height = Math.round(bar.getBoundingClientRect().height);
+
+                for (const mode of ['blur', 'pen', 'cut']) {
+                    setMode(mode);
+
+                    const pop = root.querySelector('.tool-pop');
+                    const popBox = pop.getBoundingClientRect();
+                    const button = root.querySelector(`button[data-tool="${mode}"]`).getBoundingClientRect();
+                    const choice = [...pop.querySelectorAll('button')].find((item) => item.offsetParent).getBoundingClientRect();
+
+                    equal(Math.round(bar.getBoundingClientRect().height), height, `${mode}: toolbar height unchanged: `);
+                    equal(pop.hidden, false, `${mode}: choices shown: `);
+                    equal(popBox.bottom <= bar.getBoundingClientRect().top, true, `${mode}: above the toolbar: `);
+                    equal(Math.abs(popBox.left + popBox.width / 2 - (button.left + button.width / 2)) < 2 || popBox.left <= bar.getBoundingClientRect().left + 1, true, `${mode}: over its button: `);
+                    equal(Math.round(choice.height), Math.round(button.height), `${mode}: icons the size of the toolbar's: `);
+                }
+
+                setMode('move');
+                equal(root.querySelector('.tool-pop').hidden, true, 'no choices for Select: ');
+            } finally {
+                setMode('move');
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

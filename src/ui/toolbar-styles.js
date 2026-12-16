@@ -224,11 +224,16 @@ export const TOOLBAR_STYLES = `
     .notice-text { flex: 1; }
     .notice button { height: 24px; min-width: 24px; padding: 0 8px; font-size: 12px; }
     .notice .notice-action { background: #2563eb; color: #fff; }
-    .options { display: flex; gap: 4px; }
+    /* The active tool's choices, in a small popup over its button (placeToolPop). */
+    .tool-pop {
+        position: absolute; bottom: calc(100% + 8px); display: flex; gap: 2px; padding: 4px;
+        background: #18181b; border: 1px solid #3f3f46; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .35);
+    }
+    .tool-pop.below { bottom: auto; top: calc(100% + 8px); }
+    .tool-pop[hidden], .bar:has(.menu.open) .tool-pop { display: none; }
+    .options { display: flex; gap: 2px; }
     .options[hidden] { display: none; }
-    .options button { height: 26px; padding: 0 8px; background: #232326; font-size: 12px; }
     .options button.on { background: #2563eb; color: #fff; }
-    .options svg.icon { width: 15px; height: 15px; }
     .add-menu { width: 280px; }
     .add-menu .where { display: flex; align-items: center; gap: 2px; padding: 2px 4px 6px; color: #a1a1aa; }
     .add-menu .where span { margin-right: 6px; }

@@ -11,7 +11,7 @@ import { showSketch } from '../page/compare.js';
 import { stopGuides } from '../page/guides.js';
 import { stopStress } from '../page/stress.js';
 import { paintOutlines } from '../ui/outlines.js';
-import { bar, bubble, closeMenus, cutOptions, hint, keepBubbleInView, lineOptions, markShape, modeButtons, uiHost } from '../ui/toolbar.js';
+import { bar, bubble, closeMenus, cutOptions, hint, keepBubbleInView, lineOptions, markShape, modeButtons, placeToolPop, uiHost } from '../ui/toolbar.js';
 
 /**
  * Shows the toolbar and turns the current mode back on.
@@ -97,6 +97,8 @@ export function setMode(mode) {
     for (const [id, button] of modeButtons) {
         button.classList.toggle('on', id === mode);
     }
+
+    placeToolPop();
 
     hint.textContent = MODES.find((item) => item.id === mode).hint;
 }

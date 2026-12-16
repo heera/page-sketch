@@ -16,7 +16,7 @@ import { rememberTargets, SCREEN_ATTRIBUTE, showScreenDrawings, TARGET_ATTRIBUTE
 import { createNote, notes } from '../draw/notes.js';
 import { insertions, restoreInsertions } from '../page/insert.js';
 import { findTarget, isActive, loadOverride, overrides, putText, reapplyOverrides, writeOverrides } from '../page/overrides.js';
-import { showNotice } from '../ui/toolbar.js';
+import { showNotice, showToast } from '../ui/toolbar.js';
 
 const FORMAT = 1;
 const SAVE_DELAY = 800;
@@ -120,6 +120,24 @@ export async function restoreSaved() {
             { label: 'Start fresh', action: startFresh },
         );
     }, 1500);
+}
+
+/**
+ * The Reset button: takes every change, addition and drawing away as one
+ * undo step, so ⌘Z brings it all back (unlike Start fresh, which also
+ * forgets the history).
+ */
+export function resetSketch() {
+    stopStress();
+
+    if (isBlank(collect())) {
+        showToast('Nothing to reset yet');
+        return;
+    }
+
+    wipe();
+    record();
+    showToast('Reset to the original page · ⌘Z brings your sketch back');
 }
 
 /**

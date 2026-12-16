@@ -1496,6 +1496,57 @@
             }
         });
 
+        // Reset: back to the original page in one step that ⌘Z undoes; Interact comes before Select.
+        test('Reset clears the sketch as one undoable step; Interact sits before Select', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const { state } = await import('/src/state.js');
+            const { undo } = await import('/src/core/history.js');
+            const { overrideFor, writeOverrides, overrides, isActive } = await import('/src/page/overrides.js');
+            const { record } = await import('/src/core/history.js');
+            const { insertHtml, insertions } = await import('/src/page/insert.js');
+            const box = Object.assign(document.createElement('div'), { textContent: 'Reset me' });
+
+            document.body.append(box);
+            state.undo.length = 0;
+
+            const live = () => [...overrides.values()].filter(isActive).length + insertions.filter((item) => !item.removed).length;
+
+            try {
+                overrideFor(box).styles.color = 'rgb(255, 0, 0)';
+                writeOverrides();
+                record();
+                state.selected = box;
+                insertHtml('<p>Added</p>', 'after');
+                await wait(50);
+
+                const before = live();
+
+                equal(before >= 2, true, 'something to reset: ');
+
+                const shadow = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).find((root) => root?.querySelector('.bar'));
+
+                shadow.querySelector('button[data-tool="reset"]').click();
+                await wait(50);
+                equal(live(), 0, 'nothing left after Reset: ');
+                equal(getComputedStyle(box).color === 'rgb(255, 0, 0)', false, 'the page looks original: ');
+
+                undo();
+                await wait(50);
+                equal(live(), before, 'one undo brings it all back: ');
+
+                const order = [...shadow.querySelectorAll('button[data-tool="browse"], button[data-tool="move"]')].map((button) => (button.dataset.tool === 'browse' ? 'Interact' : 'Select'));
+
+                equal(order.join(','), 'Interact,Select', 'toolbar order: ');
+            } finally {
+                while (state.undo.length) {
+                    undo();
+                }
+
+                state.selected = null;
+                box.remove();
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

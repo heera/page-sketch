@@ -5,7 +5,7 @@ import { TOOLBAR_STYLES } from './toolbar-styles.js';
 import { CUT_SHAPES, ICONS, INSERT_POSITIONS, INSERT_PRESETS, LINE_WIDTHS, MODES, Z_TOOLBAR } from '../config.js';
 import { state } from '../state.js';
 import { redo, undo } from '../core/history.js';
-import { startFresh } from '../core/persist.js';
+import { resetSketch, startFresh } from '../core/persist.js';
 import { createHelp, describe } from './help.js';
 import { deactivate, minimize, restoreFromMinimized, setMode } from '../core/lifecycle.js';
 import { root } from '../draw/layer.js';
@@ -177,6 +177,7 @@ export function createToolbar() {
 
     undoButton = toolButton('undo', 'Undo', undo, '⌘Z', 'Takes back the last change, one step at a time');
     redoButton = toolButton('redo', 'Redo', redo, '⇧⌘Z', 'Brings back what Undo took away');
+    toolButton('reset', 'Reset', resetSketch, '', 'Back to the original page: every change, addition and drawing goes, as one step that ⌘Z undoes');
     compareButton = toolButton('compare', 'Before / after', toggleCompare, 'O',
         'Hold O to see the page as it was; let go to see your sketch again. A click switches until clicked again.');
     compareButton.classList.add('compare');
@@ -383,6 +384,7 @@ export function toolButton(name, label, onClick, key = '', detail = '') {
     const button = document.createElement('button');
 
     button.innerHTML = icon(name);
+    button.dataset.tool = name;
     describe(button, label, key, detail);
     button.addEventListener('click', onClick);
     tools.append(button);

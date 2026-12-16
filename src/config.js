@@ -38,6 +38,7 @@ export const ICONS = {
     erase: '<path d="M8 20h12M5 15l9-9 5 5-8 8H8z"/>',
     undo: '<path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/>',
     redo: '<path d="M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3"/>',
+    reset: '<path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/>',
     freeze: '<path d="M12 2v20M3.5 7l17 10M20.5 7l-17 10M9 4l3 2 3-2M9 20l3-2 3 2"/>',
     export: '<path d="M12 3v12m-5-5l5 5 5-5M5 21h14"/>',
     styles: '<path d="M4 6h10m4 0h2M4 12h4m4 0h8M4 18h12m4 0h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
@@ -59,18 +60,18 @@ export const ICONS = {
  */
 export const MODES = [
     {
-        id: 'move',
-        label: 'Select',
-        key: 'v',
-        group: 'page',
-        hint: 'Click to select · drag to move · double-click to go inside or edit text · path bar picks any piece',
-    },
-    {
         id: 'browse',
         label: 'Interact',
         key: 'b',
         group: 'page',
         hint: 'The page works normally. Open a menu or tooltip, then press F to freeze it.',
+    },
+    {
+        id: 'move',
+        label: 'Select',
+        key: 'v',
+        group: 'page',
+        hint: 'Click to select · drag to move · double-click to go inside or edit text · path bar picks any piece',
     },
     { id: 'text', label: 'Edit text', key: 't', group: 'page', hint: 'Click any text and type' },
     {

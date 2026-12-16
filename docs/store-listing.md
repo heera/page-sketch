@@ -102,6 +102,11 @@ frames when the user opens Screen sizes; it starts Page Sketch only in the frame
 name) and returns at once elsewhere. Record screen uses the browser's own getDisplayMedia prompt; the video is saved
 locally, nothing is uploaded.
 
+innerHTML warnings: the extension builds its own toolbar, menus and panels inside its own shadow roots from
+fixed template strings (no page or remote data in them). The one place user text becomes HTML is Add → "Your own
+HTML" and paste of a copied element: the person types or copies that HTML themselves, to try it on the page they
+are looking at; it is never fetched from anywhere. No remote code, no eval, nothing sent off the device.
+
 ## 1.3.0 release notes (Chrome "What's new" / AMO "Release notes")
 
 - Spacing guides: dragging snaps to nearby edges and centres and shows the gaps in px (hold Cmd/Ctrl to move freely).

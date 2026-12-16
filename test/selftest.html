@@ -1004,6 +1004,122 @@
             }
         });
 
+        // Reorder: Shift+drag puts an element before/after another; the gap closes; one undo step; notes say "moved".
+        test('Shift+drag reorders elements, and notes say where they moved', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const { state } = await import('/src/state.js');
+            const { dragTo, finishMove, startMove } = await import('/src/page/move.js');
+            const { undo } = await import('/src/core/history.js');
+            const { buildReport, toMarkdown } = await import('/src/share/report.js');
+            const { hide } = await import('/src/page/move.js');
+            const { ADDED_ATTRIBUTE } = await import('/src/config.js');
+            const others = [...document.body.children].filter((node) => node.style.display !== 'none');
+            const area = document.createElement('div');
+
+            area.style.cssText = 'position:fixed;left:0;top:0;z-index:1000;background:#fff;padding:10px';
+            area.innerHTML = `
+                <div class="row" style="display:flex;gap:10px">
+                    <button class="a" style="width:80px;height:40px">Plan A</button>
+                    <button class="b" style="width:80px;height:40px">Plan B</button>
+                    <button class="c" style="width:80px;height:40px">Plan C</button>
+                </div>
+                <ul class="list" style="margin:10px 0 0;padding:0;list-style:none">
+                    <li class="one" style="height:30px;background:#eee">One</li>
+                    <li class="two" style="height:30px;background:#ddd">Two</li>
+                </ul>`;
+            others.forEach((node) => (node.style.display = 'none'));
+            document.body.append(area);
+
+            const visibleOrder = (parent) => [...parent.children]
+                .filter((node) => getComputedStyle(node).display !== 'none')
+                .map((node) => node.textContent.trim());
+            const shiftDrag = (element, to) => {
+                const from = element.getBoundingClientRect();
+
+                startMove(element, { clientX: from.left + 5, clientY: from.top + 5 });
+                dragTo({ clientX: to.x, clientY: to.y, shiftKey: true });
+                finishMove();
+            };
+            const row = area.querySelector('.row');
+
+            try {
+                state.undo.length = 0;
+
+                // Plan C onto the left half of Plan A: C, A, B.
+                const a = area.querySelector('.a').getBoundingClientRect();
+
+                shiftDrag(area.querySelector('.c'), { x: a.left + 10, y: a.top + 20 });
+                await wait(50);
+                equal(visibleOrder(row).join(','), 'Plan C,Plan A,Plan B', 'row order: ');
+                equal(state.undo.length, 1, 'one undo step: ');
+
+                const markdown = toMarkdown(buildReport());
+
+                equal(/moved before "Plan A" button/.test(markdown), true, 'notes say moved: ');
+                equal(markdown.includes('**Added**'), false, 'not listed as added: ');
+                equal(markdown.includes('display: none'), false, 'no display:none in the CSS: ');
+                equal(/\*\*"Plan C" button\*\*/.test(markdown), true, `named by its visible text (${markdown.split('\n')[4]}): `);
+
+                undo();
+                await wait(50);
+                equal(visibleOrder(row).join(','), 'Plan A,Plan B,Plan C', 'undone: ');
+                equal(row.querySelectorAll(`[${ADDED_ATTRIBUTE}]`).length, 0, 'copy gone after undo: ');
+
+                // A list: One onto the lower half of Two: Two, One.
+                const list = area.querySelector('.list');
+                const two = area.querySelector('.two').getBoundingClientRect();
+
+                shiftDrag(area.querySelector('.one'), { x: two.left + 20, y: two.bottom - 5 });
+                await wait(50);
+                equal(visibleOrder(list).join(','), 'Two,One', 'list order: ');
+
+                // Deleting the moved copy puts the page's own element back.
+                hide(state.selected);
+                await wait(50);
+                equal(visibleOrder(list).join(','), 'One,Two', 'delete restores: ');
+            } finally {
+                while (state.undo.length) {
+                    undo();
+                }
+
+                state.selected = null;
+                area.remove();
+                others.forEach((node) => (node.style.display = ''));
+            }
+        });
+
+        // A duplicate's copied look is part of its own step: undoing a later step must not lose it.
+        test('a duplicate keeps its copied look when a later step is undone', async () => {
+            const { state } = await import('/src/state.js');
+            const { duplicateSelected } = await import('/src/page/insert.js');
+            const { overrideFor, writeOverrides } = await import('/src/page/overrides.js');
+            const { nudge } = await import('/src/page/move.js');
+            const { undo } = await import('/src/core/history.js');
+            const box = Object.assign(document.createElement('div'), { textContent: 'Styled' });
+
+            document.body.append(box);
+            state.undo.length = 0;
+
+            try {
+                overrideFor(box).styles.color = 'rgb(255, 0, 0)';
+                writeOverrides();
+                state.selected = box;
+
+                const copy = duplicateSelected().element;
+
+                nudge(copy, 5, 0);
+                undo();
+                equal(getComputedStyle(copy.isConnected ? copy : document.querySelector('[data-ps-added]')).color, 'rgb(255, 0, 0)', 'copy still red: ');
+            } finally {
+                while (state.undo.length) {
+                    undo();
+                }
+
+                state.selected = null;
+                box.remove();
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

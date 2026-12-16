@@ -25,29 +25,37 @@ const NOTE_PLACEHOLDER = 'Type a message…';
 export function buildReport() {
     const changes = [];
     const byElement = new Map();
+    // Reorders: the page's element is hidden and an added copy stands in its new place.
+    const moves = new Map(insertions.filter((item) => item.movedFrom && !item.removed).map((item) => [item.movedFrom, item]));
 
     for (const override of overrides.values()) {
         if (!isActive(override)) {
             continue;
         }
 
-        const element = findTarget(override);
+        const move = moves.get(override.id);
+        // The page's own element names the change (the developer finds that one in the code);
+        // a moved one is shown where its copy now stands.
+        const original = findTarget(override);
+        const element = move?.element.isConnected ? move.element : original;
 
         // Added elements are listed with the additions, not as changes.
-        if (element && insertions.some((item) => item.element === element && !item.removed)) {
+        if (!move && element && insertions.some((item) => item.element === element && !item.removed)) {
             continue;
         }
 
         const change = {
             number: changes.length + 1,
             // Named by its original text: that is what the developer finds in the code.
-            name: element ? nameOf(element, override.originalText) : override.description,
-            selector: element ? selectorFor(element) : override.path,
+            // A moved element's own copy is hidden: its visible copy reads the same, with line breaks.
+            name: element ? nameOf(move ? element : original ?? element, override.originalText) : override.description,
+            selector: original ? selectorFor(original) : override.path,
             // Component and file, on dev builds of React, Vue, Svelte, Angular (see source.js).
-            source: sourceText(sourceOf(element)),
+            source: sourceText(sourceOf(original)),
             element,
-            lines: changeLines(override),
-            css: cssDeclarations(override),
+            lines: move ? movedLines(override, move) : changeLines(override),
+            // Order is a change in the markup, not in CSS: no "display: none" for the developer.
+            css: move ? cssDeclarations({ ...override, hidden: false }) : cssDeclarations(override),
             stateCss: stateChanges(override).map(([item, styles]) => ({
                 pseudo: item.pseudo,
                 lines: Object.entries(styles).map(([property, value]) => `${property}: ${value};`),
@@ -62,7 +70,7 @@ export function buildReport() {
     }
 
     const additions = insertions
-        .filter((item) => !item.removed && item.element.isConnected)
+        .filter((item) => !item.removed && !item.movedFrom && item.element.isConnected)
         .map((item) => additionOf(item, byElement, changes));
 
     return {
@@ -127,6 +135,16 @@ export function toMarkdown(report) {
     }
 
     return out.join('\n').trim();
+}
+
+/**
+ * A reorder: "moved before "Plan B" card", then any other change it has.
+ */
+function movedLines(override, move) {
+    const anchor = move.anchorId ? document.querySelector(`[${ID_ATTRIBUTE}="${move.anchorId}"]:not([${ADDED_ATTRIBUTE}])`) : null;
+    const where = anchor ? nameOf(anchor) : `\`${move.anchorPath}\``;
+
+    return [`moved ${move.position} ${where}`, ...changeLines({ ...override, hidden: false })];
 }
 
 /**

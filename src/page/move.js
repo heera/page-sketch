@@ -6,6 +6,7 @@ import { record } from '../core/history.js';
 import { removeInsertion } from './insert.js';
 import { overrideFor, snapshot, writeOverrides } from './overrides.js';
 import { flashGuides, snapDrag, startGuides, stopGuides } from './guides.js';
+import { dropTarget, moveElement, showDropLine } from './reorder.js';
 
 /**
  * Moves with the CSS `translate` property, which stacks on top of any
@@ -22,6 +23,7 @@ export function startMove(element, event) {
     }
 
     state.drag = {
+        element,
         override,
         before,
         base: override.translate ?? readTranslate(element),
@@ -43,8 +45,15 @@ export function dragTo(event) {
     drag.moved ||= Math.abs(rawX) + Math.abs(rawY) > 2;
 
     if (drag.moved) {
+        // Shift: reorder. The element follows the pointer, a line shows where it will land.
+        drag.drop = event.shiftKey ? dropTarget(drag.element, event.clientX, event.clientY) : null;
+
         // Snaps to the boxes around it; Cmd/Ctrl held moves freely.
-        const { dx, dy } = snapDrag(rawX, rawY, event.metaKey || event.ctrlKey);
+        const { dx, dy } = event.shiftKey ? { dx: rawX, dy: rawY } : snapDrag(rawX, rawY, event.metaKey || event.ctrlKey);
+
+        if (event.shiftKey) {
+            showDropLine(drag.drop);
+        }
 
         drag.override.translate = { x: drag.base.x + dx, y: drag.base.y + dy };
         writeOverrides();
@@ -52,11 +61,19 @@ export function dragTo(event) {
 }
 
 export function finishMove() {
-    const { override, before, moved } = state.drag;
+    const { element, override, before, moved, drop } = state.drag;
 
     state.drag = null;
     stopGuides();
     document.documentElement.style.removeProperty('user-select');
+
+    // A reorder: the shift while dragging was only a preview; the element takes its new place.
+    if (moved && drop) {
+        Object.assign(override, before);
+        writeOverrides();
+        state.selected = moveElement(element, drop.target, drop.position) ?? element;
+        return;
+    }
 
     if (!moved) {
         Object.assign(override, before);

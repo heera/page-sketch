@@ -183,6 +183,7 @@ function collect({ typedLabels = true } = {}) {
                 anchorPath: item.anchorPath,
                 anchorId: item.anchorId,
                 point: item.point,
+                movedFrom: item.movedFrom ?? null,
             })),
         defs: defs.innerHTML,
         shapes: shapes.map((shape) => shape.outerHTML),

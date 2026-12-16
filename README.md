@@ -24,7 +24,7 @@ One row at the bottom of the window (drag it by its dotted grip). Hover any icon
 
 | Icon | Key | What it does |
 |------|-----|--------------|
-| Select | V | Click selects a component (card, button, section). Drag moves it and snaps to the edges and centres nearby, with the gaps in px shown (hold ⌘/Ctrl to move freely); handles resize it. |
+| Select | V | Click selects a component (card, button, section). **Shift+drag** reorders it: a blue line shows where it lands, before or after another element, and the gap closes (notes say "moved before …"). Drag moves it and snaps to the edges and centres nearby, with the gaps in px shown (hold ⌘/Ctrl to move freely); handles resize it. |
 | Interact | B | The page works normally: open menus, dropdowns, tooltips. |
 | Edit text | T | Click any text and type. |
 | Cut out | X | Drag over the selected element to mark a part (rectangle, circle or freehand; X again switches), then press Delete to cut it. Esc cancels. |

@@ -138,6 +138,7 @@ export const TOOLBAR_STYLES = `
     .bubble.frozen .dot { display: block; }
     .box { position: fixed; pointer-events: none; display: none; }
     .guide { position: fixed; pointer-events: none; background: #e5484d; }
+    .guide.drop { background: #2563eb; border-radius: 2px; box-shadow: 0 0 0 2px rgba(37, 99, 235, .25); }
     .guide-label {
         position: fixed; pointer-events: none; transform: translate(-50%, -50%); padding: 2px 5px;
         border-radius: 4px; background: #e5484d; color: #fff; font: 600 10px/1.2 system-ui, -apple-system, sans-serif;

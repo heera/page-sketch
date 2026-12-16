@@ -141,3 +141,7 @@ readable CSS + visible elements in that colour; unused dropped (Agentimus: --ar-
 Self-test 25/25. All 1.3.0 features done. Left: dev-build source check, Firefox self-test, version bump, zips, store notes.
 1.3.0 release prepared: version bump, Firefox headless self-test 25/25, zips dist/page-sketch-1.3.0.zip +
 dist/page-sketch-firefox-1.3.0.zip, release notes in docs/store-listing.md. User uploads to both stores.
+1.4.0 started. Reorder done (page/reorder.js): Shift+drag, blue drop line, hide + added copy (movedFrom); delete copy
+restores the original; notes "moved before X", no display:none in CSS. Also fixed: a duplicate's copied look was
+recorded after its undo step, so undoing a later step lost it (place() now runs copyLook before record()). 27/27.
+Testing tip: to run the self-test on an old commit, copy test/serve.py with another port (plain http.server drops module requests).

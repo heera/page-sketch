@@ -59,9 +59,10 @@ export function duplicateSelected() {
 /**
  * Puts a copy of `original` next to `anchor` ('after', 'before', 'inside'),
  * or floating at `point` (page coordinates) when there is no anchor.
- * The copy keeps the original's size, styles and cuts.
+ * The copy keeps the original's size, styles and cuts. `movedFrom`: the id
+ * of the page element this copy stands in for (a reorder, see reorder.js).
  */
-export function pasteCopy(original, position, anchor = null, point = null) {
+export function pasteCopy(original, position, anchor = null, point = null, { movedFrom = null } = {}) {
     const copy = original.cloneNode(true);
 
     for (const node of [copy, ...copy.querySelectorAll('*')]) {
@@ -72,15 +73,35 @@ export function pasteCopy(original, position, anchor = null, point = null) {
         });
     }
 
-    const insertion = place(copy, anchor ? position : 'float', { anchorElement: anchor, point, html: original.outerHTML });
+    // The look is copied before the step is recorded, so undo and redo keep it.
+    return place(copy, anchor ? position : 'float', {
+        anchorElement: anchor,
+        point,
+        html: original.outerHTML,
+        movedFrom,
+        prepare: () => copyLook(original, copy),
+    });
+}
 
-    if (!insertion) {
-        return null;
+/**
+ * Gives an added element a new place next to `anchor` (a reorder of something we added).
+ */
+export function moveInsertion(insertion, anchor, position) {
+    const element = insertion.element;
+
+    if (insertion.position === 'float') {
+        ['position', 'left', 'top', 'z-index', 'margin'].forEach((property) => element.style.removeProperty(property));
     }
 
-    copyLook(original, copy);
-
-    return insertion;
+    Object.assign(insertion, {
+        position,
+        anchorPath: cssPath(anchor),
+        anchorId: anchorIdOf(anchor),
+        point: null,
+        retries: [],
+    });
+    attach(insertion);
+    state.selected = element;
 }
 
 /**
@@ -143,6 +164,12 @@ export function removeInsertion(element) {
     insertion.removed = true;
     element.remove();
 
+    // Deleting a moved element's copy puts the page's own element back where it was.
+    if (insertion.movedFrom && overrides.has(insertion.movedFrom)) {
+        overrides.get(insertion.movedFrom).hidden = false;
+        writeOverrides();
+    }
+
     if (state.selected === element || element.contains(state.selected)) {
         state.selected = null;
     }
@@ -187,7 +214,7 @@ export function reattachInsertions() {
 /**
  * Inserts `element` and records the undo. Returns the insertion, or null.
  */
-function place(element, position, { html, anchorElement = null, point = null }) {
+function place(element, position, { html, anchorElement = null, point = null, movedFrom = null, prepare = null }) {
     const anchor = anchorElement ?? (position === 'float' ? null : state.selected);
 
     if (position !== 'float' && !anchor?.isConnected) {
@@ -213,6 +240,7 @@ function place(element, position, { html, anchorElement = null, point = null }) 
         anchorPath: anchor ? cssPath(anchor) : null,
         anchorId: anchor ? anchorIdOf(anchor) : null,
         point: position === 'float' ? point ?? viewportCenter() : null,
+        movedFrom,
         removed: false,
         gaveUp: false,
         retries: [],
@@ -234,6 +262,7 @@ function place(element, position, { html, anchorElement = null, point = null }) 
     }
 
     insertions.push(insertion);
+    prepare?.();
     state.selected = element;
     setMode('move');
     record();

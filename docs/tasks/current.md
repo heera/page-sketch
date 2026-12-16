@@ -139,3 +139,5 @@ Left for 1.3.0: page palette, then dev-build source check, Firefox self-test, re
 Page palette done: page/palette.js + "Page palette" section in the styles panel. Tokens ranked by var() references in
 readable CSS + visible elements in that colour; unused dropped (Agentimus: --ar-* first, not WordPress's --wpds-*).
 Self-test 25/25. All 1.3.0 features done. Left: dev-build source check, Firefox self-test, version bump, zips, store notes.
+1.3.0 release prepared: version bump, Firefox headless self-test 25/25, zips dist/page-sketch-1.3.0.zip +
+dist/page-sketch-firefox-1.3.0.zip, release notes in docs/store-listing.md. User uploads to both stores.

@@ -19,8 +19,9 @@ Page Sketch lets you change any web page right where it is, then share exactly w
 No DevTools, no design file, no code. Your changes are visible only to you.
 
 Change
-- Select anything and drag it, resize it, or edit its text.
+- Select anything and drag it, resize it, or edit its text. Dragging snaps to nearby edges and shows the gaps in px.
 - Styles panel: colours (with an eyedropper), sizes, spacing and fonts, also for hover, focus and pressed.
+- The page's own palette: its colour variables, colours and fonts, one click to apply.
 - Cut out part of an element with a rectangle, circle or free shape.
 - Add buttons, cards, images or your own HTML; copy and paste elements.
 - Works on React, Vue and other apps: changes stay when the page re-renders.
@@ -28,11 +29,17 @@ Change
 Explain
 - Arrows, boxes, freehand and notes that point at what you mean, in thin, normal or bold lines.
 - Undo and redo every step.
+- Hold O to see the page as it was, let go to see your change.
+
+Check
+- Text contrast (WCAG AA/AAA) against what is really behind the text, also over photos.
+- Stress test: long text, long words, empty text or right to left, to see where a layout breaks.
 
 Share
 - Save a share file: one page anyone can open in a browser, with before/after pictures, numbered changes,
   your notes and the CSS.
 - Copy notes: what changed (from → to, with a selector to find it), ready for an issue, PR or chat.
+  On dev builds of React, Vue, Svelte and Angular it also names the component and source file.
 - Pictures: the visible area, the full page (also long pages and scrolling panels) or one element.
 
 Private by design
@@ -61,3 +68,15 @@ Re-render a screenshot (test server running): `"/Applications/Google Chrome.app/
 --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,800 --virtual-time-budget=4000
 --screenshot=store/shots/2-explain.png http://127.0.0.1:8765/store/demo.html#explain`. Render `#plain` → before.png
 and `#after` → after.png before `#share`.
+
+## 1.3.0 release notes (Chrome "What's new" / AMO "Release notes")
+
+- Spacing guides: dragging snaps to nearby edges and centres and shows the gaps in px (hold Cmd/Ctrl to move freely).
+- Before/after: hold O to see the page as it was; a toolbar button does the same.
+- Source hints: Copy notes and the share file name the component and, on dev builds, the source file of each change.
+- Contrast check in the styles panel (WCAG AA/AAA), with an on-screen measure for text over photos.
+- Stress test (More menu): long text, long words, empty, right to left.
+- Page palette in the styles panel: the page's colour variables, colours and fonts.
+
+AMO reviewer note: src/page-world/sources.js runs in the page's own world (scripting.executeScript, world MAIN)
+only to read React/Vue/Svelte/Angular dev data for the source hints; it sends nothing anywhere.

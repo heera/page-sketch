@@ -29,4 +29,8 @@ export const state = {
     redo: [],
     lineWidth: 3,
     frame: 0,
+    // The screen sizes panel is open (ui/screen-sizes.js).
+    screenSizes: false,
+    // Running inside that panel's frame: no toolbar, never saves (main.js startPreview).
+    preview: false,
 };

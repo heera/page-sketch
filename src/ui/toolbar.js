@@ -1,6 +1,7 @@
 /**
  * The toolbar, its menus and toast, and the minimized bubble (fixed to the viewport).
  */
+import { toggleScreenSizes } from './screen-sizes.js';
 import { platformKeys } from '../util/keys.js';
 import { TOOLBAR_STYLES } from './toolbar-styles.js';
 import { CUT_SHAPES, ICONS, INSERT_POSITIONS, INSERT_PRESETS, LINE_WIDTHS, MODES, Z_TOOLBAR } from '../config.js';
@@ -182,6 +183,8 @@ export function createToolbar() {
     compareButton = toolButton('compare', 'Before / after', toggleCompare, 'O',
         'Hold O to see the page as it was; let go to see your sketch again. A click switches until clicked again.');
     compareButton.classList.add('compare');
+    toolButton('screens', 'Screen sizes', toggleScreenSizes, 'W',
+        'Your changes at phone and tablet width, side by side with the page; it follows every change');
     freezeButton = toolButton('freeze', 'Freeze', () => (state.frozen ? unfreeze() : freezeAfterCountdown()), 'F',
         'Keeps hover menus and tooltips open so you can change them. The button waits 3 s: open the menu meanwhile.');
     addButton = toolButton('add', 'Add', () => toggleMenu('.add-menu'), '',

@@ -22,6 +22,7 @@ freeze menus/tooltips, export PNG. No build step.
   - `share/`: report.js (changes in words: name, selector, from → to; notes and their targets; CSS),
     notes.js (Copy notes), share-file.js + share-template.js (the self-contained .html share file),
     source.js (component + file of an element, asked from `page-world/sources.js`, decision 007).
+  - `ui/screen-sizes.js`: the page in a same-address frame at a device size (W); background.js starts `main.js startPreview()` in that frame (found by its name), which gets the sketch by postMessage and never saves (`state.preview`).
   - `page/compare.js` before/after (hold O); `page/guides.js` snapping and gaps while dragging.
   - `page-world/sources.js`: plain script injected into the page's own world (`world: 'MAIN'`) by background.js.
 - Our UI fields get keys via `element.onPageSketchKey`: keyboard.js stops every key at the window.

@@ -3,8 +3,8 @@
  */
 import { FREEZE_BLOCKED, ISOLATED } from './config.js';
 import { state } from './state.js';
-import { activate, toggle } from './core/lifecycle.js';
-import { restoreSaved } from './core/persist.js';
+import { activate, deactivate, toggle } from './core/lifecycle.js';
+import { restoreSaved, showSketch as showSavedSketch } from './core/persist.js';
 import { startHistory } from './core/history.js';
 import { createLayer, layerHost, sizeLayer } from './draw/layer.js';
 import { watchScreens } from './draw/screens.js';
@@ -79,8 +79,11 @@ export function start() {
     new ResizeObserver(sizeLayer).observe(document.documentElement);
     activate();
     startHistory();
-    restoreSaved();
-    restoreStylesPanel();
+    // The screen sizes frame gets the sketch from the tab it previews, not from storage.
+    if (!state.preview) {
+        restoreSaved();
+        restoreStylesPanel();
+    }
 
     started = {
         toggle,
@@ -89,4 +92,26 @@ export function start() {
     };
 
     return started;
+}
+
+/**
+ * Inside the screen sizes frame: the sketch only, sent by the tab that shows
+ * the frame (ui/screen-sizes.js). No toolbar, no drawings, never saved; the
+ * page in the frame can be scrolled and clicked as usual.
+ */
+export function startPreview() {
+    state.preview = true;
+
+    const tool = start();
+
+    deactivate();
+    layerHost.style.display = 'none';
+    window.addEventListener('message', (event) => {
+        if (event.source === window.parent && event.origin === location.origin && event.data?.type === 'page-sketch:preview-sketch') {
+            showSavedSketch(event.data.sketch);
+        }
+    });
+    window.parent.postMessage({ type: 'page-sketch:preview-ready' }, location.origin);
+
+    return tool;
 }

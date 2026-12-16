@@ -140,6 +140,38 @@ export const TOOLBAR_STYLES = `
     }
     .bubble.frozen .dot { display: block; }
     .box { position: fixed; pointer-events: none; display: none; }
+    /* Screen sizes (ui/screen-sizes.js): a floating panel, moved by its top bar. */
+    .screens {
+        position: fixed; left: 12px; top: 12px; z-index: 1; display: flex; flex-direction: column;
+        padding: 0 12px 10px; pointer-events: auto; background: #18181b; color: #e4e4e7;
+        border: 1px solid #3f3f46; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); font: 12px/1.4 system-ui, sans-serif;
+    }
+    .screens header { cursor: move; user-select: none; }
+    .screens[hidden] { display: none; }
+    /* The toolbar (and its menus) stays above the panel. */
+    .bar { z-index: 2; }
+    .screens header { display: flex; align-items: center; gap: 4px; padding: 8px 0; flex-wrap: wrap; }
+    .screens header button { height: 26px; padding: 0 8px; border-radius: 6px; color: #e4e4e7; background: #27272a; }
+    .screens header button { display: inline-flex; align-items: center; justify-content: center; }
+    .screens header button svg { width: 16px; height: 16px; }
+    .screens header button.on { background: #2563eb; color: #fff; }
+    .screens header button:disabled { opacity: .35; }
+    .screens select {
+        height: 26px; max-width: 210px; padding: 0 6px; color: #e4e4e7; background: #27272a;
+        border: 1px solid #3f3f46; border-radius: 6px; font: inherit;
+    }
+    .screens .custom { display: inline-flex; align-items: center; gap: 4px; color: #a1a1aa; }
+    .screens input { width: 62px; height: 24px; padding: 0 6px; color: #e4e4e7; background: #27272a; border: 1px solid #3f3f46; border-radius: 6px; font: inherit; }
+    .screens .scale { color: #a1a1aa; margin-right: auto; }
+    .screens .close { margin-left: auto; }
+    .screens .stage { position: relative; flex: none; overflow: hidden; background: #fff; border-radius: 6px; }
+    .screens iframe { display: block; border: 0; background: #fff; transform-origin: 0 0; }
+    .screens .message {
+        position: absolute; inset: 0; margin: 0; padding: 24px; display: flex; align-items: center; text-align: center;
+        background: #18181b; color: #e4e4e7; font-size: 13px;
+    }
+    .screens .message[hidden] { display: none; }
+    .screens .note { margin: 8px 0 0; color: #71717a; }
     .guide { position: fixed; pointer-events: none; background: #e5484d; }
     .guide.drop { background: #2563eb; border-radius: 2px; box-shadow: 0 0 0 2px rgba(37, 99, 235, .25); }
     .guide-label {

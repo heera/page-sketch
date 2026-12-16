@@ -32,6 +32,36 @@ chrome.action.onClicked.addListener(async (tab) => {
 });
 
 /**
+ * The screen sizes panel (src/ui/screen-sizes.js) loaded the page into its
+ * frame: start Page Sketch there in preview mode. Only that frame, found by
+ * its name; other frames of the page return at once.
+ */
+chrome.runtime.onMessage.addListener((message, sender) => {
+    if (message?.type !== 'page-sketch:preview' || !sender.tab?.id) {
+        return false;
+    }
+
+    chrome.scripting
+        .executeScript({ target: { tabId: sender.tab.id, allFrames: true }, func: startPreviewFrame })
+        .catch((error) => console.warn(`Page Sketch preview: ${error.message}`));
+
+    return false;
+});
+
+function startPreviewFrame() {
+    if (window === window.parent || window.name !== 'page-sketch-preview' || window.__pageSketch) {
+        return;
+    }
+
+    window.__pageSketch = { toggle() {} };
+    import(chrome.runtime.getURL('src/main.js'))
+        .then(({ startPreview }) => {
+            window.__pageSketch = startPreview();
+        })
+        .catch((error) => console.error('Page Sketch preview failed to start:', error));
+}
+
+/**
  * Screenshots for PNG export. Allowed by `activeTab`, which the click on
  * the extension icon (or its shortcut) grants for the current page.
  */

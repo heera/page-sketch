@@ -1,6 +1,7 @@
 /**
  * Keyboard shortcuts.
  */
+import { screenSizesOpen, toggleScreenSizes } from '../ui/screen-sizes.js';
 import { CUT_SHAPES, MODES } from '../config.js';
 import { state } from '../state.js';
 import { redo, undo } from '../core/history.js';
@@ -75,6 +76,11 @@ export function onKeyUp(event) {
 export function handleKey(event) {
     const key = event.key;
     const plain = !(event.metaKey || event.ctrlKey || event.altKey);
+
+    if (plain && (key.toLowerCase() === 'w' || (key === 'Escape' && screenSizesOpen()))) {
+        toggleScreenSizes();
+        return true;
+    }
 
     // Hold O for the original page; letting go (onKeyUp) brings the sketch back.
     if (plain && key.toLowerCase() === 'o') {

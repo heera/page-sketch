@@ -6,6 +6,7 @@
  * Only as the extension (chrome.storage); the console copy used for
  * development does not save.
  */
+import { sendSketchToPreview } from '../ui/screen-sizes.js';
 import { stopStress } from '../page/stress.js';
 import { state } from '../state.js';
 import { clearHistory, record } from './history.js';
@@ -37,6 +38,13 @@ export function canPersist() {
  * Saves a moment after the last change, so typing and dragging stay smooth.
  */
 export function saveSoon() {
+    // The screen sizes panel follows every change; its own copy never saves.
+    if (state.preview) {
+        return;
+    }
+
+    sendSketchToPreview();
+
     if (!canPersist() || restoring) {
         return;
     }

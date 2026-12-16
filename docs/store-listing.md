@@ -36,6 +36,7 @@ Explain
 Check
 - Text contrast (WCAG AA/AAA) against what is really behind the text, also over photos.
 - Stress test: long text, long words, empty text or right to left, to see where a layout breaks.
+- Screen sizes: your changes on a phone, tablet, laptop or any width, side by side with the page, portrait or landscape.
 
 Share
 - Save a share file: one page anyone can open in a browser, with before/after pictures, numbered changes,
@@ -74,6 +75,7 @@ and `#after` → after.png before `#share`.
 
 ## 1.4.0 release notes (draft; Chrome "What's new" / AMO "Release notes")
 
+- Screen sizes (W): your changes on phones, tablets (portrait/landscape), laptops or any width, next to the page, live.
 - Reorder: Shift+drag an element before or after another; the gap closes, and notes say "moved before …".
 - Replace an image: drop or paste a picture onto an image or background; it fills the same box.
 - Resize from any side or corner; from the left or top the opposite edge stays put.

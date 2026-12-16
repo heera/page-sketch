@@ -182,3 +182,6 @@ MediaRecorder, red "● m:ss · Stop" button on the toolbar, browser's Stop shar
 No mic (would ask the site). Test stubs the prompt with a canvas stream. Store name now "Page Sketch: Edit & Share
 Any Page"; short description and store description rewritten around use cases; README "What it is for". 39/39 Chrome +
 Firefox. Not testable here: the real share prompt (user checks by hand). Left for 1.4.0: version bump, zips.
+1.4.0 release prepared: version 1.4.0, zips dist/page-sketch-1.4.0.zip + dist/page-sketch-firefox-1.4.0.zip
+(permissions unchanged from 1.3.0), release + AMO reviewer notes in docs/store-listing.md. 41/41 Chrome + Firefox.
+User uploads to both stores. Next release: 1.5.0, editing inside the screen sizes panel (docs/tasks/plan-1.5.0.md).

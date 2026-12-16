@@ -85,19 +85,22 @@ Re-render a screenshot (test server running): `"/Applications/Google Chrome.app/
 --screenshot=store/shots/2-explain.png http://127.0.0.1:8765/store/demo.html#explain`. Render `#plain` → before.png
 and `#after` → after.png before `#share`.
 
-## 1.4.0 release notes (draft; Chrome "What's new" / AMO "Release notes")
+## 1.4.0 release notes (Chrome "What's new" / AMO "Release notes")
 
-- Screen sizes (W): your changes on phones, tablets (portrait/landscape), laptops or any width, next to the page, live.
+- Screen sizes (W): your changes on phones, tablets (portrait or landscape), laptops or any width, next to the page, live.
 - Reorder: Shift+drag an element before or after another; the gap closes, and notes say "moved before …".
 - Replace an image: drop or paste a picture onto an image or background; it fills the same box.
-- Resize from any side or corner; from the left or top the opposite edge stays put.
-- Added blocks become equal columns in a row of columns (manual resizing still wins).
+- Blur (K): hide private details (rectangle, circle or freehand) in every picture, share file and recording.
+- Record screen: a video of the tab with every edit and drawing you make; no extra permission.
 - Copy for AI agent: a task for Claude Code, Cursor or Copilot with where to find each change and the page's tokens.
-- Alt to measure: the px between the selected element and the one under the pointer.
-- Blur (K): hide private details in pictures, share files and recordings.
-- Record screen (Share & export): a video of the tab with every edit you make; no new permission.
-- Reset button (one undo step brings everything back); the styles panel remembers if it was open.
-- Fixes: resizing `flex: 1` items, Ctrl key names on Windows and Linux, and more.
+- Resize from any side or corner; added blocks become equal columns in a row of columns.
+- Alt to measure distances; Reset button; tool choices in a small popup; Ctrl key names on Windows and Linux.
+- Shorter name: "Page Sketch: Edit & Share Any Page". Same permissions as before.
+
+AMO reviewer note (1.4.0): background.js also runs a small function (scripting.executeScript, `func`) in the tab's
+frames when the user opens Screen sizes; it starts Page Sketch only in the frame Page Sketch itself created (by its
+name) and returns at once elsewhere. Record screen uses the browser's own getDisplayMedia prompt; the video is saved
+locally, nothing is uploaded.
 
 ## 1.3.0 release notes (Chrome "What's new" / AMO "Release notes")
 

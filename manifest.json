@@ -1,7 +1,7 @@
 {
     "manifest_version": 3,
     "name": "Page Sketch: Edit & Share Any Page",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "description": "Change any web page live, check it on a phone, mark it up, blur and record it, then hand it to a developer or AI agent.",
     "action": {
         "default_title": "Page Sketch (Alt+Shift+S)",

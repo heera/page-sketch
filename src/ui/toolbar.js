@@ -57,9 +57,14 @@ export function createToolbar() {
         <div class="box hover"></div>
         <div class="box sel">
             <span class="tag"></span>
+            <span class="handle" data-dir="n" title="Drag to change height · double-click resets"></span>
             <span class="handle" data-dir="e" title="Drag to change width · double-click resets"></span>
             <span class="handle" data-dir="s" title="Drag to change height · double-click resets"></span>
+            <span class="handle" data-dir="w" title="Drag to change width · double-click resets"></span>
+            <span class="handle" data-dir="ne" title="Drag to resize · Shift keeps the shape · double-click resets"></span>
             <span class="handle" data-dir="se" title="Drag to resize · Shift keeps the shape · double-click resets"></span>
+            <span class="handle" data-dir="sw" title="Drag to resize · Shift keeps the shape · double-click resets"></span>
+            <span class="handle" data-dir="nw" title="Drag to resize · Shift keeps the shape · double-click resets"></span>
         </div>
         <div class="guides"></div>
         <div class="compare-badge"><b>Original page</b> · <span class="how"></span></div>

@@ -158,6 +158,10 @@ function changeLines(override) {
         lines.push('hidden (removed from the layout)');
     }
 
+    if (override.image) {
+        lines.push(`image replaced with "${override.image.name}"${override.image.kind === 'img' ? ' (same box, cropped to fill)' : ' (background)'}`);
+    }
+
     if (override.translate) {
         const dx = Math.round(override.translate.x - initial.translate.x);
         const dy = Math.round(override.translate.y - initial.translate.y);

@@ -4,10 +4,15 @@
 import { state } from '../state.js';
 import { record } from '../core/history.js';
 import { overrideFor, snapshot, writeOverrides } from './overrides.js';
+import { readTranslate } from './move.js';
 
 /**
  * Drags a handle of the selected element. Sizes are border-box pixels taken
  * from what is on screen, so the box keeps its size the moment you grab it.
+ * `direction` is a compass point: n, e, s, w, or a corner (ne, se, sw, nw).
+ * From the left or top, the opposite edge stays put: the element is shifted
+ * by however much the layout moved it, measured after each size change, so
+ * centred and flex items behave too.
  */
 export function startResize(direction, event) {
     const element = state.selected;
@@ -20,45 +25,74 @@ export function startResize(direction, event) {
     event.stopPropagation();
 
     const handle = event.currentTarget;
-    const { override, before } = prepareResize(element, {
-        width: direction.includes('e'),
-        height: direction.includes('s'),
-    });
+    const sides = { n: direction.includes('n'), e: direction.includes('e'), s: direction.includes('s'), w: direction.includes('w') };
+    const { override, before } = prepareResize(element, { width: sides.e || sides.w, height: sides.n || sides.s });
     const rect = element.getBoundingClientRect();
-    const start = { x: event.clientX, y: event.clientY, width: rect.width, height: rect.height };
+    const start = { x: event.clientX, y: event.clientY, width: rect.width, height: rect.height, right: rect.right, bottom: rect.bottom };
+    const corner = direction.length === 2;
 
-    handle.setPointerCapture(event.pointerId);
+    // A pointer that is already gone (or a scripted one) cannot be captured; the drag still works.
+    try {
+        handle.setPointerCapture(event.pointerId);
+    } catch {
+        // Nothing to capture.
+    }
 
     const move = (moveEvent) => {
-        let width = start.width + moveEvent.clientX - start.x;
-        let height = start.height + moveEvent.clientY - start.y;
+        const dx = moveEvent.clientX - start.x;
+        const dy = moveEvent.clientY - start.y;
+        const width = Math.max(4, Math.round(start.width + (sides.w ? -dx : dx)));
+        let height = Math.max(4, Math.round(start.height + (sides.n ? -dy : dy)));
 
-        if (direction === 'se' && moveEvent.shiftKey) {
-            height = (width * start.height) / start.width;
+        if (corner && moveEvent.shiftKey) {
+            height = Math.max(4, Math.round((width * start.height) / start.width));
         }
 
-        if (direction.includes('e')) {
-            override.width = Math.max(4, Math.round(width));
+        if (sides.e || sides.w) {
+            override.width = width;
         }
 
-        if (direction.includes('s')) {
-            override.height = Math.max(4, Math.round(height));
+        if (sides.n || sides.s) {
+            override.height = height;
         }
 
         writeOverrides();
+
+        if (sides.w || sides.n) {
+            keepFarEdge(element, override, sides, start);
+        }
     };
 
     const stop = () => {
         handle.removeEventListener('pointermove', move);
         handle.removeEventListener('pointerup', stop);
 
-        if (override.width !== before.width || override.height !== before.height) {
+        if (JSON.stringify(snapshot(override)) !== JSON.stringify(before)) {
             record();
         }
     };
 
     handle.addEventListener('pointermove', move);
     handle.addEventListener('pointerup', stop);
+}
+
+/**
+ * Shifts the element so its right (or bottom) edge stays where it was when the drag began.
+ */
+function keepFarEdge(element, override, sides, start) {
+    const rect = element.getBoundingClientRect();
+    const translate = override.translate ?? readTranslate(element);
+    const shift = {
+        x: sides.w ? start.right - rect.right : 0,
+        y: sides.n ? start.bottom - rect.bottom : 0,
+    };
+
+    if (Math.abs(shift.x) < 0.5 && Math.abs(shift.y) < 0.5) {
+        return;
+    }
+
+    override.translate = { x: Math.round(translate.x + shift.x), y: Math.round(translate.y + shift.y) };
+    writeOverrides();
 }
 
 export function resizeBy(element, dw, dh) {
@@ -86,12 +120,26 @@ export function resetSize(direction) {
 
     const override = overrideFor(element);
 
-    if (direction.includes('e')) {
+    // From the left or top, the shift that kept the far edge in place goes too.
+    const initial = override.initial.translate;
+
+    if (/[ew]/.test(direction)) {
         override.width = null;
     }
 
-    if (direction.includes('s')) {
+    if (/[ns]/.test(direction)) {
         override.height = null;
+    }
+
+    if (override.translate && /[nw]/.test(direction)) {
+        override.translate = {
+            x: direction.includes('w') ? initial.x : override.translate.x,
+            y: direction.includes('n') ? initial.y : override.translate.y,
+        };
+
+        if (override.translate.x === initial.x && override.translate.y === initial.y) {
+            override.translate = null;
+        }
     }
 
     writeOverrides();

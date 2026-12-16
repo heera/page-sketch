@@ -101,6 +101,7 @@ export const SHORTCUTS = [
     ['Hold O', 'See the page as it was; let go to see your sketch again'],
     ['⌘/Ctrl + D', 'Duplicate the selected element'],
     ['⌘/Ctrl + C, V', 'Copy the selected element; paste after the selection (or at the pointer)'],
+    ['Drop / paste an image', 'Onto a picture (or a selected one): replaces it in the same box'],
     ['Double-click', 'Go inside the selection; on text, edit it'],
     ['Alt + click', 'Select the exact piece under the pointer'],
     ['U / I', 'Select the parent / go back inside'],

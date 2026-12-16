@@ -145,3 +145,8 @@ dist/page-sketch-firefox-1.3.0.zip, release notes in docs/store-listing.md. User
 restores the original; notes "moved before X", no display:none in CSS. Also fixed: a duplicate's copied look was
 recorded after its undo step, so undoing a later step lost it (place() now runs copyLook before record()). 27/27.
 Testing tip: to run the self-test on an old commit, copy test/serve.py with another port (plain http.server drops module requests).
+Replace an image done (page/replace-image.js): drop onto <img>/background or paste onto a selected one; content:url /
+background-image in #page-sketch-images; same box (aspect-ratio + object-fit cover); big files scaled to webp ≤2000px.
+Resize: handles on all 4 sides + corners (user asked); left/top keep the far edge via measured translate.
+Bug fixed: flex items with `flex: 1` (basis 0) collapsed to their padding on resize; now flex-basis:auto. 29/29 Chrome + Firefox.
+Firefox: a scripted ClipboardEvent carries no files, so the paste check runs only where it can.

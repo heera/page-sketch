@@ -4,6 +4,7 @@
 import { state } from '../state.js';
 import { insertHtml, insertImageFile, pasteCopy } from '../page/insert.js';
 import { showToast } from '../ui/toolbar.js';
+import { imageAt, kindOf, replaceImage } from '../page/replace-image.js';
 
 /**
  * Starts copied HTML on the clipboard, so a paste knows it came from us
@@ -70,6 +71,13 @@ export function onPaste(event) {
 
     event.preventDefault();
     event.stopImmediatePropagation();
+
+    // A selected picture: the pasted one takes its place.
+    if (state.selected?.isConnected && kindOf(state.selected)) {
+        replaceImage(state.selected, images[0]);
+        return;
+    }
+
     images.forEach((file) => insertImageFile(file, state.selected ? 'after' : 'float'));
 }
 
@@ -99,7 +107,7 @@ export function onDragOver(event) {
 }
 
 /**
- * Drop an image: it floats where it was dropped.
+ * Drop an image: onto a picture it replaces it; elsewhere it floats where it was dropped.
  */
 export function onDrop(event) {
     if (!ready()) {
@@ -114,6 +122,14 @@ export function onDrop(event) {
 
     event.preventDefault();
     event.stopImmediatePropagation();
+
+    const target = imageAt(event.clientX, event.clientY);
+
+    if (target) {
+        replaceImage(target, images[0]);
+        return;
+    }
+
     images.forEach((file, index) =>
         insertImageFile(file, 'float', { x: event.pageX + index * 24, y: event.pageY + index * 24 }),
     );

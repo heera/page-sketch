@@ -6,6 +6,7 @@ import { state } from '../state.js';
 import { root } from '../draw/layer.js';
 import { insertions } from './insert.js';
 import { findTarget, overrideStyle, overrides, pauseOverrides, putText, scheduleOverrideCheck } from './overrides.js';
+import { imageStyle } from './replace-image.js';
 import { showComparing } from '../ui/toolbar.js';
 
 /**
@@ -31,6 +32,7 @@ export function showOriginal(byKey = true) {
     state.comparing = true;
     pauseOverrides(true);
     overrideStyle.media = 'not all';
+    imageStyle.media = 'not all';
     insertions.filter((item) => !item.removed && item.element.isConnected).forEach((item) => item.element.remove());
 
     for (const override of shown.edited) {
@@ -50,6 +52,7 @@ export function showSketch() {
 
     shown = null;
     overrideStyle.media = '';
+    imageStyle.media = '';
     root.classList.toggle('hidden', drawingsHidden);
 
     for (const override of edited) {

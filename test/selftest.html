@@ -1120,6 +1120,187 @@
             }
         });
 
+        // Replace an image: drop onto an <img> or paste onto a selected background; same box; survives a re-render; one undo step.
+        test('dropping or pasting a picture replaces an image in the same box', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const until = async (check) => {
+                for (let i = 0; i < 40 && !check(); i++) {
+                    await wait(50);
+                }
+            };
+            const { start } = await import('/src/main.js');
+            const { state } = await import('/src/state.js');
+            const { undo } = await import('/src/core/history.js');
+            const { buildReport, toMarkdown } = await import('/src/share/report.js');
+            const picture = (width, height, colour) => {
+                const canvas = Object.assign(document.createElement('canvas'), { width, height });
+                const context = canvas.getContext('2d');
+
+                context.fillStyle = colour;
+                context.fillRect(0, 0, width, height);
+
+                return canvas;
+            };
+            const fileOf = (canvas, name) => new Promise((resolve) => canvas.toBlob((blob) => resolve(new File([blob], name, { type: 'image/png' }))));
+            const transferOf = (file) => {
+                const transfer = new DataTransfer();
+
+                transfer.items.add(file);
+
+                return transfer;
+            };
+            const area = document.createElement('div');
+
+            area.style.cssText = 'position:fixed;left:0;top:0;z-index:1000;background:#fff;padding:10px';
+            area.innerHTML = `<img class="hero" alt="hero" style="display:block;width:200px;height:auto">
+                <div class="banner" style="width:150px;height:60px;margin-top:10px">Banner</div>`;
+            area.querySelector('.hero').src = picture(40, 20, '#f00').toDataURL();
+            area.querySelector('.banner').style.backgroundImage = `url(${picture(10, 10, '#0f0').toDataURL()})`;
+            document.body.append(area);
+            start();
+            state.undo.length = 0;
+
+            try {
+                const hero = area.querySelector('.hero');
+
+                await until(() => hero.complete && hero.getBoundingClientRect().height);
+                equal(Math.round(hero.getBoundingClientRect().height), 100, 'starts 200×100: ');
+
+                // Drop a square picture onto the 2:1 image.
+                const rect = hero.getBoundingClientRect();
+                const square = await fileOf(picture(100, 100, '#00f'), 'square.png');
+
+                hero.dispatchEvent(new DragEvent('drop', {
+                    bubbles: true, cancelable: true, composed: true,
+                    clientX: rect.left + 20, clientY: rect.top + 20, dataTransfer: transferOf(square),
+                }));
+                await until(() => /url\(/.test(getComputedStyle(hero).content));
+                equal(/url\("data:image/.test(getComputedStyle(hero).content), true, 'img shows the new picture: ');
+                equal(Math.round(hero.getBoundingClientRect().height), 100, 'same box (not 200×200): ');
+                equal(document.querySelectorAll('.hero, [alt="square.png"]').length, 1, 'not added as a new element: ');
+                equal(state.undo.length, 1, 'one undo step: ');
+                equal(/image replaced with "square.png"/.test(toMarkdown(buildReport())), true, 'notes say replaced: ');
+
+                // A re-render swaps the node for a fresh one; the new picture stays.
+                const fresh = hero.cloneNode(false);
+
+                [...fresh.attributes].filter((item) => item.name.startsWith('data-page-sketch')).forEach((item) => fresh.removeAttribute(item.name));
+                hero.replaceWith(fresh);
+                await until(() => /url\("data:image/.test(getComputedStyle(fresh).content));
+                equal(/url\("data:image/.test(getComputedStyle(fresh).content), true, 'kept after a re-render: ');
+
+                // Drop onto an element with a background image.
+                const banner = area.querySelector('.banner');
+                const before = getComputedStyle(banner).backgroundImage;
+                const box = banner.getBoundingClientRect();
+
+                banner.dispatchEvent(new DragEvent('drop', {
+                    bubbles: true, cancelable: true, composed: true,
+                    clientX: box.left + 10, clientY: box.top + 10, dataTransfer: transferOf(await fileOf(picture(30, 30, '#000'), 'dark.png')),
+                }));
+                await until(() => getComputedStyle(banner).backgroundImage !== before);
+                equal(getComputedStyle(banner).backgroundImage !== before && /url\("data:image/.test(getComputedStyle(banner).backgroundImage), true, 'background replaced: ');
+                equal(getComputedStyle(banner).backgroundSize, 'cover', 'background fills the box: ');
+
+                undo();
+                await wait(50);
+                equal(getComputedStyle(banner).backgroundImage, before, 'undo puts the old background back: ');
+
+                // Paste onto the selected picture. Only where a scripted paste can carry files (Firefox drops them).
+                const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: transferOf(await fileOf(picture(30, 30, '#000'), 'pasted.png')) });
+
+                if (paste.clipboardData?.files.length) {
+                    state.selected = banner;
+                    window.dispatchEvent(paste);
+                    await until(() => getComputedStyle(banner).backgroundImage !== before);
+                    equal(/image replaced with "pasted.png"/.test(toMarkdown(buildReport())), true, 'paste replaces the selected picture: ');
+                }
+            } finally {
+                while (state.undo.length) {
+                    undo();
+                }
+
+                state.selected = null;
+                area.remove();
+            }
+        });
+
+        // Resize from every side: the left and top handles keep the right and bottom edges in place.
+        test('resize handles on all sides; left and top keep the far edge still', async () => {
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+            const { start } = await import('/src/main.js');
+            const { state } = await import('/src/state.js');
+            const { undo } = await import('/src/core/history.js');
+            const others = [...document.body.children].filter((node) => node.style.display !== 'none');
+            const area = document.createElement('div');
+
+            area.style.cssText = 'position:fixed;left:0;top:0;z-index:1000;background:#fff;padding:40px;width:600px';
+            area.innerHTML = `<div class="row" style="display:flex;gap:10px">
+                    <div class="a" style="flex:1;height:80px;background:#eee">A</div>
+                    <div class="b" style="flex:1;height:80px;background:#ddd">B</div>
+                </div>`;
+            others.forEach((node) => (node.style.display = 'none'));
+            document.body.append(area);
+            start();
+            state.undo.length = 0;
+
+            const shadow = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).find((root) => root?.querySelector('.handle'));
+            const drag = async (dir, dx, dy) => {
+                const handle = shadow.querySelector(`.handle[data-dir="${dir}"]`);
+
+                equal(Boolean(handle), true, `${dir} handle exists: `);
+
+                const box = handle.getBoundingClientRect();
+                const x = box.left + 5;
+                const y = box.top + 5;
+
+                handle.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0, pointerId: 7, clientX: x, clientY: y }));
+                handle.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerId: 7, clientX: x + dx, clientY: y + dy }));
+                handle.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 7, clientX: x + dx, clientY: y + dy }));
+                await wait(50);
+            };
+
+            try {
+                const b = area.querySelector('.b');
+
+                state.selected = b;
+                await wait(100);
+
+                const before = b.getBoundingClientRect();
+
+                // 60px wider from the left: the right edge stays, the left edge moves out.
+                await drag('w', -60, 0);
+
+                const wider = b.getBoundingClientRect();
+
+                equal(Math.round(wider.width - before.width), 60, 'width +60: ');
+                equal(Math.round(wider.right), Math.round(before.right), 'right edge still: ');
+                equal(Math.round(wider.left), Math.round(before.left - 60), 'left edge moved: ');
+
+                // 30px taller from the top: the bottom edge stays.
+                await drag('n', 0, -30);
+
+                const taller = b.getBoundingClientRect();
+
+                equal(Math.round(taller.height - before.height), 30, 'height +30: ');
+                equal(Math.round(taller.bottom), Math.round(before.bottom), 'bottom edge still: ');
+                equal(state.undo.length, 2, 'one undo step each: ');
+
+                // The other corners and edges are there too.
+                for (const dir of ['e', 's', 'ne', 'se', 'sw', 'nw']) {
+                    equal(Boolean(shadow.querySelector(`.handle[data-dir="${dir}"]`)), true, `${dir} handle: `);
+                }
+            } finally {
+                while (state.undo.length) {
+                    undo();
+                }
+
+                state.selected = null;
+                area.remove();
+                others.forEach((node) => (node.style.display = ''));
+            }
+        });
+
         // ?report sends each result to the test server's log, for browsers run headless (Firefox).
         // Read once: some tests reset the address, which drops the query.
         const reporting = new URLSearchParams(location.search).has('report');

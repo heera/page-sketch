@@ -6,6 +6,7 @@ import { layerHost } from '../draw/layer.js';
 import { freezeStyle } from './freeze.js';
 import { cutMaskDeclarations } from './cut.js';
 import { reattachInsertions } from './insert.js';
+import { startImages, writeImages } from './replace-image.js';
 import { refreshStylesPanel } from '../ui/styles-panel.js';
 import { uiHost } from '../ui/toolbar.js';
 
@@ -22,6 +23,7 @@ export function startOverrides() {
     overrideStyle = document.createElement('style');
     overrideStyle.id = 'page-sketch-overrides';
     document.documentElement.appendChild(overrideStyle);
+    startImages();
     new MutationObserver(scheduleOverrideCheck).observe(document.documentElement, {
         childList: true,
         characterData: true,
@@ -60,6 +62,8 @@ export function overrideFor(element) {
         // Changes for one state only, e.g. { hover: { color: '#fff' } }; see ELEMENT_STATES.
         states: {},
         cuts: [],
+        // A replaced picture: { url, name, kind, ratio, cover }, see replace-image.js.
+        image: null,
         // How it looked before any change, for "from → to" in shared notes.
         initial: initialLook(element),
         originalStyles: {},
@@ -108,6 +112,7 @@ export function snapshot(override) {
         styles: { ...override.styles },
         states: copyStates(override.states),
         cuts: override.cuts.map((cut) => ({ ...cut })),
+        image: override.image ?? null,
     };
 }
 
@@ -146,7 +151,8 @@ export function isActive(override) {
             override.height !== null ||
             Object.keys(override.styles).length ||
             stateChanges(override).length ||
-            override.cuts.length,
+            override.cuts.length ||
+            override.image,
     );
 }
 
@@ -186,6 +192,7 @@ export function writeOverrides() {
     }
 
     overrideStyle.textContent = rules.join('\n');
+    writeImages();
     refreshStylesPanel();
 }
 
@@ -220,8 +227,9 @@ function layoutDeclarations(override) {
         declarations.push('box-sizing: border-box !important');
     }
 
+    // A basis of 0 (`flex: 1`) would ignore the size: the basis must come from it.
     if (sized && override.flexFixed) {
-        declarations.push('flex-grow: 0 !important', 'flex-shrink: 0 !important');
+        declarations.push('flex-grow: 0 !important', 'flex-shrink: 0 !important', 'flex-basis: auto !important');
     }
 
     if (override.translate) {

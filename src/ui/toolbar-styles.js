@@ -158,11 +158,18 @@ export const TOOLBAR_STYLES = `
         position: absolute; display: none; width: 10px; height: 10px;
         background: #fff; border: 2px solid #3b82f6; border-radius: 2px; pointer-events: auto;
     }
-    .sel.resizable .handle { display: block; }
+    .sel.resizable .handle { display: block; z-index: 1; }
+    /* Clear of the top-left handle. */
+    .sel.resizable .tag { left: 14px; }
     /* Fully outside the edges, so a tiny element is never covered by its own handles. */
+    .handle[data-dir="n"] { top: -14px; left: calc(50% - 5px); cursor: ns-resize; }
     .handle[data-dir="e"] { right: -14px; top: calc(50% - 5px); cursor: ew-resize; }
     .handle[data-dir="s"] { bottom: -14px; left: calc(50% - 5px); cursor: ns-resize; }
+    .handle[data-dir="w"] { left: -14px; top: calc(50% - 5px); cursor: ew-resize; }
+    .handle[data-dir="ne"] { right: -14px; top: -14px; cursor: nesw-resize; }
     .handle[data-dir="se"] { right: -14px; bottom: -14px; cursor: nwse-resize; }
+    .handle[data-dir="sw"] { left: -14px; bottom: -14px; cursor: nesw-resize; }
+    .handle[data-dir="nw"] { left: -14px; top: -14px; cursor: nwse-resize; }
     .tag {
         position: absolute; top: -20px; left: -2px; padding: 3px 5px; border-radius: 3px; white-space: nowrap;
         background: #2563eb; color: #fff; font: 10px/1 ui-monospace, Menlo, monospace;

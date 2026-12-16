@@ -11,7 +11,7 @@ import { findTarget, isActive, overrideFor, overrides, snapshot, stateChanges, w
 import { PANEL_STYLES } from './styles-panel-styles.js';
 import { buildReport } from '../share/report.js';
 import { copyText } from '../util/dom.js';
-import { contrastOf } from '../util/contrast.js';
+import { contrastOf, gradientTextColors } from '../util/contrast.js';
 import { measureOnScreen, measuredContrast } from '../page/measure-contrast.js';
 import { canCapture } from '../export/png.js';
 import { collectPalette } from '../page/palette.js';
@@ -457,7 +457,9 @@ function fillRow(row, computed, authored) {
     const input = row.querySelector('.value');
     const color = row.querySelector('.color');
     const changed = property in authored;
-    const value = changed ? authored[property] : computed.getPropertyValue(property);
+    // Gradient text: its colour is see-through, the letters show the gradient.
+    const gradient = property === 'color' && !changed && shownFor ? gradientTextColors(shownFor) : null;
+    const value = changed ? authored[property] : gradient ? `gradient: ${gradient.join(' → ')}` : computed.getPropertyValue(property);
 
     row.classList.toggle('changed', changed);
 
@@ -467,7 +469,7 @@ function fillRow(row, computed, authored) {
 
     if (color && ui.activeElement !== color) {
         // What was set, when something was: the page may still be animating to it.
-        color.value = toHex(changed ? resolveColor(authored[property]) : computed.getPropertyValue(property));
+        color.value = toHex(changed ? resolveColor(authored[property]) : gradient?.[0] ?? computed.getPropertyValue(property));
     }
 
     if (busy) {

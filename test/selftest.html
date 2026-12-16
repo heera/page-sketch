@@ -854,7 +854,7 @@
             const outer = document.createElement('div');
 
             outer.style.cssText = 'background: rgb(255, 255, 255); padding: 10px';
-            outer.innerHTML = '<h1 style="margin: 0; font-size: 40px">Sheikh <span class="grad" style="background: linear-gradient(115deg, rgb(0, 0, 0), rgb(200, 120, 60)); -webkit-background-clip: text; background-clip: text; color: transparent">Heera</span></h1>';
+            outer.innerHTML = '<h1 style="margin: 0; font-size: 40px">Sheikh <span class="grad" style="background: linear-gradient(115deg, rgb(200, 120, 60), rgb(0, 0, 0)); -webkit-background-clip: text; background-clip: text; color: transparent">Heera</span></h1>';
             document.body.append(outer);
 
             const text = outer.querySelector('.grad');
@@ -888,6 +888,12 @@
                 equal(line.textContent.replace(/\s+/g, ' ').trim(), `contrast Aa ${(Math.floor(lighter * 10) / 10).toFixed(1)}:1 AA ✓ AAA ✗`, 'panel line: ');
                 equal(sample.style.backgroundImage.includes('linear-gradient'), true, 'the sample is painted with the gradient: ');
                 equal(/gradient/i.test(line.title), true, 'the tip says it is gradient text: ');
+
+                // The colour row shows the gradient's colours, not transparent black.
+                const colorRow = panelRoot.querySelector('.panel .row[data-property="color"]');
+
+                equal(colorRow.querySelector('.value').value, 'gradient: rgb(200, 120, 60) → rgb(0, 0, 0)', 'colour row: ');
+                equal(colorRow.querySelector('.color').value, '#c8783c', 'the picker starts at the gradient\'s first colour: ');
             } finally {
                 state.selected = null;
                 outer.remove();

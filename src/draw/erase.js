@@ -19,7 +19,15 @@ export function eraseUnderPointer(event) {
     if (owner && notes.has(owner)) {
         removeNote(notes.get(owner));
     } else if (owner && labels.has(owner)) {
-        owner.remove();
+        // An arrow's or box's message is part of that drawing: both go, never a bare arrow.
+        const drawing = labels.get(owner).shape;
+
+        if (drawing?.isConnected) {
+            removeShape(drawing);
+        } else {
+            owner.remove();
+        }
+
         record();
     } else if (shape) {
         removeShape(shape);

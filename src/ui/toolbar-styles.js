@@ -50,7 +50,8 @@ export const TOOLBAR_STYLES = `
     .swatch .palette .outline { fill: none; stroke: #d4d4d8; stroke-width: 1.6; stroke-linejoin: round; }
     .swatch .palette circle { fill: #71717a; }
     .swatch .palette .dot { stroke: #18181b; stroke-width: .8; }
-    .swatch input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+    /* Exactly the swatch's box: a colour input is 50px wide by itself and would cover half of Undo. */
+    .swatch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
     .count { font-size: 11px; color: #a1a1aa; }
     .status {
         display: flex; flex-direction: column; gap: 5px; padding: 0 10px 8px; color: #a1a1aa;

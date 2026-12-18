@@ -203,3 +203,10 @@ when the text is removed + Delete in the Cut tool (d85079b), page scripts hear n
 Then: Screen sizes Edit is off until Page Sketch runs in the frame (sites that refuse frames, loading, tool failed).
 2026-12-17: 1.4.0 live on Chrome. User decided to skip a separate 1.5.0 and submit 1.6.0 (has both). Version bumped,
 PRIVACY.md, README and store-listing.md (release + reviewer notes, permission reasons) updated.
+
+## 2026-12-18: three bug fixes after 1.6.0 (not released)
+
+- Record screen: MP4 (H.264) from Chrome's MediaRecorder cannot be played when the picture changes size mid-video, and the "sharing this tab" bar does that right after the start. MP4 is now recorded from a fixed-size copy (MediaStreamTrackProcessor → canvas, first frame's size, max 1920 wide); without that API WebM is used (copes with size changes).
+- The hidden colour input was 50px wide in a 30px swatch and covered the left of Undo: a click there opened the colour picker.
+- Eraser on an arrow's or box's message removed only the text; it now removes the drawing with it.
+- Self-test 71/71 Chrome + headless Firefox; the 3 new tests fail on dfeee37.

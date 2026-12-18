@@ -23,6 +23,90 @@ let chunks = [];
 let startedAt = 0;
 let ticker = 0;
 let badge = null;
+let stopCopy = null;
+
+/**
+ * The widest video made, in px; a Retina screen captures at twice its size, which only makes the file big.
+ */
+const MAX_WIDTH = 1920;
+
+/**
+ * Whether frames can be copied at one size as they come (Chrome); elsewhere WebM is used.
+ */
+function canKeepSize() {
+    // @ts-ignore: Chrome's MediaStreamTrackProcessor, not in the DOM types yet
+    return typeof MediaStreamTrackProcessor === 'function' && typeof HTMLCanvasElement.prototype.captureStream === 'function';
+}
+
+/**
+ * A copy of the captured stream whose picture keeps the size of the first frame
+ * (at most MAX_WIDTH wide, even sides as H.264 wants): later frames of another
+ * size are scaled to fit, centred on black. The sound goes along unchanged.
+ * Frames come from the track itself, not a timer, so they keep coming when the tab is hidden.
+ *
+ * @param {MediaStream} input
+ * @returns {Promise<MediaStream>}
+ */
+export async function fixedSize(input) {
+    const track = input.getVideoTracks()[0];
+    // @ts-ignore: Chrome's MediaStreamTrackProcessor
+    const reader = new MediaStreamTrackProcessor({ track }).readable.getReader();
+    const canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    let running = true;
+
+    const draw = (frame) => {
+        const width = frame.displayWidth;
+        const height = frame.displayHeight;
+
+        if (!canvas.width) {
+            const scale = Math.min(1, MAX_WIDTH / width);
+
+            canvas.width = Math.round((width * scale) / 2) * 2;
+            canvas.height = Math.round((height * scale) / 2) * 2;
+        }
+
+        const fit = Math.min(canvas.width / width, canvas.height / height);
+        const w = width * fit;
+        const h = height * fit;
+
+        context.fillStyle = '#000';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(frame, (canvas.width - w) / 2, (canvas.height - h) / 2, w, h);
+    };
+
+    // The first frame sets the size before the recorder starts.
+    const first = await reader.read();
+
+    if (first.value) {
+        draw(first.value);
+        first.value.close();
+    }
+
+    (async () => {
+        while (running) {
+            const { value, done } = await reader.read().catch(() => ({ value: null, done: true }));
+
+            if (done) {
+                break;
+            }
+
+            draw(value);
+            value.close();
+        }
+    })();
+
+    const output = canvas.captureStream(30);
+
+    input.getAudioTracks().forEach((item) => output.addTrack(item));
+    stopCopy = () => {
+        running = false;
+        reader.cancel().catch(() => {});
+        output.getTracks().forEach((item) => item.stop());
+    };
+
+    return output;
+}
 
 export function isRecording() {
     return Boolean(recorder);
@@ -57,9 +141,14 @@ export async function toggleRecording() {
         return;
     }
 
-    const type = TYPES.find((item) => MediaRecorder.isTypeSupported(item)) ?? '';
+    const steady = canKeepSize();
+    const type = TYPES.find((item) => (steady || !item.includes('mp4')) && MediaRecorder.isTypeSupported(item)) ?? '';
+    // MP4 (H.264) breaks for good when the frame size changes mid-video, and it does: the browser's
+    // "sharing this tab" bar shrinks the tab right after the start, a window gets resized. So MP4 is
+    // made from a copy of the video at one fixed size; WebM copes with size changes by itself.
+    const source = type.includes('mp4') ? await fixedSize(stream) : stream;
 
-    recorder = new MediaRecorder(stream, type ? { mimeType: type, videoBitsPerSecond: 5_000_000 } : {});
+    recorder = new MediaRecorder(source, type ? { mimeType: type, videoBitsPerSecond: 5_000_000 } : {});
     chunks = [];
     recorder.addEventListener('dataavailable', (event) => event.data.size && chunks.push(event.data));
     recorder.addEventListener('stop', finish);
@@ -83,6 +172,8 @@ function finish() {
     const name = `page-sketch-recording-${new Date().toISOString().slice(0, 16).replace(/[T:]/g, '-')}.${type.includes('mp4') ? 'mp4' : 'webm'}`;
 
     stream.getTracks().forEach((track) => track.stop());
+    stopCopy?.();
+    stopCopy = null;
     recorder = null;
     stream = null;
     chunks = [];

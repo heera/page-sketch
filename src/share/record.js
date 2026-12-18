@@ -54,12 +54,15 @@ export async function fixedSize(input) {
     const canvas = document.createElement('canvas');
     const context = canvas.getContext('2d');
     let running = true;
+    let sized = false;
 
     const draw = (frame) => {
         const width = frame.displayWidth;
         const height = frame.displayHeight;
 
-        if (!canvas.width) {
+        // A new canvas is 300×150, so the first frame sets the size, not "no size yet".
+        if (!sized) {
+            sized = true;
             const scale = Math.min(1, MAX_WIDTH / width);
 
             canvas.width = Math.round((width * scale) / 2) * 2;

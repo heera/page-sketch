@@ -39,10 +39,15 @@ Change
 - Works on React, Vue and other apps: changes stay when the page re-renders.
 
 Check
-- Screen sizes: your changes on phones, tablets (portrait or landscape), laptops or any width, live next to the page.
+- Screen sizes: your changes on phones, tablets (portrait or landscape), laptops or any width, live next to the page. Edit there too: those changes apply only at that width and narrower.
 - Text contrast (WCAG AA/AAA) against what is really behind the text, also over photos.
 - Stress test: long text, long words, empty text or right to left, to see where a layout breaks.
 - Hold O to see the page as it was, let go to see your change.
+
+Keep
+- Keep your changes on a site: hide a banner, enlarge the text, change a colour, and the site opens that way on every visit, with Page Sketch closed.
+- You choose which changes, and whether they apply to the whole site or one page.
+- Pause, look at the original, undo one change or restore the site at any time from the extension icon.
 
 Explain
 - Arrows, boxes, freehand and notes that point at what you mean, in thin, normal or bold lines.
@@ -60,15 +65,18 @@ Share
 
 Private by design
 - Your sketch is saved only in your browser, per page, and comes back when you reopen the tool.
+- It runs only when you open it, and on the sites you chose to keep changes on. The browser asks you for each one.
 - Nothing is sent anywhere. No account, no tracking. Recordings and pictures are saved straight to your computer.
 
 Built for my own work. Shared with everyone, free.
 
-**Single purpose (for review):** Preview and communicate visual changes to the current web page.
+**Single purpose (for review):** Make visual changes to the web page the user is on, to preview, share or keep them.
 
 **Permission reasons (for review):**
 - activeTab, scripting: inject the editor into the tab when the user clicks the icon or presses the shortcut.
-- storage, unlimitedStorage: keep the user's sketch for a page after reload, including images they dropped in.
+- storage, unlimitedStorage: keep the user's sketch for a page after reload, including images they dropped in, and the changes they chose to keep on a site.
+- contextMenus: the right-click menu on the extension's own icon only (pause kept changes, show the original for 10 seconds, manage kept sites). Adds nothing to page menus.
+- Host permission (optional, http/https): never asked at install. Asked for one site at a time, when the user picks "Keep on this site", so the visual changes they made there can be applied again when they next open that site. The script is registered only for those sites, reads the page only to find the changed elements, and sends nothing. The permission is removed when the user restores the original site.
 
 **Assets:** in `store/shots/`, made from a made-up product page (`store/demo.html` + `store/scenes.js`)
 with headless Chrome; every edit in them goes through the tool's own code.
@@ -85,6 +93,22 @@ Re-render a screenshot (test server running): `"/Applications/Google Chrome.app/
 --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,800 --virtual-time-budget=4000
 --screenshot=store/shots/2-explain.png http://127.0.0.1:8765/store/demo.html#explain`. Render `#plain` → before.png
 and `#after` → after.png before `#share` and `#agent`. Use a fresh `--user-data-dir` each run (a reused one caches scenes.js).
+
+## 1.6.0 release notes (Chrome "What's new" / AMO "Release notes"; includes 1.5.0, which was never released)
+
+- Keep on this site (More menu): your changes stay on every visit, with Page Sketch closed. Choose the changes, and the whole site or one page.
+- Right-click the icon to pause kept changes, see the original for 10 seconds, or manage all kept sites (versions, export, import, restore).
+- Edit at a screen size: edit inside the Screen sizes panel; the changes apply only at that width and narrower.
+- The share file shows a picture of the page at each width you edited.
+- Better on busy sites: pages no longer open previews while you pick, keys stay with the text you edit, embedded videos and maps can be selected, gradient text shows its colours.
+- Nothing new is asked at install. Your browser asks for a site only when you keep changes on it.
+
+AMO reviewer note (1.6.0): new optional_host_permissions (http/https) and contextMenus. Host access is requested for one
+origin at a time, from a click on Allow in keep-allow.html, after the user chooses More → Keep on this site. background.js then
+registers keep.js with scripting.registerContentScripts for exactly the kept and allowed sites; it applies the user's
+own saved changes from storage.local. "Restore original site" deletes them, unregisters the script and removes the permission.
+To test: open any site, click the icon, change an element, More → Keep on this site → Keep → Allow, reload.
+Nothing is sent off the device; no remote code.
 
 ## 1.4.0 release notes (Chrome "What's new" / AMO "Release notes")
 

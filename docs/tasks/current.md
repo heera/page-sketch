@@ -201,3 +201,5 @@ when the text is removed + Delete in the Cut tool (d85079b), page scripts hear n
 54/54 Chrome + Firefox, add-on check passes. Open: Stack Overflow logs "microphone not allowed" when recording starts
 (we ask for tab audio; recording itself unverified there). X: one drag jumped ~800 px once, not reproduced. Site harness: scratchpad (not in repo), see sites-check/features-check.
 Then: Screen sizes Edit is off until Page Sketch runs in the frame (sites that refuse frames, loading, tool failed).
+2026-12-17: 1.4.0 live on Chrome. User decided to skip a separate 1.5.0 and submit 1.6.0 (has both). Version bumped,
+PRIVACY.md, README and store-listing.md (release + reviewer notes, permission reasons) updated.

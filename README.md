@@ -69,6 +69,14 @@ While any tool except Interact is on, the page's scripts do not hear the pointer
 cannot open previews or popups over what you point at (a video preview over its card, say); CSS
 hover effects still show.
 
+## Keep your changes on a site
+
+More (⋯) → **Keep on this site…**: pick the changes to keep, for the whole site or only this page. The browser
+asks once to let Page Sketch run on that site, and from then on the site opens the way you left it, with the
+tool closed. Nothing is added to the page: the icon shows a badge with the number of kept changes. Right-click
+the icon to pause them, see the original for 10 seconds, or open **Manage kept sites** (undo one change, earlier
+versions, restore, export and import). Drawings, notes and blur are not kept.
+
 ## Saved sketches and help
 
 - Your sketch is saved in this browser for each page and comes back when you open the tool there again.

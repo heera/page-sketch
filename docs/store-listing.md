@@ -94,6 +94,22 @@ Re-render a screenshot (test server running): `"/Applications/Google Chrome.app/
 --screenshot=store/shots/2-explain.png http://127.0.0.1:8765/store/demo.html#explain`. Render `#plain` → before.png
 and `#after` → after.png before `#share` and `#agent`. Use a fresh `--user-data-dir` each run (a reused one caches scenes.js).
 
+## 1.6.1 release notes (Chrome "What's new" / AMO "Release notes"; replaces 1.6.0, which was withdrawn before review, so it carries its notes)
+
+- Keep on this site (More menu): your changes stay on every visit, with Page Sketch closed. Choose the changes, and the whole site or one page.
+- Right-click the icon to pause kept changes, see the original for 10 seconds, or manage all kept sites (versions, export, import, restore).
+- Edit at a screen size: edit inside the Screen sizes panel; the changes apply only at that width and narrower.
+- The share file shows a picture of the page at each width you edited.
+- Better on busy sites: pages no longer open previews while you pick, keys stay with the text you edit, embedded videos and maps can be selected, gradient text shows its colours.
+- Fixed: screen recordings that would not play when the tab changed size while recording (the browser's "sharing this tab" bar does that). Videos are now at most 1920 px wide, so files are much smaller.
+- Fixed: a click on the left part of Undo opened the colour picker.
+- Fixed: erasing an arrow's or box's message now removes the drawing with it.
+- Nothing new is asked at install. Your browser asks for a site only when you keep changes on it.
+
+AMO reviewer note (1.6.1): same as 1.6.0 below (optional_host_permissions + contextMenus for Keep on this site), plus
+recording fixes in src/share/record.js (MediaStreamTrackProcessor → canvas → MediaRecorder, all local; the video is saved
+as a download, nothing is uploaded). 1.6.0 was disabled by the developer before review; please review 1.6.1 instead.
+
 ## 1.6.0 release notes (Chrome "What's new" / AMO "Release notes"; includes 1.5.0, which was never released)
 
 - Keep on this site (More menu): your changes stay on every visit, with Page Sketch closed. Choose the changes, and the whole site or one page.

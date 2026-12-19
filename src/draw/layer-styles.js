@@ -18,7 +18,7 @@ export const LAYER_STYLES = `
     .other-screen { display: none !important; }
     .cut-preview.pending { stroke-width: 2; animation: march .6s linear infinite; }
     @keyframes march { to { stroke-dashoffset: -9; } }
-    .shape-outline { pointer-events: none; }
+    .shape-outline { pointer-events: all; cursor: move; }
     .capturing .shape-outline, .capturing .shape-handle { display: none; }
     .shape-handle { fill: #fff; stroke: #3b82f6; stroke-width: 2; pointer-events: all; cursor: grab; }
     .drawing .capture { pointer-events: auto; cursor: crosshair; }

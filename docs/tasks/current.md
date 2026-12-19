@@ -210,3 +210,29 @@ PRIVACY.md, README and store-listing.md (release + reviewer notes, permission re
 - The hidden colour input was 50px wide in a 30px swatch and covered the left of Undo: a click there opened the colour picker.
 - Eraser on an arrow's or box's message removed only the text; it now removes the drawing with it.
 - Self-test 71/71 Chrome + headless Firefox; the 3 new tests fail on dfeee37.
+
+## 2026-12-19: 1.7.0 built (not committed; waiting for the author's review)
+
+- Copy before/after picture: src/share/before-after.js (visible area, after first, then the original; blur on both; refuses when both shots are the same). Checked in a real Chrome extension build with real screenshots.
+- Demo page: demo/ (GitHub Pages from main, `.nojekyll`); guide.js ticks the four steps. Firefox says "coming soon" there: change it when the add-on is public.
+- Welcome card: three steps, AI agent first, demo link. Long steps stay in the ? menu.
+- Store: new name, description, promo line; shots renumbered in upload order. Zips 1.7.0 built. docs/store-listing-draft.md is merged into store-listing.md.
+- Self-test 75/75 headless Firefox and headless Chrome (1600×1300), add-on check passes; the 4 new tests fail on d86c78c. In a short headless Chrome window (1400×900) the blur test fails, also on d86c78c: the same test passes in a tall window, so use one.
+- React 19 source hints named the line of the dev server's converted code (Hero.jsx:23 in a 9-line file). Now the file and component only. The old self-test expected that wrong line; changed with the author's OK.
+
+Battle test of 1.7.0 (12-19), all uncommitted. Self-test 112/112 in Firefox and Chrome (1600×1300); new tests
+fail on the code before each fix. Fixed on the way:
+- Pictures: one lock while they are taken (`whileTakingPictures`), Esc or closing stops them; 10 s limit on a
+  screenshot; saved as a file where copying is not allowed; only panels around a change must stand still.
+- Blur (`draw/blur-cover.js`): pins the letters, not the box around them, and covers them wherever they go in the
+  original, in full-page pictures and in the screen sizes frame; a width picture is left out when something
+  blurred is not found there.
+- Cut out (`page/under.js`): everything under the shape, as the smallest element holding it; several when only the
+  page holds them. An element selected by hand is still cut alone. Nothing is selected after a cut.
+- Shape and line choices close after a pick, when drawing starts and when the mouse leaves.
+- Drawings: double-click (also in the arrow, box and circle tools) or Enter in Select writes their text; a drag anywhere
+  inside the frame of the selected one moves it.
+- Keyboard: a press on the page ends typing in our texts (`leaveOurFields`); a page field or frame no longer keeps the
+  keys while a tool is on; ⌘Z is the sketch's unless there is typing to take back; held keys do not type.
+Not explained: one Chrome recording that did not play (0.0 s), not seen again in 40+ tries; one hung picture on
+heera.it before the time limit existed, not seen again.

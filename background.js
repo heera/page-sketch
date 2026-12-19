@@ -70,13 +70,32 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return false;
     }
 
-    chrome.tabs
-        .captureVisibleTab(sender.tab.windowId, { format: 'png' })
+    captureTab(sender.tab)
         .then((dataUrl) => sendResponse({ dataUrl }))
         .catch((error) => sendResponse({ error: error.message }));
 
     return true;
 });
+
+/**
+ * A screenshot shows the tab in front, whichever that is: only when it is the
+ * one that asked, before and after, so another tab never ends up in a picture.
+ */
+async function captureTab({ id, windowId }) {
+    const inFront = async () => {
+        if (!(await chrome.tabs.get(id)).active) {
+            throw new Error('stay on this tab until the picture is done');
+        }
+    };
+
+    await inFront();
+
+    const dataUrl = await chrome.tabs.captureVisibleTab(windowId, { format: 'png' });
+
+    await inFront();
+
+    return dataUrl;
+}
 
 /*
  * Keep my changes (decision 008). A site's kept look lives in storage under

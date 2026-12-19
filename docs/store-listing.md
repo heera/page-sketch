@@ -1,72 +1,66 @@
 # Chrome Web Store listing (draft)
 
-**Name (manifest, ≤ 75 chars; Firefox ≤ 45):** Page Sketch: Edit & Share Any Page (shortened in 1.4.0 so it fits one line on the store page)
+**Name (manifest, ≤ 75 chars; Firefox ≤ 45):** Page Sketch: Live Page Editor for Devs & AI (since 1.7.0)
 
 **Tagline (the author's own line):** Built for my own work. Shared with everyone, free.
 
 **Short description (manifest, ≤ 132 chars):**
-Change any web page live, check it on a phone, mark it up, blur and record it, then hand it to a developer or AI agent.
+Edit any web page live, then copy the changes as a task for your AI coding agent or notes for a developer. No account, no tracking.
 
 **Category:** Developer Tools
 
 **Description:**
 
-Show the change instead of describing it.
+Change the page in your browser. Let your AI agent or developer change the code.
 
-Built for my own work. Shared with everyone, free.
+Page Sketch lets you edit any web page right where it is: move things, restyle them, rewrite the text. Then copy your changes as a ready task for Claude Code, Cursor or Copilot, or as clear notes for a developer.
 
-Page Sketch lets you change any web page right where it is, then share exactly what you mean.
-No DevTools, no design file, no code. Your changes are visible only to you.
+No DevTools, no design file, no code. Free, with no account and no tracking.
 
-What people use it for
-- Show a design idea on the live site: move, resize, reorder, restyle, rewrite, swap images.
-- Hand a change to a developer: every change as from → to, with where to find it in the code.
-- Let an AI coding agent build it: a ready task for Claude Code, Cursor or Copilot.
-- Check it on a phone, tablet or laptop before anyone writes code.
-- Report a bug: arrows and notes on the spot, private details blurred, a picture or a screen recording.
-- Give feedback on a client's or any other site, with one file anyone can open.
-- Try headlines, buttons and product images for a landing page.
-- Check contrast and how the layout holds up with long, empty or right-to-left text.
+New here? The welcome card links to a demo page with four short steps.
 
-Change
-- Select anything and drag it, resize it from any side, or edit its text. Dragging snaps to nearby edges and shows the gaps in px; hold Alt to measure.
-- Reorder: Shift+drag puts an element before or after another, and the layout closes the gap.
-- Styles panel: colours (with an eyedropper), sizes, spacing and fonts, also for hover, focus and pressed.
-- The page's own palette: its colour variables, colours and fonts, one click to apply.
-- Add buttons, cards, images or your own HTML; copy and paste elements. A block dropped into a row of columns becomes one more equal column.
-- Replace an image: drop or paste a picture onto it.
-- Cut out part of an element with a rectangle, circle or free shape.
-- Works on React, Vue and other apps: changes stay when the page re-renders.
+How it works
+1. Open a page and click the Page Sketch icon.
+2. Change what you want: drag, resize, restyle, or double-click text to edit it.
+3. Choose "Copy for AI agent" and paste it into your coding tool, or save a share file for a person.
 
-Check
-- Screen sizes: your changes on phones, tablets (portrait or landscape), laptops or any width, live next to the page. Edit there too: those changes apply only at that width and narrower.
-- Text contrast (WCAG AA/AAA) against what is really behind the text, also over photos.
-- Stress test: long text, long words, empty text or right to left, to see where a layout breaks.
-- Hold O to see the page as it was, let go to see your change.
+For your AI coding agent
+- Every change is written as from → to, with a selector to find the element.
+- Colours use the page's own colour variables where they match.
+- On development builds of React, Vue and Svelte, it can also name the component and source file (on Angular, the component).
 
-Keep
-- Keep your changes on a site: hide a banner, enlarge the text, change a colour, and the site opens that way on every visit, with Page Sketch closed.
-- You choose which changes, and whether they apply to the whole site or one page.
-- Pause, look at the original, undo one change or restore the site at any time from the extension icon.
+For developers, clients and teammates
+- Share file: one page anyone can open in a browser, with before/after pictures, numbered changes, your notes and the CSS. They don't need the extension.
+- Copy notes: the same changes as text for an issue, pull request or chat.
+- Before/after picture: the original and your version side by side, ready to paste.
+- Pictures of the visible area, the full page or one element.
+- Screen recording of the tab while you work.
 
-Explain
-- Arrows, boxes, freehand and notes that point at what you mean, in thin, normal or bold lines.
-- Blur private details: names, emails and numbers stay hidden in every picture and recording.
-- Undo and redo every step; Reset goes back to the original page in one step.
+Edit the live page
+- Drag, resize and reorder elements. Edges snap, and gaps show in px.
+- Change colours, sizes, spacing and fonts, also for hover, focus and pressed.
+- Pick from the page's own colours and fonts.
+- Replace images, and add buttons, cards or your own HTML.
+- Your changes stay when a React or Vue app re-renders.
+- Hold O to see the original page. Undo any step.
 
-Share
-- Save a share file: one page anyone can open in a browser, with before/after pictures, numbered changes,
-  your notes and the CSS.
-- Copy notes: what changed (from → to, with a selector to find it), ready for an issue, PR or chat.
-  On dev builds of React, Vue, Svelte and Angular it also names the component and source file.
-- Copy for AI agent: the same changes written as a task for Claude Code, Cursor or Copilot, using the page's own colour tokens.
-- Record screen: a video of the tab with every edit and drawing you make while it runs. No extra permission: the browser asks what to share.
-- Pictures: the visible area, the full page (also long pages and scrolling panels) or one element.
+Check it before anyone writes code
+- See your changes at phone, tablet and laptop widths, and edit for just that width and narrower.
+- Check text contrast (WCAG AA/AAA), also over photos.
+- Try long, empty or right-to-left text to see where the layout breaks.
+
+Point at what you mean
+- Add arrows, boxes, freehand drawings and notes.
+- Blur names, emails and other private details before you share.
+
+Keep your changes on a site
+- Hide a banner or enlarge the text, and the site looks that way each time you visit.
+- Pause it, undo one change or restore the original from the extension icon.
 
 Private by design
-- Your sketch is saved only in your browser, per page, and comes back when you reopen the tool.
-- It runs only when you open it, and on the sites you chose to keep changes on. The browser asks you for each one.
-- Nothing is sent anywhere. No account, no tracking. Recordings and pictures are saved straight to your computer.
+- Your sketches stay in your browser. Page Sketch doesn't send them anywhere.
+- It runs only when you open it, and on sites where you chose to keep changes. Your browser asks you about each of those sites.
+- Pictures, recordings and share files are saved straight to your computer.
 
 Built for my own work. Shared with everyone, free.
 
@@ -80,9 +74,9 @@ Built for my own work. Shared with everyone, free.
 
 **Assets:** in `store/shots/`, made from a made-up product page (`store/demo.html` + `store/scenes.js`)
 with headless Chrome; every edit in them goes through the tool's own code.
-- 1280×800 screenshots, in upload order (1.4.0): `1-change.png` (styles panel, edited button), `2-screens.png`
-  (Screen sizes, phone), `3-explain.png` (box, arrow, labels, note, blurred email), `4-share.png` (the share file),
-  `5-agent.png` (Copy for AI agent output beside the sketch). Older extras: `add.png` (Add menu), `help.png` (? menu).
+- 1280×800 screenshots, in upload order (1.7.0): `1-change.png` (styles panel, edited button), `2-agent.png`
+  (Copy for AI agent output beside the sketch), `3-share.png` (the share file), `4-screens.png` (Screen sizes, phone),
+  `5-explain.png` (box, arrow, labels, note, blurred email). Older extras: `add.png` (Add menu), `help.png` (? menu).
   `before.png`/`after.png` are only the pictures inside the share file (and the agent shot).
 - 440×280 promo tile: `promo-440x280.png` (from `store/promo.html`).
 - Upload zip: `bin/package.sh` → `dist/page-sketch-<version>.zip` (manifest, background, loader, PNG icons, src/ only).
@@ -91,8 +85,36 @@ with headless Chrome; every edit in them goes through the tool's own code.
 
 Re-render a screenshot (test server running): `"/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 --headless=new --hide-scrollbars --force-device-scale-factor=1 --window-size=1280,800 --virtual-time-budget=4000
---screenshot=store/shots/2-explain.png http://127.0.0.1:8765/store/demo.html#explain`. Render `#plain` → before.png
+--screenshot=store/shots/5-explain.png http://127.0.0.1:8765/store/demo.html#explain`. Render `#plain` → before.png
 and `#after` → after.png before `#share` and `#agent`. Use a fresh `--user-data-dir` each run (a reused one caches scenes.js).
+
+## 1.7.0 release notes (Chrome "What's new" / AMO "Release notes")
+
+- Copy before/after picture (Share & export): the original page and your version side by side in one picture, ready to paste into a chat, an issue or a pull request. Blurred details stay blurred on both sides.
+- A demo page to practise on, linked from the welcome card: open the tool, move a card, change a button, and see what your AI agent gets.
+- A shorter welcome card.
+- New name: Page Sketch: Live Page Editor for Devs & AI.
+- Safer blur: blurred details stay covered when the original page, a fixed header, a scrolling panel or the phone preview shows them somewhere else, also in share files.
+- The toolbar fits narrow windows: its buttons wrap onto a second row.
+- On pages that do not allow copying pictures (http:// sites, some strict ones), the picture is saved as a file instead.
+- Cut out now takes everything inside the shape, text and photo together, and works again right away in another place.
+- The shape and line choices close once you pick one or start drawing, and open again when you point at the tool.
+- Double-click a drawing (or press Enter on it) to write or change its text, also when you skipped it at first.
+- A selected drawing moves when you drag anywhere inside its frame.
+- Undo, redo and the other shortcuts work right after drawing or writing, without clicking the toolbar first.
+- Fixed: comparing with the original could change the text of the element after an edited duplicate.
+- Fixed: the "before" picture could catch a button halfway through its colour transition, or stop early when the window lost focus.
+- Fixed: on React 19 development builds, source hints could show a wrong line number. They now name the file and component only.
+- No new permissions.
+
+On Firefox, if 1.6.1 was never published, add its notes below these.
+
+AMO reviewer note (1.7.0): permissions are the same as in 1.6.1 (optional_host_permissions + contextMenus for Keep on this
+site, see the 1.6.0 note). New code: src/share/before-after.js takes two screenshots of the visible tab with
+tabs.captureVisibleTab, joins them on a canvas and writes the picture to the clipboard, all locally. The welcome card has a plain
+link to https://heera.github.io/page-sketch/demo/, a static practice page; it opens only on a click and the add-on loads nothing
+from it. No build step: the zip holds the source as written.
+To test: open any site, click the icon, move an element, Share & export → Copy before/after picture, paste it somewhere.
 
 ## 1.6.1 release notes (Chrome "What's new" / AMO "Release notes"; replaces 1.6.0, which was withdrawn before review, so it carries its notes)
 

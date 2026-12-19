@@ -5,12 +5,12 @@
  */
 import { state } from '../state.js';
 import { boxInCapture, captureFullPageDetailed } from '../export/png.js';
-import { showOriginal, showSketch } from '../page/compare.js';
+import { whileTakingPictures } from '../page/compare.js';
 import { showToast } from '../ui/toolbar.js';
 import { buildReport, isEmpty, toMarkdown } from './report.js';
 import { renderShareFile } from './share-template.js';
 import { widthShots, widthsIn } from './width-shots.js';
-import { nextFrames, wait } from '../util/dom.js';
+import { wait } from '../util/dom.js';
 
 /**
  * Above this, the "before" picture is left out to keep the file easy to send.
@@ -35,15 +35,20 @@ export async function saveShareFile() {
     try {
         state.selected = null;
 
-        const after = await captureFullPageDetailed('image/webp');
-        const markers = markersFor(report, after);
         const changesPage = report.changes.length > 0 || report.additions.length > 0;
-        let before = null;
+        const { after, markers, before } = await whileTakingPictures(async (showOriginal) => {
+            const after = await captureFullPageDetailed('image/webp');
+            const markers = markersFor(report, after);
 
-        if (changesPage) {
+            if (!changesPage) {
+                return { after, markers, before: null };
+            }
+
+            showOriginal();
             await wait(BETWEEN_CAPTURES);
-            before = await captureBefore();
-        }
+
+            return { after, markers, before: await captureFullPageDetailed('image/webp') };
+        });
 
         const sizes = await picturesPerWidth(report);
         const afterUrl = await toDataUrl(after.blob);
@@ -124,26 +129,6 @@ function markersFor(report, capture) {
     report.additions.forEach((addition, index) => place('+', `a${index + 1}`, addition.element));
 
     return markers;
-}
-
-/**
- * The page as it was (see page/compare.js); put back afterwards, also on
- * failure, unless the person was already looking at the original.
- */
-export async function captureBefore() {
-    const wasComparing = state.comparing;
-
-    showOriginal();
-
-    try {
-        await nextFrames(2);
-
-        return await captureFullPageDetailed('image/webp');
-    } finally {
-        if (!wasComparing) {
-            showSketch();
-        }
-    }
 }
 
 function toDataUrl(blob) {

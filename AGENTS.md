@@ -21,9 +21,12 @@ freeze menus/tooltips, export PNG. No build step.
   - `ui/help.js`: tooltips (`describe()` on every toolbar button), the ? menu and the one-time welcome card.
   - `share/`: report.js (changes in words: name, selector, from → to; notes and their targets; CSS),
     notes.js (Copy notes), record.js (Record screen: getDisplayMedia + MediaRecorder in the content script, no permission; MP4 if supported, else WebM; `recording.save` is swapped in tests), share-file.js + share-template.js (the self-contained .html share file),
+    before-after.js (Copy before/after picture: the visible area, original left, sketch right),
     source.js (component + file of an element, asked from `page-world/sources.js`, decision 007).
   - `ui/screen-sizes.js`: the page in a same-address frame at a device size (W); background.js starts `main.js startPreview()` in that frame (found by its name), which gets the sketch by postMessage and never saves (`state.preview`).
   - `page/compare.js` before/after (hold O); `page/guides.js` snapping and gaps while dragging.
+    Take pictures only inside `whileTakingPictures()`: it locks compare and keeps blurred details covered (`draw/blur-cover.js`).
+  - `page/under.js` what is visible under a shape, also what the mouse passes through (Cut out).
   - `page-world/sources.js`: plain script injected into the page's own world (`world: 'MAIN'`) by background.js.
 - Our UI fields get keys via `element.onPageSketchKey`: keyboard.js stops every key at the window.
 - Two shadow-DOM hosts on `<html>`: toolbar (z 2147483647) above the drawing layer (z 2147483646).
@@ -32,6 +35,7 @@ freeze menus/tooltips, export PNG. No build step.
 - Tests are manual: `python3 test/serve.py`, then `test/index.html` and `test/rerender.html`; export needs the unpacked extension on `test/long.html` and `test/panel.html` (those pages do not start the tool themselves).
 - Check imports: `npm install` once, then `npm run check` (or `TSC=/path/to/tsc npm run check`).
 - Firefox: `node bin/package-firefox.js` → `dist/firefox/` + zip, same `src/`, own manifest (decision 006).
+- `demo/`: the practice page the welcome card links to (`DEMO_URL` in config.js), served by GitHub Pages from main; guide.js ticks the tasks by looking at the page. Not in the zips.
 - `store/`: Chrome Web Store assets (demo page, scenes, promo tile, `shots/`); `bin/package.sh` builds the upload zip in `dist/`.
 - Keep my changes (decision 008): `keep.js` loader registered per kept site by background.js → `src/keep/runtime.js`; `src/keep/` store, compile, allow page, Manage page (`manage.html`); `src/ui/keep-panel.js` card/chip/panel; `src/page/paths.js` paths and stable names shared by tool and runtime.
 - Decisions: `docs/decisions/`. Hand-over notes: `docs/tasks/current.md`.

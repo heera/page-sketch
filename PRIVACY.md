@@ -3,7 +3,7 @@
 Page Sketch does not collect, send or sell any data.
 
 - **What it stores:** your sketch for a page (the changes, drawings and notes you made) and whether you
-  have seen the welcome card. They are kept in Chrome's extension storage on your own computer, one entry
+  have seen the welcome card and where you left the toolbar and panels. They are kept in Chrome's extension storage on your own computer, one entry
   per page address, and removed after 60 days without changes or when you choose **Start fresh**.
 - **Sites you keep changes on:** when you choose **Keep on this site**, the changes you ticked (with the
   text and images in them), the last few versions, and when each change was last found on the site are stored

@@ -9,7 +9,7 @@ import { acceptFrameSketch, restoreSaved } from './core/persist.js';
 import { resetHistory, startHistory } from './core/history.js';
 import { createLayer, layerHost, sizeLayer } from './draw/layer.js';
 import { watchScreens } from './draw/screens.js';
-import { onKeyDown, onKeyUp } from './input/keyboard.js';
+import { onFocus, onKeyDown, onKeyUp, onTyped } from './input/keyboard.js';
 import { showSketch } from './page/compare.js';
 import { onCopy, onDragOver, onDrop, onPaste, trackPointer } from './input/paste.js';
 import { watchMaskPolicy } from './page/cut.js';
@@ -54,6 +54,8 @@ export function start() {
     window.addEventListener('pointerup', onPagePointerUp, true);
     window.addEventListener('keydown', onKeyDown, true);
     window.addEventListener('keyup', onKeyUp, true);
+    window.addEventListener('input', onTyped, true);
+    window.addEventListener('focusin', onFocus, true);
     // The key-up never comes when the window loses focus while O is held (Cmd+Tab).
     window.addEventListener('blur', showSketch);
     window.addEventListener('resize', sizeLayer);

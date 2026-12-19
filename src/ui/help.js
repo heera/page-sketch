@@ -3,17 +3,26 @@
  * the Help menu (how it works + shortcuts) and the one-time welcome card.
  */
 import { platformKeys } from '../util/keys.js';
-import { SHORTCUTS } from '../config.js';
+import { DEMO_URL, SHORTCUTS } from '../config.js';
 import { canPersist } from '../core/persist.js';
 
 /**
- * The four things to know, shown in the welcome card and the Help menu.
+ * The welcome card: only what the first minute needs. The rest is under ? (STEPS).
+ */
+const FIRST_STEPS = [
+    ['Change', 'Click anything and drag it, or double-click text to edit it. Styles (S) changes colours and sizes.'],
+    ['Compare', 'Hold O to see the original page.'],
+    ['Hand it over', 'Share & export: <b>Copy for AI agent</b> for Claude Code, Cursor or Copilot, or a share file or notes for a developer.'],
+];
+
+/**
+ * The four things to know, shown in the Help menu.
  */
 const STEPS = [
     ['Change', 'Select anything (V) and drag it (Shift+drag puts it before or after another element), resize it from any side, or double-click text to edit it. Hold Alt and point to measure. Styles (S) changes colours, sizes and spacing, also just for hover, focus or pressed.'],
     ['Add', 'Add ready-made pieces or your own HTML; copy and paste elements; drop an image onto the page, or onto a picture to replace it.'],
     ['Explain', 'Draw arrows, boxes and notes (A, R, N) to say why; Blur (K) hides private details. Screen sizes (W) shows it on a phone; Edit there changes only that width and narrower.'],
-    ['Share', 'Share & export: a share file anyone can open, notes to paste in an issue or chat, a task for your AI coding agent, a picture, or a screen recording.'],
+    ['Share', 'Share & export: a task for your AI coding agent, a share file anyone can open, notes to paste in an issue or chat, a picture (also before/after side by side), or a screen recording.'],
 ];
 
 const PRIVACY = 'Your sketch is saved only in this browser, for this page, and comes back when you open the tool again. Nothing is sent anywhere.';
@@ -35,7 +44,7 @@ export function createHelp(shadowRoot, bar) {
 
     menu.innerHTML = `
         <h3>How it works</h3>
-        <ol class="steps">${stepsHtml()}</ol>
+        <ol class="steps">${stepsHtml(STEPS)}</ol>
         <p class="privacy">${PRIVACY}</p>
         <h3>Keyboard shortcuts</h3>
         <table>${SHORTCUTS.map(([keys, text]) => `<tr><td><kbd>${keys}</kbd></td><td>${text}</td></tr>`).join('')}</table>
@@ -97,8 +106,8 @@ function hideTip() {
     tip.classList.remove('show');
 }
 
-function stepsHtml() {
-    return STEPS.map(([name, text]) => `<li><strong>${name}</strong> ${text}</li>`).join('');
+function stepsHtml(steps) {
+    return steps.map(([name, text]) => `<li><strong>${name}</strong> ${text}</li>`).join('');
 }
 
 /**
@@ -124,14 +133,18 @@ export function showWelcome() {
 
     card.className = 'welcome';
     card.innerHTML = `
-        <h2>Try a change on any page, then share it</h2>
-        <p>Page Sketch changes how this page looks for you only, to show an idea before anyone builds it.</p>
-        <ol class="steps">${stepsHtml()}</ol>
-        <p class="privacy">${PRIVACY}</p>
+        <h2>Change this page, then hand it to your AI agent or a developer</h2>
+        <p>Only you see the changes. They stay in this browser and nothing is sent anywhere.</p>
+        <ol class="steps">${stepsHtml(FIRST_STEPS)}</ol>
         <div class="actions">
-            <span>Help and shortcuts are under <b>?</b> on the toolbar.</span>
+            <a class="demo" href="${DEMO_URL}" target="_blank" rel="noopener">Try it on a demo page</a>
             <button class="ok">Got it</button>
-        </div>`;
+        </div>
+        <p class="after">The demo opens in a new tab: click the Page Sketch icon there too. Help is under <b>?</b>.</p>`;
+
+    // Already there: the page itself says what to do.
+    card.querySelector('.demo').hidden = location.href.startsWith(DEMO_URL);
+    card.querySelector('.after').hidden = location.href.startsWith(DEMO_URL);
     card.querySelector('.ok').addEventListener('click', () => card.remove());
     ui.querySelector('.bar').append(card);
     card.querySelector('.ok').focus();

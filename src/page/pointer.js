@@ -7,8 +7,8 @@ import { dragTo, finishMove, startMove } from './move.js';
 import { componentOf, drillOrEdit, elementAt, pickTarget } from './select.js';
 import { beginTextEdit, textBeingEdited } from './text-edit.js';
 import { updateMeasure } from './measure.js';
-import { isOurs } from '../util/dom.js';
-import { clearShapeSelection, pressShape } from '../draw/shape-select.js';
+import { isOurs, leaveOurFields } from '../util/dom.js';
+import { clearShapeSelection, pressShape, writeOnShape } from '../draw/shape-select.js';
 
 export function onPagePointerDown(event) {
     // The original page is only to look at, in every tool: nothing is picked, drawn or clicked on it.
@@ -21,6 +21,8 @@ export function onPagePointerDown(event) {
     if (!pageModeOn() || isOurs(event)) {
         return;
     }
+
+    leaveOurFields();
 
     const editing = textBeingEdited();
 
@@ -115,7 +117,8 @@ export function swallowPageEvent(event) {
     const inEdit = textBeingEdited()?.contains(event.target);
 
     if (state.mode === 'move' && event.type === 'dblclick' && !inEdit) {
-        drillOrEdit(event);
+        // A drawing under the pointer wins, as for a single press.
+        (!event.altKey && writeOnShape(event)) || drillOrEdit(event);
     }
 
     const caretEvent = ['mousedown', 'mouseup', 'dblclick'].includes(event.type);

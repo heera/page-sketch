@@ -7,11 +7,11 @@ import { root, sizeLayer } from '../draw/layer.js';
 import { clearPendingCut } from '../page/cut.js';
 import { unfreeze } from '../page/freeze.js';
 import { clearForcedState } from '../page/force-state.js';
-import { showSketch } from '../page/compare.js';
+import { showSketch, stopPictures } from '../page/compare.js';
 import { stopGuides } from '../page/guides.js';
 import { stopStress } from '../page/stress.js';
 import { paintOutlines } from '../ui/outlines.js';
-import { bar, boxHost, bubble, closeMenus, cutOptions, hint, keepBubbleInView, lineOptions, markShape, modeButtons, placeToolPop, uiHost } from '../ui/toolbar.js';
+import { bar, boxHost, bubble, closeMenus, cutOptions, hint, keepBubbleInView, lineOptions, markShape, modeButtons, openToolPop, uiHost } from '../ui/toolbar.js';
 
 /**
  * Shows the toolbar and turns the current mode back on.
@@ -30,6 +30,7 @@ export function activate() {
  */
 export function deactivate() {
     // Closing while the original shows keeps the sketch on the page, as closing always does.
+    stopPictures();
     showSketch();
     stopStress();
     state.active = false;
@@ -52,6 +53,7 @@ export function deactivate() {
  * drawings stay, and a small round button brings the toolbar back.
  */
 export function minimize() {
+    stopPictures();
     showSketch();
     closeMenus();
     state.modeBeforeMinimize = state.mode;
@@ -101,7 +103,7 @@ export function setMode(mode) {
         button.classList.toggle('on', id === mode);
     }
 
-    placeToolPop();
+    openToolPop();
 
     hint.textContent = MODES.find((item) => item.id === mode).hint;
     holdFrames();

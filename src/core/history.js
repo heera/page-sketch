@@ -5,6 +5,7 @@
  * kept fresh while notes and labels are typed in, so it is always "before"
  * for the next change.
  */
+import { leaveOurFields } from '../util/dom.js';
 import { state } from '../state.js';
 import { redoButton, undoButton } from '../ui/toolbar.js';
 import { saveSoon, showSketch, sketchSnapshot } from './persist.js';
@@ -52,6 +53,9 @@ export function undo() {
         return;
     }
 
+    // A text being written is finished first: it may be a step of its own, or go when it is empty.
+    leaveOurFields();
+
     if (state.undo.length) {
         const now = sketchSnapshot();
 
@@ -66,6 +70,8 @@ export function redo() {
         window.parent.postMessage({ type: 'page-sketch:frame-redo' }, location.origin);
         return;
     }
+
+    leaveOurFields();
 
     if (state.redo.length) {
         const now = sketchSnapshot();

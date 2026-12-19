@@ -82,7 +82,7 @@ export const MODES = [
         label: 'Cut out',
         key: 'x',
         group: 'page',
-        hint: 'Drag over the selected element to mark a part, then press Delete to cut it · Esc cancels',
+        hint: 'Drag over a part of the page, then press Delete to cut it · Select an element first to cut only that · Esc cancels',
     },
     { id: 'pen', label: 'Pen', key: 'd', group: 'draw', hint: 'Draw freehand' },
     { id: 'arrow', label: 'Arrow', key: 'a', group: 'draw', hint: 'Drag to draw an arrow, then type its message' },
@@ -99,7 +99,7 @@ export const SHORTCUTS = [
     ['B', 'Interact with the page'],
     ['T', 'Edit text'],
     ['D A R C N L K E', 'Pen, arrow, rectangle, circle, note, text on drawing, blur, eraser'],
-    ['V, click a drawing', 'Select it: drag to move, handles reshape, colour and width change it, Delete removes'],
+    ['V, click a drawing', 'Select it: drag to move, handles reshape, double-click or Enter writes its text, colour and width change it, Delete removes'],
     ['X', 'Cut: drag to mark a part, Delete cuts it, Esc cancels; X again switches shape'],
     ['F', 'Freeze menus and tooltips open'],
     ['S', 'Show or hide the styles panel'],
@@ -210,6 +210,11 @@ export const ELEMENT_STATES = [
 ];
 
 export const ID_ATTRIBUTE = 'data-page-sketch';
+
+/**
+ * The practice page (demo/index.html), opened from the welcome card.
+ */
+export const DEMO_URL = 'https://heera.github.io/page-sketch/demo/';
 
 /**
  * Marks elements we inserted or duplicated.

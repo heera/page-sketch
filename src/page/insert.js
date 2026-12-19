@@ -253,10 +253,10 @@ export function removeInsertion(element) {
 }
 
 /**
- * True for an added element that is out of the page only until the next re-attach.
+ * True for an added element (or a piece of one) that is out of the page only until the next re-attach.
  */
 export function isPending(element) {
-    return insertions.some((item) => item.element === element && !item.removed && !item.gaveUp);
+    return insertions.some((item) => item.element.contains(element) && !item.removed && !item.gaveUp);
 }
 
 /**

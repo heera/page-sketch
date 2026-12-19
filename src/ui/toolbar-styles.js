@@ -7,6 +7,8 @@ export const TOOLBAR_STYLES = `
     .bar {
         position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); pointer-events: auto;
         display: flex; flex-direction: column; align-items: stretch; gap: 0;
+        /* One row; in a narrow window (half a laptop screen) the buttons wrap, so none is out of reach. */
+        width: max-content; max-width: calc(100% - 16px);
         background: #18181b; color: #e4e4e7; border: 1px solid #3f3f46; border-radius: 12px;
         box-shadow: 0 10px 30px rgba(0, 0, 0, .35), 0 0 0 1px rgba(255, 255, 255, .04) inset;
         font: 12px/1.35 system-ui, -apple-system, sans-serif; user-select: none;
@@ -22,7 +24,7 @@ export const TOOLBAR_STYLES = `
     }
     .compare-badge b { color: #fff; font-weight: 600; }
     .compare-badge.show { display: block; }
-    .tools { display: flex; align-items: center; gap: 2px; padding: 5px; }
+    .tools { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; padding: 5px; }
     .divider { width: 1px; height: 20px; margin: 0 5px; background: #3f3f46; }
     button {
         all: unset; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -73,6 +75,7 @@ export const TOOLBAR_STYLES = `
     .crumbs .sep { color: #52525b; }
     .menu {
         position: absolute; bottom: calc(100% + 8px); right: 0; display: none; min-width: 230px; padding: 5px;
+        max-width: calc(100vw - 16px); max-height: calc(100vh - 150px); overflow-y: auto;
         background: #18181b; border: 1px solid #3f3f46; border-radius: 10px;
         box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
     }
@@ -107,13 +110,18 @@ export const TOOLBAR_STYLES = `
     .tip-pop kbd { margin-left: 6px; }
     .tip-pop span { display: block; margin-top: 3px; color: #a1a1aa; }
     .welcome {
-        position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); width: 440px;
+        position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); width: 440px; max-width: calc(100vw - 16px);
         padding: 16px 18px 14px; border-radius: 12px; background: #18181b; border: 1px solid #3f3f46;
         box-shadow: 0 16px 40px rgba(0, 0, 0, .45); color: #d4d4d8; z-index: 3;
     }
     .welcome h2 { margin: 0 0 4px; font-size: 15px; color: #fff; }
     .welcome > p { margin: 0 0 10px; color: #a1a1aa; }
     .welcome .actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #a1a1aa; }
+    .welcome .actions { justify-content: flex-end; margin-top: 12px; }
+    .welcome .demo { display: inline-flex; align-items: center; height: 30px; padding: 0 14px; border: 1px solid #52525b; border-radius: 7px; color: #fff; text-decoration: none; }
+    .welcome .demo:hover { background: #27272a; }
+    .welcome [hidden] { display: none; }
+    .welcome > .after { margin: 10px 0 0; }
     .welcome .ok { background: #2563eb; color: #fff; padding: 0 16px; }
     .welcome .ok:hover { background: #1d4ed8; }
     .help table { border-collapse: collapse; width: 100%; }

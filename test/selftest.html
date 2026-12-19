@@ -245,6 +245,364 @@
             state.selected = null;
         });
 
+        // Draws a cut shape over `rect` with the real pointer events, then presses Delete.
+        const cutOver = async (rect) => {
+            const { setMode } = await import('/src/core/lifecycle.js');
+            const { state } = await import('/src/state.js');
+            const { capture } = await import('/src/draw/layer.js');
+            const at = (type, x, y) => capture.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, button: 0, buttons: 1, pointerId: 1, clientX: x, clientY: y }));
+
+            setMode('cut');
+            at('pointerdown', rect.left, rect.top);
+            at('pointermove', rect.right, rect.bottom);
+            at('pointerup', rect.right, rect.bottom);
+            equal(Boolean(state.pendingCut), true, 'marked: ');
+            window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Delete', bubbles: true, cancelable: true }));
+            await pause(50);
+        };
+        const photoHero = (photo = '') => `<section class="hero" style="position:relative;width:400px;height:200px"><div class="photo" style="position:absolute;inset:0;${photo};background:url('data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=')"></div><h3 class="title" style="position:absolute;left:20px;top:60px;margin:0">Some title</h3></section>`;
+        const boxIn = (element, x, y, width, height) => {
+            const rect = element.getBoundingClientRect();
+
+            return { left: rect.left + x, top: rect.top + y, right: rect.left + x + width, bottom: rect.top + y + height };
+        };
+        const isCut = (element) => {
+            for (let node = element; node && node !== document.body; node = node.parentElement) {
+                if (getComputedStyle(node).maskImage !== 'none') {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+
+        for (const [what, photo] of [['plain photo', ''], ['photo the mouse passes through', 'pointer-events:none']]) {
+            test(`a cut takes text and photo together (${what}), and undo brings both back`, async () => {
+                const { state } = await import('/src/state.js');
+                const { activate, setMode } = await import('/src/core/lifecycle.js');
+                const steps = state.undo.length;
+                const area = stage(photoHero(photo));
+
+                try {
+                    activate();
+                    state.selected = null;
+                    await cutOver(boxIn(area.querySelector('.hero'), 10, 20, 200, 120));
+                    equal([isCut(area.querySelector('.title')), isCut(area.querySelector('.photo'))].join(), 'true,true', 'title, photo: ');
+                    equal(state.undo.length, steps + 1, 'one step: ');
+                    await undoTo(steps);
+                    equal([isCut(area.querySelector('.title')), isCut(area.querySelector('.photo'))].join(), 'false,false', 'after undo: ');
+                } finally {
+                    await undoTo(steps);
+                    setMode('move');
+                    area.remove();
+                }
+            });
+        }
+
+        test('a cut also takes text behind a see-through canvas', async () => {
+            const { state } = await import('/src/state.js');
+            const { activate, setMode } = await import('/src/core/lifecycle.js');
+            const steps = state.undo.length;
+            const area = stage('<h3 class="back" style="margin:0;width:300px">Text behind</h3><canvas class="over" style="position:absolute;left:0;top:0;width:340px;height:120px"></canvas>');
+
+            try {
+                activate();
+                state.selected = null;
+                await cutOver(boxIn(area.querySelector('.back'), 0, 0, 200, 20));
+                equal([isCut(area.querySelector('.back')), isCut(area.querySelector('.over'))].join(), 'true,true', 'text, canvas: ');
+            } finally {
+                await undoTo(steps);
+                setMode('move');
+                area.remove();
+            }
+        });
+
+        test('a selected arrow moves when dragged anywhere inside its frame; a click there picks the page', async () => {
+            const { state } = await import('/src/state.js');
+            const { activate, setMode } = await import('/src/core/lifecycle.js');
+            const { svg } = await import('/src/draw/layer.js');
+            const { selectShape } = await import('/src/draw/shape-select.js');
+            const { svgElement } = await import('/src/util/dom.js');
+            const { record } = await import('/src/core/history.js');
+            const steps = state.undo.length;
+            const area = stage('<div class="under" style="width:400px;height:300px;background:#eee"></div>');
+            const under = area.querySelector('.under');
+            const { left, top } = under.getBoundingClientRect();
+            const line = svgElement('line', { class: 'shape', stroke: '#e5484d', 'stroke-width': 3, x1: left + scrollX + 50, y1: top + scrollY + 250, x2: left + scrollX + 250, y2: top + scrollY + 50 });
+            const ends = () => ['x1', 'y1', 'x2', 'y2'].map((name) => Math.round(Number(line.getAttribute(name)) - (name[0] === 'x' ? left + scrollX : top + scrollY))).join();
+            // Whatever is on top there gets the event, as with a real mouse.
+            const on = (type, x, y) => {
+                const host = document.elementFromPoint(left + x, top + y);
+                const target = host.shadowRoot?.elementFromPoint(left + x, top + y) ?? host;
+
+                target.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, button: 0, pointerId: 1, clientX: left + x, clientY: top + y }));
+            };
+
+            try {
+                activate();
+                setMode('move');
+                svg.append(line);
+                record();
+                selectShape(line);
+                // Far from the line, inside its frame.
+                on('pointerdown', 80, 80);
+                on('pointermove', 110, 100);
+                on('pointerup', 110, 100);
+                equal(ends(), '80,270,280,70', 'moved whole: ');
+                equal([getComputedStyle(under).translate, state.selectedShape === line].join(), 'none,true', 'the page stays, the arrow stays selected: ');
+                on('pointerdown', 110, 100);
+                on('pointerup', 110, 100);
+                equal([ends(), state.selectedShape, state.selected === under].join(), '80,270,280,70,,true', 'a plain click picks the page: ');
+            } finally {
+                await undoTo(steps);
+                state.selected = null;
+                line.remove();
+                area.remove();
+            }
+        });
+
+        test('a key held down while a text box opens does not type into it', async () => {
+            const { activate, setMode } = await import('/src/core/lifecycle.js');
+            const { createLabel } = await import('/src/draw/labels.js');
+
+            activate();
+            setMode('arrow');
+
+            const key = (target, type, code, repeat = false) => {
+                const event = new KeyboardEvent(type, { key: code.at(-1).toLowerCase(), code, repeat, bubbles: true, composed: true, cancelable: true });
+
+                target.dispatchEvent(event);
+
+                return event.defaultPrevented;
+            };
+
+            key(document.body, 'keydown', 'KeyV');
+
+            const { element } = createLabel({ shape: null, x: 100, y: 100, side: 'right' });
+            const text = element.querySelector('.label-text');
+
+            try {
+                equal(key(text, 'keydown', 'KeyV', true), true, 'the held V is kept out: ');
+                key(text, 'keyup', 'KeyV');
+                equal(key(text, 'keydown', 'KeyV'), false, 'V pressed again types: ');
+                equal(key(text, 'keydown', 'KeyV', true), false, 'and repeats: ');
+            } finally {
+                key(text, 'keyup', 'KeyV');
+                text.blur();
+                element.remove();
+                setMode('move');
+            }
+        });
+
+        test('undo and redo keys work right after drawing, with a field in use, and with the page\'s own field focused', async () => {
+            const { state } = await import('/src/state.js');
+            const { activate, setMode } = await import('/src/core/lifecycle.js');
+            const { capture, root, svg } = await import('/src/draw/layer.js');
+            const { nudge } = await import('/src/page/move.js');
+            const steps = state.undo.length;
+            const area = stage('<input class="search" style="width:120px"><div class="box" style="width:80px;height:30px">Box</div>');
+            const shapes = () => svg.querySelectorAll('line.shape').length;
+            const before = shapes();
+            const z = (target, shiftKey = false) => target.dispatchEvent(new KeyboardEvent('keydown', { key: 'z', code: 'KeyZ', metaKey: true, shiftKey, bubbles: true, composed: true, cancelable: true }));
+            const draw = () => [['pointerdown', 300, 200], ['pointermove', 500, 300], ['pointerup', 500, 300]].forEach(([type, x, y]) =>
+                capture.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 1, clientX: x, clientY: y })));
+            const text = () => [...root.querySelectorAll('.label-text')].at(-1);
+
+            try {
+                activate();
+                setMode('arrow');
+                draw();
+                equal(shapes(), before + 1, 'drawn: ');
+                z(text());
+                equal(shapes(), before, 'undone with its empty text open: ');
+                z(document.body, true);
+                equal(shapes(), before + 1, 'redone: ');
+                z(document.body);
+
+                // Text typed and not finished: the key takes back typing, not the drawing.
+                draw();
+                text().textContent = 'Wider';
+                text().dispatchEvent(new InputEvent('input', { inputType: 'insertText', data: 'r', bubbles: true, composed: true }));
+                z(text());
+                equal(shapes(), before + 1, 'the drawing stays while its text is being written: ');
+                text().blur();
+                await undoTo(steps);
+
+                setMode('move');
+                nudge(area.querySelector('.box'), 30, 0);
+                area.querySelector('.search').focus();
+                z(area.querySelector('.search'));
+                equal(getComputedStyle(area.querySelector('.box')).translate, 'none', 'undone with the search box focused: ');
+            } finally {
+                await undoTo(steps);
+                setMode('move');
+                area.remove();
+            }
+        });
+
+        test('a press on the page ends typing in a text, so the next key is a shortcut again', async () => {
+            const { activate, setMode } = await import('/src/core/lifecycle.js');
+            const { createLabel } = await import('/src/draw/labels.js');
+            const { state } = await import('/src/state.js');
+            const steps = state.undo.length;
+            const area = stage('<div style="width:200px;height:100px;background:#eee"></div>');
+            const { element } = createLabel({ shape: null, x: 600, y: 100, side: 'right' });
+            const text = element.querySelector('.label-text');
+
+            try {
+                activate();
+                setMode('move');
+                text.focus();
+                text.textContent = 'Wider';
+                equal(element.getRootNode().activeElement === text, true, 'typing: ');
+                area.firstElementChild.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, clientX: 130, clientY: 130 }));
+                window.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, button: 0, pointerId: 1, clientX: 130, clientY: 130 }));
+                equal(element.getRootNode().activeElement, null, 'typing ended: ');
+                equal(text.textContent, 'Wider', 'the text stays: ');
+            } finally {
+                element.remove();
+                await undoTo(steps);
+                state.selected = null;
+                area.remove();
+            }
+        });
+
+        test('a double-click on an arrow opens its text in the arrow tool too', async () => {
+            const { state } = await import('/src/state.js');
+            const { activate, setMode } = await import('/src/core/lifecycle.js');
+            const { capture, root } = await import('/src/draw/layer.js');
+            const steps = state.undo.length;
+            const on = (Type, type, x, y) => capture.dispatchEvent(new Type(type, { bubbles: true, composed: true, button: 0, pointerId: 1, clientX: x, clientY: y }));
+            const texts = () => root.querySelectorAll('.label-text').length;
+            const before = texts();
+
+            try {
+                activate();
+                setMode('arrow');
+                on(PointerEvent, 'pointerdown', 300, 200);
+                on(PointerEvent, 'pointermove', 500, 300);
+                on(PointerEvent, 'pointerup', 500, 300);
+                [...root.querySelectorAll('.label-text')].at(-1).dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+                equal(texts(), before, 'left empty: ');
+                on(MouseEvent, 'dblclick', 400, 250);
+                equal(texts(), before + 1, 'open again: ');
+                [...root.querySelectorAll('.label-text')].at(-1).blur();
+            } finally {
+                await undoTo(steps);
+                setMode('move');
+            }
+        });
+
+        test('a drawing left without text gets it later by double-click or Enter in Select', async () => {
+            const { state } = await import('/src/state.js');
+            const { activate, setMode } = await import('/src/core/lifecycle.js');
+            const { capture, root, svg } = await import('/src/draw/layer.js');
+            const { hint, toast } = await import('/src/ui/toolbar.js');
+            const steps = state.undo.length;
+            const area = stage('<div class="under" style="width:500px;height:300px">Page text</div>');
+            const under = area.querySelector('.under');
+            const { left, top } = under.getBoundingClientRect();
+            const on = (target, Type, type, x, y, more = {}) => target.dispatchEvent(new Type(type, { bubbles: true, composed: true, cancelable: true, button: 0, pointerId: 1, clientX: left + x, clientY: top + y, ...more }));
+            const texts = () => [...root.querySelectorAll('.label-text')];
+            const before = texts().length;
+
+            try {
+                activate();
+                setMode('arrow');
+                on(capture, PointerEvent, 'pointerdown', 60, 60);
+                on(capture, PointerEvent, 'pointermove', 260, 160);
+                on(capture, PointerEvent, 'pointerup', 260, 160);
+                equal(texts().length, before + 1, 'the text box opens: ');
+                texts().at(-1).dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+                equal(texts().length, before, 'left empty, it goes: ');
+                await pause(10);
+                equal(/double-click/.test(toast.textContent), true, 'says how to get it back: ');
+
+                setMode('move');
+                on(under, PointerEvent, 'pointerdown', 160, 110);
+                on(window, PointerEvent, 'pointerup', 160, 110);
+                equal(state.selectedShape === svg.querySelector('line.shape:last-of-type'), true, 'a click selects the arrow: ');
+                equal(/Double-click/.test(hint.textContent), true, 'the hint says what can be done: ');
+                on(under, MouseEvent, 'dblclick', 160, 110);
+                equal(texts().length, before + 1, 'back by double-click: ');
+                texts().at(-1).textContent = 'Wider button';
+                texts().at(-1).dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
+                window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+                equal(texts().filter((item) => item.textContent === 'Wider button').length, 1, 'Enter edits the same text: ');
+                equal(root.getRootNode().activeElement === texts().at(-1), true, 'with the caret in it: ');
+                texts().at(-1).blur();
+            } finally {
+                await undoTo(steps);
+                setMode('move');
+                area.remove();
+            }
+        });
+
+        test('a second cut in another place works right after the first', async () => {
+            const { state } = await import('/src/state.js');
+            const { activate, setMode } = await import('/src/core/lifecycle.js');
+            const steps = state.undo.length;
+            const area = stage(`<nav class="menu" style="width:400px;height:80px;background:#ddd">Menu</nav>${photoHero()}`);
+
+            try {
+                activate();
+                state.selected = null;
+                await cutOver(boxIn(area.querySelector('.hero'), 10, 20, 200, 120));
+                await cutOver(boxIn(area.querySelector('.menu'), 5, 5, 100, 50));
+                equal([isCut(area.querySelector('.hero .title')), isCut(area.querySelector('.menu'))].join(), 'true,true', 'hero, menu: ');
+
+                // Selected by hand, but the shape is elsewhere.
+                await undoTo(steps);
+                state.selected = area.querySelector('.hero');
+                await cutOver(boxIn(area.querySelector('.menu'), 5, 5, 100, 50));
+                equal(isCut(area.querySelector('.menu')), true, 'with something else selected: ');
+            } finally {
+                await undoTo(steps);
+                state.selected = null;
+                setMode('move');
+                area.remove();
+            }
+        });
+
+        test('a cut on an element selected by hand leaves the rest', async () => {
+            const { state } = await import('/src/state.js');
+            const { activate, setMode } = await import('/src/core/lifecycle.js');
+            const steps = state.undo.length;
+            const area = stage(photoHero());
+
+            try {
+                activate();
+                state.selected = area.querySelector('.photo');
+                await cutOver(boxIn(area.querySelector('.hero'), 10, 20, 200, 120));
+                equal([isCut(area.querySelector('.title')), isCut(area.querySelector('.photo'))].join(), 'false,true', 'title, photo: ');
+            } finally {
+                await undoTo(steps);
+                state.selected = null;
+                setMode('move');
+                area.remove();
+            }
+        });
+
+        test('a cut in a wrapper does not hide content that reaches far past it', async () => {
+            const { state } = await import('/src/state.js');
+            const { overrideFor, writeOverrides } = await import('/src/page/overrides.js');
+            const steps = state.undo.length;
+            const { record } = await import('/src/core/history.js');
+            const area = stage('<div class="wrap" style="width:200px;height:50px"><div style="width:100px;height:900px">Tall</div></div>');
+            const wrap = area.querySelector('.wrap');
+
+            try {
+                overrideFor(wrap).cuts.push({ type: 'rect', x: 0, y: 0, width: 0.1, height: 0.1 });
+                writeOverrides();
+                record();
+                await pause(50);
+                equal(parseFloat(getComputedStyle(wrap).maskSize.split(' ')[1]) >= 1100, true, `mask ${getComputedStyle(wrap).maskSize}: `);
+            } finally {
+                await undoTo(steps);
+                area.remove();
+            }
+        });
+
         // Strict sites block data: images; cuts must fall back to clip-path and still cut.
         test('cuts still work on a page that blocks data: images', async () => {
             const frame = document.createElement('iframe');
@@ -993,7 +1351,8 @@
             };
             equal(sourceText(sourceOf(react18)), 'src/Card.jsx:12 (Card › PricingGrid)', 'React 18: ');
 
-            // React 19: no _debugSource, the first app frame of _debugStack.
+            // React 19: no _debugSource, the first app frame of _debugStack. Its line counts in the code the
+            // dev server sends (converted JSX), not in the file, so only the file is named.
             const react19 = make();
 
             react19.__reactFiber$x2 = {
@@ -1003,7 +1362,7 @@
                 },
                 return: { type: named('Card'), return: null },
             };
-            equal(sourceText(sourceOf(react19)), 'src/Card.tsx:7 (Card)', 'React 19: ');
+            equal(sourceText(sourceOf(react19)), 'src/Card.tsx (Card)', 'React 19: ');
 
             // Vue 3 dev: the owning component and its .vue file; the child of a component element is found too.
             const vue = make();
@@ -2614,6 +2973,44 @@
             }
         });
 
+        test('tool choices close after a pick and when drawing starts, and come back when the tool is pointed at', async () => {
+            const { setMode } = await import('/src/core/lifecycle.js');
+            const { state } = await import('/src/state.js');
+            const { setCutShape } = await import('/src/ui/toolbar.js');
+            const { capture } = await import('/src/draw/layer.js');
+            const root = [...document.querySelectorAll('page-sketch')].map((host) => host.shadowRoot).filter((item) => item?.querySelector('.bar')).at(-1);
+            const pop = root.querySelector('.tool-pop');
+            const button = root.querySelector('button[data-tool="cut"]');
+            const draw = (type, x, y) => capture.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, pointerId: 5, clientX: x, clientY: y }));
+
+            try {
+                setMode('cut');
+                equal(pop.hidden, false, 'open when the tool is picked: ');
+                pop.querySelector('[data-shape="ellipse"]').click();
+                equal([pop.hidden, state.mode, state.cutShape].join(), 'true,cut,ellipse', 'closed after the pick, tool still on: ');
+                equal(button.classList.contains('on'), true, 'the tool stays lit: ');
+
+                button.dispatchEvent(new PointerEvent('pointerenter'));
+                equal(pop.hidden, false, 'back when pointed at: ');
+                equal(pop.querySelector('[data-shape="ellipse"]').classList.contains('on'), true, 'the pick is marked: ');
+                button.dispatchEvent(new PointerEvent('pointerleave'));
+                pop.dispatchEvent(new PointerEvent('pointerenter'));
+                await pause(600);
+                equal(pop.hidden, false, 'stays while the mouse is on the choices: ');
+                pop.dispatchEvent(new PointerEvent('pointerleave'));
+                await pause(600);
+                equal(pop.hidden, true, 'closed after the mouse left: ');
+
+                button.dispatchEvent(new PointerEvent('pointerenter'));
+                draw('pointerdown', 300, 300);
+                equal(pop.hidden, true, 'closed when drawing starts: ');
+                draw('pointerup', 300, 300);
+            } finally {
+                setCutShape('rect');
+                setMode('move');
+            }
+        });
+
         test('edit at a screen size: changes kept per width, CSS in @media, notes say which width', async () => {
             const { applyFrameSketch, flattenSketch, mergedAt } = await import('/src/page/at-width.js');
             const { overrideFor, overrides, overrideStyle, writeOverrides } = await import('/src/page/overrides.js');
@@ -3464,6 +3861,927 @@
                 equal((await store.readSite(location.origin))?.items.length, 1);
             } finally {
                 await kit.done();
+            }
+        });
+
+        // 1.7.0: both states of the visible area side by side, the original left, the sketch right; blur on both.
+        test('before/after picture: original left, sketch right, blur on both, sketch put back', async () => {
+            const { copyBeforeAfter } = await import('/src/share/before-after.js');
+            const { state } = await import('/src/state.js');
+            const { nudge } = await import('/src/page/move.js');
+            const { record, undo } = await import('/src/core/history.js');
+            const layer = await import('/src/draw/layer.js');
+            const { svgElement } = await import('/src/util/dom.js');
+            const realChrome = window.chrome;
+            const steps = state.undo.length;
+            const box = document.createElement('div');
+            const shots = [];
+            let written = null;
+
+            box.style.cssText = 'width:80px;height:30px;position:fixed;left:40px;top:40px';
+            document.body.append(box);
+            nudge(box, 30, 0);
+            layer.svg.append(svgElement('rect', { class: 'shape blur', x: 10, y: 10, width: 50, height: 20 }));
+            record();
+            await new Promise((resolve) => setTimeout(resolve, 50));
+
+            // The stand-in screenshot is green while the sketch shows, red while the original does.
+            window.chrome = {
+                runtime: {
+                    id: 'test',
+                    sendMessage: async () => {
+                        const moved = (parseFloat(getComputedStyle(box).translate) || 0) === 30;
+                        const canvas = Object.assign(document.createElement('canvas'), { width: 400, height: 300 });
+                        const context = canvas.getContext('2d');
+
+                        shots.push({ moved, blurs: layer.blurs.children.length, at: performance.now() });
+                        context.fillStyle = moved ? '#00ff00' : '#ff0000';
+                        context.fillRect(0, 0, 400, 300);
+
+                        return { dataUrl: canvas.toDataURL() };
+                    },
+                },
+            };
+            Object.defineProperty(navigator.clipboard, 'write', { configurable: true, value: async ([item]) => (written = await item.getType('image/png')) });
+
+            try {
+                await copyBeforeAfter();
+                equal(shots.length, 2, 'two screenshots: ');
+                equal(shots.map((shot) => shot.moved).sort().join(), 'false,true', 'one of each state: ');
+                equal(shots.every((shot) => shot.blurs > 0), true, 'blur kept on both: ');
+                equal(shots[1].at - shots[0].at >= 500, true, 'two a second at most, the browser limit: ');
+
+                const image = await createImageBitmap(written);
+                const canvas = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height });
+                const context = canvas.getContext('2d');
+                const pixel = (x) => [...context.getImageData(Math.round(image.width * x), Math.round(image.height * 0.6), 1, 1).data].slice(0, 3).join();
+
+                context.drawImage(image, 0, 0);
+                equal(image.width > 800, true, `side by side (${image.width}x${image.height}): `);
+                equal(pixel(0.25), '255,0,0', 'left is the original: ');
+                equal(pixel(0.75), '0,255,0', 'right is the sketch: ');
+                await new Promise((resolve) => setTimeout(resolve, 100));
+                equal(state.comparing, false, 'not comparing any more: ');
+                equal(parseFloat(getComputedStyle(box).translate), 30, 'the sketch is back: ');
+            } finally {
+                window.chrome = realChrome;
+                delete navigator.clipboard.write;
+
+                while (state.undo.length > steps) {
+                    undo();
+                }
+
+                box.remove();
+            }
+        });
+
+        // Fake screenshots for the picture tests: `paint(context, shot number)` draws a 400×300 one.
+        const fakeScreen = (paint) => {
+            const realChrome = window.chrome;
+            const kit = { shots: 0, copied: null, saved: [] };
+            const realClick = HTMLAnchorElement.prototype.click;
+
+            window.chrome = {
+                runtime: {
+                    id: 'test',
+                    sendMessage: async () => {
+                        const canvas = Object.assign(document.createElement('canvas'), { width: 400, height: 300 });
+
+                        await paint(canvas.getContext('2d'), ++kit.shots);
+
+                        return { dataUrl: canvas.toDataURL() };
+                    },
+                },
+            };
+            Object.defineProperty(navigator.clipboard, 'write', { configurable: true, value: async ([item]) => (kit.copied = await item.getType('image/png')) });
+            HTMLAnchorElement.prototype.click = function () {
+                this.download ? kit.saved.push(this.download) : realClick.call(this);
+            };
+            kit.done = () => {
+                window.chrome = realChrome;
+                delete navigator.clipboard.write;
+                HTMLAnchorElement.prototype.click = realClick;
+            };
+            kit.halves = async () => {
+                const image = await createImageBitmap(kit.copied);
+                const context = Object.assign(document.createElement('canvas'), { width: image.width, height: image.height }).getContext('2d');
+
+                context.drawImage(image, 0, 0);
+
+                return [0.25, 0.75].map((x) => [...context.getImageData(Math.round(image.width * x), Math.round(image.height * 0.6), 1, 1).data].slice(0, 3).join());
+            };
+
+            return kit;
+        };
+        const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+        const undoTo = async (steps) => {
+            const { state } = await import('/src/state.js');
+            const { undo } = await import('/src/core/history.js');
+
+            while (state.undo.length > steps) {
+                undo();
+            }
+        };
+        // A fixed area on top of the test page, so boxes have known places and are on screen.
+        const stage = (html) => {
+            const area = document.createElement('div');
+
+            area.style.cssText = 'position:fixed;left:40px;top:40px;width:500px;height:300px;background:#fff;z-index:5;font:16px/20px sans-serif';
+            area.innerHTML = html;
+            document.body.append(area);
+
+            return area;
+        };
+        const blurOver = async (element) => {
+            const layer = await import('/src/draw/layer.js');
+            const { svgElement } = await import('/src/util/dom.js');
+            const { record } = await import('/src/core/history.js');
+            const rect = element.getBoundingClientRect();
+
+            layer.svg.append(svgElement('rect', { class: 'shape blur', x: rect.left + scrollX, y: rect.top + scrollY, width: rect.width, height: rect.height }));
+            record();
+            await pause(50);
+        };
+        // Whether a blur on the page covers all letters of the element (or range) right now.
+        const isBlurred = async (element) => {
+            const layer = await import('/src/draw/layer.js');
+            const range = document.createRange();
+
+            if (element instanceof Element) {
+                range.selectNodeContents(element);
+            }
+
+            const rect = (element instanceof Element ? range : element).getBoundingClientRect();
+
+            return [...layer.blurs.getRootNode().querySelectorAll('.blurs > div')].some((div) => {
+                const box = div.getBoundingClientRect();
+
+                return box.left <= rect.left + 1 && box.top <= rect.top + 1 && box.right >= rect.right - 1 && box.bottom >= rect.bottom - 1 && rect.width > 0;
+            });
+        };
+
+        // The original page has another layout: what was blurred is somewhere else there, and stays private.
+        test('blur follows the private text into the original page', async () => {
+            const { state } = await import('/src/state.js');
+            const { nudge } = await import('/src/page/move.js');
+            const { overrideFor, writeOverrides } = await import('/src/page/overrides.js');
+            const { record } = await import('/src/core/history.js');
+            const { showOriginal, showSketch } = await import('/src/page/compare.js');
+            const steps = state.undo.length;
+            const area = stage(`<div class="ad" style="height:80px">Advert</div><p class="mail" style="margin:0;width:200px">maria@example.com</p>
+                <p class="name" style="margin:40px 0 0;width:120px">Maria Lopez</p>`);
+            const mail = area.querySelector('.mail');
+            const name = area.querySelector('.name');
+
+            try {
+                overrideFor(area.querySelector('.ad')).hidden = true;
+                writeOverrides();
+                record();
+                nudge(name, 200, 60);
+                await blurOver(mail);
+                await blurOver(name);
+                equal([await isBlurred(mail), await isBlurred(name)].join(), 'true,true', 'in the sketch: ');
+
+                showOriginal(false);
+                await pause(80);
+                equal(await isBlurred(mail), true, 'the removed advert is back, the address moved down: ');
+                equal(await isBlurred(name), true, 'the moved name is back in its place: ');
+                showSketch();
+                await pause(80);
+
+                const layer = await import('/src/draw/layer.js');
+
+                equal([...layer.blurs.getRootNode().querySelectorAll('.blurs > div')].length, 2, 'only the two blurs again: ');
+            } finally {
+                showSketch();
+                await undoTo(steps);
+                area.remove();
+            }
+        });
+
+        test('blur follows a reordered card back to its old place', async () => {
+            const { state } = await import('/src/state.js');
+            const { overrideFor, writeOverrides } = await import('/src/page/overrides.js');
+            const { pasteCopy } = await import('/src/page/insert.js');
+            const { showOriginal, showSketch } = await import('/src/page/compare.js');
+            const steps = state.undo.length;
+            const area = stage('<div class="one" style="height:40px"><b>maria@example.com</b></div><div class="two" style="height:40px">Two</div><div class="three" style="height:40px">Three</div>');
+            const one = area.querySelector('.one');
+
+            try {
+                const override = overrideFor(one);
+                const copy = pasteCopy(one, 'after', area.querySelector('.three'), null, { movedFrom: override.id }).element;
+
+                override.hidden = true;
+                writeOverrides();
+                await blurOver(copy.querySelector('b'));
+                equal(await isBlurred(copy.querySelector('b')), true, 'in its new place: ');
+                showOriginal(false);
+                await pause(80);
+                equal(await isBlurred(one.querySelector('b')), true, 'in its old place: ');
+            } finally {
+                showSketch();
+                await undoTo(steps);
+                area.remove();
+            }
+        });
+
+        // A header fixed to the window moves over the page while a long page is captured.
+        test('blur stays on a fixed header while a full page is captured', async () => {
+            const { state } = await import('/src/state.js');
+            const { captureFullPage } = await import('/src/export/png.js');
+            const steps = state.undo.length;
+            const tall = Object.assign(document.createElement('div'), { style: 'height:2500px' });
+            const area = stage('<p class="mail" style="margin:0;width:200px">maria@example.com</p>');
+            const bare = [];
+            const mail = area.querySelector('.mail');
+            const kit = fakeScreen(async () => {
+                if (getComputedStyle(mail).visibility !== 'hidden' && !(await isBlurred(mail))) {
+                    bare.push(scrollY);
+                }
+            });
+
+            document.body.append(tall);
+            scrollTo(0, 900);
+            await pause(50);
+
+            try {
+                await blurOver(mail);
+                await captureFullPage();
+                equal(kit.shots > 1, true, 'several screenshots: ');
+                equal(bare.join(), '', 'never uncovered (scroll positions): ');
+            } finally {
+                kit.done();
+                await undoTo(steps);
+                tall.remove();
+                area.remove();
+                scrollTo(0, 0);
+            }
+        });
+
+        test('blur covers the same text in the screen sizes frame', async () => {
+            const { blurFrame } = await import('/src/draw/blur-cover.js');
+            const { state } = await import('/src/state.js');
+            const steps = state.undo.length;
+            const area = stage('<p class="mail" style="margin:0;width:200px">maria@example.com</p><p class="open" style="margin:60px 0 0">Open text</p>');
+            const frame = document.createElement('iframe');
+
+            document.body.append(frame);
+            // A phone layout may be built differently: found by its text.
+            frame.contentDocument.body.innerHTML = '<nav><span class="m">maria@example.com</span></nav><p class="o">Open text</p>';
+
+            const filter = (selector) => frame.contentWindow.getComputedStyle(frame.contentDocument.querySelector(selector)).filter;
+
+            try {
+                await blurOver(area.querySelector('.mail'));
+                blurFrame(frame.contentDocument);
+                equal(/blur/.test(filter('.m')), true, 'blurred there: ');
+                equal(filter('.o'), 'none', 'the rest is not: ');
+                await undoTo(steps);
+                await pause(50);
+                blurFrame(frame.contentDocument);
+                equal(filter('.m'), 'none', 'gone with the blur: ');
+            } finally {
+                await undoTo(steps);
+                frame.remove();
+                area.remove();
+            }
+        });
+
+        // The letters may move while the box around them stays the same.
+        test('blur follows letters that move inside an unchanged box', async () => {
+            const { state } = await import('/src/state.js');
+            const { overrideFor, writeOverrides } = await import('/src/page/overrides.js');
+            const { record } = await import('/src/core/history.js');
+            const { showOriginal, showSketch } = await import('/src/page/compare.js');
+            const steps = state.undo.length;
+            const area = stage('<h3 class="who" style="margin:0;width:480px">Maria Lopez</h3><p class="mail" style="margin:40px 0 0;width:480px"><b>Contact us</b> maria@example.com</p>');
+            const letters = (element) => {
+                const range = document.createRange();
+
+                range.selectNodeContents(element.lastChild);
+
+                return { getBoundingClientRect: () => range.getBoundingClientRect() };
+            };
+            const who = letters(area.querySelector('.who'));
+            const mail = letters(area.querySelector('.mail'));
+
+            try {
+                overrideFor(area.querySelector('.who')).styles['text-align'] = 'center';
+                overrideFor(area.querySelector('b')).hidden = true;
+                writeOverrides();
+                record();
+                await blurOver(who);
+                await blurOver(mail);
+                equal([await isBlurred(who), await isBlurred(mail)].join(), 'true,true', 'in the sketch: ');
+                showOriginal(false);
+                await pause(80);
+                equal(await isBlurred(who), true, 'centred in the sketch, on the left before: ');
+                equal(await isBlurred(mail), true, 'the hidden word before it is back: ');
+            } finally {
+                showSketch();
+                await undoTo(steps);
+                area.remove();
+            }
+        });
+
+        test('a small blur on a photo background does not cover the whole section', async () => {
+            const { blurFrame } = await import('/src/draw/blur-cover.js');
+            const { state } = await import('/src/state.js');
+            const { overrideFor, putText, writeOverrides } = await import('/src/page/overrides.js');
+            const { showOriginal, showSketch } = await import('/src/page/compare.js');
+            const layer = await import('/src/draw/layer.js');
+            const steps = state.undo.length;
+            const photo = "background:url('data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=')";
+            const area = stage(`<section style="${photo};height:280px"><h3 class="head" style="margin:0">Old headline</h3><p class="mail" style="margin:60px 0 0;width:200px">maria@example.com</p></section>`);
+            const frame = document.createElement('iframe');
+            const head = area.querySelector('.head');
+
+            document.body.append(frame);
+            frame.contentDocument.body.innerHTML = area.innerHTML;
+
+            try {
+                const override = overrideFor(head);
+
+                override.originalText = 'Old headline';
+                override.text = 'New headline';
+                putText(head, 'New headline');
+                writeOverrides();
+                await blurOver(area.querySelector('.mail'));
+                showOriginal(false);
+                await pause(80);
+
+                const tallest = Math.max(0, ...[...layer.covers.children].map((cover) => cover.getBoundingClientRect().height));
+
+                equal(tallest < 60, true, `covers stay small (${tallest}px): `);
+                equal(await isBlurred(head), false, 'the headline stays readable: ');
+                showSketch();
+                blurFrame(frame.contentDocument);
+
+                const filter = (selector) => frame.contentWindow.getComputedStyle(frame.contentDocument.querySelector(selector)).filter;
+
+                equal(filter('section'), 'none', 'in the frame, not the section: ');
+                equal(/blur/.test(filter('.mail')), true, 'only the address: ');
+                override.text = null;
+                putText(head, 'Old headline');
+                writeOverrides();
+            } finally {
+                showSketch();
+                await undoTo(steps);
+                frame.remove();
+                area.remove();
+            }
+        });
+
+        test('screen sizes frame: private text in web components and pictures at another place are blurred; a miss is reported', async () => {
+            const { blurFrame } = await import('/src/draw/blur-cover.js');
+            const { state } = await import('/src/state.js');
+            const steps = state.undo.length;
+            const face = 'data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=';
+            const area = stage(`<div class="host"></div><img class="face" src="${face}" style="width:60px;height:60px;margin-top:40px">`);
+            const frame = document.createElement('iframe');
+
+            area.querySelector('.host').attachShadow({ mode: 'open' }).innerHTML = '<span>maria@example.com</span>';
+            document.body.append(frame);
+
+            const doc = frame.contentDocument;
+
+            doc.body.innerHTML = `<header><nav><img src="${face}"></nav><div class="h"></div></header>`;
+
+            const inner = doc.querySelector('.h').attachShadow({ mode: 'open' });
+
+            inner.innerHTML = '<em>maria@example.com</em>';
+
+            const filter = (element) => frame.contentWindow.getComputedStyle(element).filter;
+
+            try {
+                await blurOver(area.querySelector('.host').shadowRoot.querySelector('span'));
+                await blurOver(area.querySelector('.face'));
+                equal(blurFrame(doc), true, 'all found: ');
+                equal(/blur/.test(filter(inner.querySelector('em'))), true, 'inside a component: ');
+                equal(/blur/.test(filter(doc.querySelector('img'))), true, 'the picture: ');
+                doc.querySelector('img').remove();
+                equal(blurFrame(doc), false, 'a picture that is not there is reported: ');
+                await undoTo(steps);
+                await pause(50);
+                blurFrame(doc);
+                equal(filter(inner.querySelector('em')), 'none', 'gone with the blur: ');
+            } finally {
+                await undoTo(steps);
+                frame.remove();
+                area.remove();
+            }
+        });
+
+        test('a blurred added copy leaves its neighbour uncovered in the original', async () => {
+            const { state } = await import('/src/state.js');
+            const { duplicateSelected } = await import('/src/page/insert.js');
+            const { showOriginal, showSketch } = await import('/src/page/compare.js');
+            const layer = await import('/src/draw/layer.js');
+            const steps = state.undo.length;
+            const area = stage('<p style="margin:0 0 10px">First text</p><p style="margin:0">Second, quite another text</p>');
+
+            try {
+                state.selected = area.firstElementChild;
+                duplicateSelected();
+                await pause(50);
+                await blurOver(area.children[1]);
+                showOriginal(false);
+                await pause(80);
+                equal(layer.covers.children.length, 0, 'extra covers: ');
+            } finally {
+                showSketch();
+                await undoTo(steps);
+                state.selected = null;
+                area.remove();
+            }
+        });
+
+        test('comparing with a piece of an added copy selected keeps the neighbour and the selection', async () => {
+            const { state } = await import('/src/state.js');
+            const { duplicateSelected } = await import('/src/page/insert.js');
+            const { overrideFor, writeOverrides } = await import('/src/page/overrides.js');
+            const { showOriginal, showSketch } = await import('/src/page/compare.js');
+            const { activate } = await import('/src/core/lifecycle.js');
+            const steps = state.undo.length;
+            const area = stage('<div class="c"><button>Buy now</button></div><div class="c"><button>Buy now</button></div>');
+            const [one, two] = area.querySelectorAll('.c');
+
+            try {
+                activate();
+                state.selected = one;
+                duplicateSelected();
+                await pause(50);
+
+                const copy = [...area.children].find((node) => node !== one && node !== two).querySelector('button');
+
+                state.selected = copy;
+                overrideFor(copy).styles.color = 'rgb(1, 2, 3)';
+                writeOverrides();
+                await pause(50);
+                showOriginal(false);
+                await pause(150);
+                showSketch();
+                await pause(150);
+                equal(getComputedStyle(two.querySelector('button')).color === 'rgb(1, 2, 3)', false, 'the neighbour took the colour: ');
+                equal(state.selected === copy, true, 'still selected: ');
+            } finally {
+                showSketch();
+                await undoTo(steps);
+                state.selected = null;
+                area.remove();
+            }
+        });
+
+        test('the original shows at once, not halfway through a transition', async () => {
+            const { state } = await import('/src/state.js');
+            const { overrideFor, writeOverrides } = await import('/src/page/overrides.js');
+            const { showOriginal, showSketch } = await import('/src/page/compare.js');
+            const area = stage('<button class="slow" style="transition:all 3s;background:rgb(0, 0, 255);color:#fff">Buy</button>');
+            const button = area.querySelector('.slow');
+            const color = () => getComputedStyle(button).backgroundColor;
+
+            try {
+                const override = overrideFor(button);
+
+                button.style.transition = 'none';
+                override.styles['background-color'] = 'rgb(255, 0, 0)';
+                writeOverrides();
+                color();
+                button.style.transition = 'all 3s';
+                await pause(30);
+                equal(color(), 'rgb(255, 0, 0)', 'sketch: ');
+                showOriginal(false);
+                await pause(60);
+                equal(color(), 'rgb(0, 0, 255)', 'original: ');
+                showSketch();
+                await pause(120);
+                equal(color(), 'rgb(255, 0, 0)', 'sketch again: ');
+                equal(getComputedStyle(button).transitionDuration, '3s', 'the page has its transitions back: ');
+                override.styles = {};
+                writeOverrides();
+            } finally {
+                showSketch();
+                area.remove();
+            }
+        });
+
+        // An added copy has the same path as the page element after it; with the copy out, that one must not be taken for it.
+        test('comparing leaves the neighbour of an edited duplicate alone', async () => {
+            const { state } = await import('/src/state.js');
+            const { duplicateSelected } = await import('/src/page/insert.js');
+            const { overrideFor, putText, writeOverrides } = await import('/src/page/overrides.js');
+            const { record } = await import('/src/core/history.js');
+            const { showOriginal, showSketch } = await import('/src/page/compare.js');
+            const steps = state.undo.length;
+            const area = stage('<div class="c"><button>Buy now</button></div><div class="c"><button>Buy now</button></div><div class="c"><button>Buy now</button></div>');
+            const [one, two, three] = area.querySelectorAll('.c');
+
+            try {
+                state.selected = one;
+                duplicateSelected();
+                await pause(50);
+
+                const copy = [...area.children].find((node) => ![one, two, three].includes(node)).querySelector('button');
+                const override = overrideFor(copy);
+
+                override.originalText = 'Buy now';
+                override.text = 'Contact us';
+                override.styles.color = 'rgb(1, 2, 3)';
+                putText(copy, 'Contact us');
+                writeOverrides();
+                record();
+
+                for (let round = 0; round < 2; round++) {
+                    showOriginal(false);
+                    await pause(60);
+                    equal([one, two, three].map((card) => card.textContent).join(), 'Buy now,Buy now,Buy now', 'original: ');
+                    showSketch();
+                    await pause(100);
+                }
+
+                equal([one, two, three].map((card) => card.textContent).join(), 'Buy now,Buy now,Buy now', 'the page after: ');
+                equal(getComputedStyle(two.querySelector('button')).color === 'rgb(1, 2, 3)', false, 'and its look: ');
+                equal(copy.isConnected && copy.textContent, 'Contact us', 'the copy keeps its text: ');
+            } finally {
+                showSketch();
+                await undoTo(steps);
+                state.selected = null;
+                area.remove();
+            }
+        });
+
+        // Keys, clicks, a lost focus or a second click while the pictures are taken.
+        for (const [what, disturb] of Object.entries({
+            'the O key': () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'o', bubbles: true })),
+            'a lost focus': () => window.dispatchEvent(new Event('blur')),
+            'the Before / after button': async () => (await import('/src/page/compare.js')).toggleCompare(),
+            'a second click': async () => void (await import('/src/share/before-after.js')).copyBeforeAfter(),
+        })) {
+            test(`before/after picture is right when disturbed by ${what}`, async () => {
+                const { copyBeforeAfter } = await import('/src/share/before-after.js');
+                const { state } = await import('/src/state.js');
+                const { nudge } = await import('/src/page/move.js');
+                const steps = state.undo.length;
+                const area = stage('<div class="box" style="width:80px;height:30px">Box</div>');
+                const box = area.querySelector('.box');
+                const moved = () => (parseFloat(getComputedStyle(box).translate) || 0) === 30;
+
+                nudge(box, 30, 0);
+
+                const kit = fakeScreen((context) => {
+                    context.fillStyle = moved() ? '#00ff00' : '#ff0000';
+                    context.fillRect(0, 0, 400, 300);
+                    // Something moving on the page, so the two pictures never are the same.
+                    context.fillStyle = `rgb(${kit.shots}, 0, 0)`;
+                    context.fillRect(0, 0, 5, 5);
+                });
+
+                try {
+                    let finished = false;
+                    let times = 0;
+                    const running = copyBeforeAfter().finally(() => (finished = true));
+
+                    // All the way through, but not after it: then a key does its normal work again.
+                    while (!finished) {
+                        await disturb();
+                        times++;
+                        await pause(40);
+                    }
+
+                    await running;
+                    equal(times > 8, true, `disturbed often (${times}): `);
+                    equal((await kit.halves()).join(' '), '255,0,0 0,255,0', 'original left, sketch right: ');
+                    await pause(300);
+                    equal(state.comparing, false, 'the sketch shows at the end: ');
+                    equal(moved(), true, 'with its change: ');
+                } finally {
+                    window.dispatchEvent(new KeyboardEvent('keyup', { key: 'o', bubbles: true }));
+                    (await import('/src/page/compare.js')).showSketch();
+                    await pause(1500);
+                    kit.done();
+                    await undoTo(steps);
+                    area.remove();
+                }
+            });
+        }
+
+        for (const [what, stop] of Object.entries({
+            'Escape': () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+            'closing the tool': async () => (await import('/src/core/lifecycle.js')).deactivate(),
+        })) {
+            test(`${what} stops the picture and brings the sketch back at once`, async () => {
+                const { copyBeforeAfter } = await import('/src/share/before-after.js');
+                const { isTakingPictures } = await import('/src/page/compare.js');
+                const { activate } = await import('/src/core/lifecycle.js');
+                const { state } = await import('/src/state.js');
+                const { nudge } = await import('/src/page/move.js');
+                const steps = state.undo.length;
+                const area = stage('<div class="box" style="width:80px;height:30px">Box</div>');
+                const kit = fakeScreen((context, shot) => context.fillRect(0, 0, shot, shot));
+
+                activate();
+                nudge(area.querySelector('.box'), 30, 0);
+
+                try {
+                    const running = copyBeforeAfter();
+
+                    while (!state.comparing) {
+                        await pause(10);
+                    }
+
+                    await stop();
+                    equal(state.comparing, false, 'the sketch is back: ');
+                    await running;
+                    equal([kit.copied, kit.saved.length, isTakingPictures()].join(), ',0,false', 'no picture, not stuck: ');
+                    activate();
+                    await copyBeforeAfter();
+                    equal(Boolean(kit.copied), true, 'the next one works: ');
+                } finally {
+                    activate();
+                    kit.done();
+                    await undoTo(steps);
+                    area.remove();
+                }
+            });
+        }
+
+        test('before/after picture works beside a strip that scrolls by itself', async () => {
+            const { copyBeforeAfter } = await import('/src/share/before-after.js');
+            const { state } = await import('/src/state.js');
+            const { nudge } = await import('/src/page/move.js');
+            const { ui } = await import('/src/ui/toolbar.js');
+            const steps = state.undo.length;
+            const area = stage('<div class="box" style="width:80px;height:30px">Box</div><div class="strip" style="overflow:hidden;width:200px"><div style="width:9000px;height:20px">Logos</div></div>');
+            const strip = area.querySelector('.strip');
+            const roll = setInterval(() => (strip.scrollLeft += 2), 10);
+            const kit = fakeScreen((context, shot) => context.fillRect(0, 0, shot, shot));
+
+            nudge(area.querySelector('.box'), 30, 0);
+            await pause(50);
+
+            try {
+                await copyBeforeAfter();
+                equal(Boolean(kit.copied), true, `copied (${ui.querySelector('.toast').textContent}): `);
+            } finally {
+                clearInterval(roll);
+                kit.done();
+                await undoTo(steps);
+                area.remove();
+            }
+        });
+
+        test('before/after picture: both halves show the same part of the page', async () => {
+            const { copyBeforeAfter } = await import('/src/share/before-after.js');
+            const { state } = await import('/src/state.js');
+            const { nudge } = await import('/src/page/move.js');
+            const steps = state.undo.length;
+            const area = stage('<div class="box" style="width:80px;height:30px">Box</div><div class="list" style="height:100px;overflow:auto"><div style="height:900px">Long</div></div>');
+            const list = area.querySelector('.list');
+            const tall = Object.assign(document.createElement('div'), { style: 'height:3000px' });
+            const at = [];
+
+            document.body.append(tall);
+            scrollTo(0, 500);
+            list.scrollTop = 200;
+            nudge(area.querySelector('.box'), 30, 0);
+
+            const kit = fakeScreen((context) => {
+                at.push(`${scrollY}/${list.scrollTop}`);
+                context.fillStyle = `rgb(${kit.shots * 20}, 0, 0)`;
+                context.fillRect(0, 0, 400, 300);
+            });
+
+            try {
+                const running = copyBeforeAfter();
+
+                await pause(300);
+                scrollTo(0, 800);
+                list.scrollTop = 350;
+                await running;
+                equal([...new Set(at)].join(), '500/200', 'window/list scroll of each shot: ');
+                await pause(100);
+                equal(`${scrollY}/${list.scrollTop}`, '500/200', 'and after: ');
+            } finally {
+                kit.done();
+                await undoTo(steps);
+                tall.remove();
+                area.remove();
+                scrollTo(0, 0);
+            }
+        });
+
+        test('before/after picture: says so when no change is on screen, also on a moving page', async () => {
+            const { copyBeforeAfter } = await import('/src/share/before-after.js');
+            const { state } = await import('/src/state.js');
+            const { nudge } = await import('/src/page/move.js');
+            const { ui } = await import('/src/ui/toolbar.js');
+            const steps = state.undo.length;
+            const far = document.createElement('div');
+
+            far.innerHTML = '<div style="height:3000px"></div><p class="far">Far away</p>';
+            document.body.append(far);
+            scrollTo(0, 0);
+            nudge(far.querySelector('.far'), 30, 0);
+
+            const kit = fakeScreen((context) => {
+                context.fillStyle = `rgb(${kit.shots * 20}, 0, 0)`;
+                context.fillRect(0, 0, 400, 300);
+            });
+
+            try {
+                await copyBeforeAfter();
+                equal(kit.copied, null, 'no picture: ');
+                equal(/scroll to/.test(ui.querySelector('.toast').textContent), true, `message (${ui.querySelector('.toast').textContent}): `);
+            } finally {
+                kit.done();
+                await undoTo(steps);
+                far.remove();
+            }
+        });
+
+        test('a browser that never answers a screenshot does not leave the tool stuck', async () => {
+            const { copyBeforeAfter } = await import('/src/share/before-after.js');
+            const { patience } = await import('/src/export/png.js');
+            const { isTakingPictures } = await import('/src/page/compare.js');
+            const { state } = await import('/src/state.js');
+            const { nudge } = await import('/src/page/move.js');
+            const { ui, uiHost } = await import('/src/ui/toolbar.js');
+            const steps = state.undo.length;
+            const area = stage('<div class="box" style="width:80px;height:30px">Box</div>');
+            const kit = fakeScreen((context, shot) => (shot === 2 ? new Promise(() => {}) : context.fillRect(0, 0, shot, shot)));
+
+            nudge(area.querySelector('.box'), 30, 0);
+            patience.screenshot = 300;
+
+            try {
+                // The second screenshot, while the original shows, never comes.
+                await Promise.race([copyBeforeAfter(), pause(4000)]);
+                equal(/did not answer/.test(ui.querySelector('.toast').textContent), true, `says so (${ui.querySelector('.toast').textContent}): `);
+                equal([isTakingPictures(), state.comparing, uiHost.style.visibility].join(), 'false,false,', 'all back: ');
+                await copyBeforeAfter();
+                equal(Boolean(kit.copied), true, 'and the next picture works: ');
+            } finally {
+                patience.screenshot = 10000;
+                kit.done();
+                await undoTo(steps);
+                area.remove();
+            }
+        });
+
+        // http:// sites have no clipboard for pictures, and some sites forbid it.
+        for (const [what, block] of Object.entries({
+            'has no clipboard': () => Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }),
+            'forbids copying': () => Object.defineProperty(navigator.clipboard, 'write', { configurable: true, value: async () => { throw new DOMException('blocked', 'NotAllowedError'); } }),
+        })) {
+            test(`pictures are saved as a file when the page ${what}`, async () => {
+                const { copyBeforeAfter } = await import('/src/share/before-after.js');
+                const { exportPng } = await import('/src/export/png.js');
+                const { state } = await import('/src/state.js');
+                const { nudge } = await import('/src/page/move.js');
+                const steps = state.undo.length;
+                const area = stage('<div class="box" style="width:80px;height:30px">Box</div>');
+                const kit = fakeScreen((context) => {
+                    context.fillStyle = `rgb(${kit.shots * 20}, 0, 0)`;
+                    context.fillRect(0, 0, 400, 300);
+                });
+
+                nudge(area.querySelector('.box'), 30, 0);
+                block();
+
+                try {
+                    await copyBeforeAfter();
+                    equal(kit.saved.length, 1, 'before/after saved: ');
+                    equal(/before-after.*\.png$/.test(kit.saved[0]), true, `its name (${kit.saved[0]}): `);
+                    await exportPng('copy');
+                    equal(kit.saved.length, 2, 'visible area saved: ');
+                } finally {
+                    delete navigator.clipboard;
+                    kit.done();
+                    await undoTo(steps);
+                    area.remove();
+                }
+            });
+        }
+
+        test('before/after picture is in the Share & export menu', async () => {
+            const { ui } = await import('/src/ui/toolbar.js');
+
+            equal(Boolean(ui.querySelector('.export-menu .copy-before-after[data-capture]')), true);
+        });
+
+        test('welcome card: AI agent first, with a link to the demo page', async () => {
+            const { showWelcome } = await import('/src/ui/help.js');
+            const { ui } = await import('/src/ui/toolbar.js');
+
+            showWelcome();
+
+            const card = ui.querySelector('.welcome');
+            const demo = card.querySelector('a.demo');
+
+            equal(/AI agent/.test(card.querySelector('h2').textContent), true, 'the title names the AI agent: ');
+            equal(demo?.href, 'https://heera.github.io/page-sketch/demo/', 'demo link: ');
+            equal(demo.target, '_blank', 'in a new tab: ');
+            equal(/noopener/.test(demo.rel), true, 'noopener: ');
+            card.querySelector('.ok').click();
+            equal(ui.querySelector('.welcome'), null, 'closes: ');
+        });
+
+        test('the whole toolbar fits in a narrow window, in one row in a wide one', async () => {
+            const measure = async (width) => {
+                const frame = document.createElement('iframe');
+
+                frame.style.cssText = `position:fixed;left:0;top:0;width:${width}px;height:650px;opacity:.01;pointer-events:none`;
+                frame.src = '/test/long.html';
+                document.body.append(frame);
+                await new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+
+                const script = frame.contentDocument.createElement('script');
+
+                script.type = 'module';
+                script.textContent = `const { start } = await import('/src/main.js'); start(); const { ui, toggleMenu } = await import('/src/ui/toolbar.js');
+                    toggleMenu('.export-menu'); window.toolbar = ui;`;
+                frame.contentDocument.body.append(script);
+
+                while (!frame.contentWindow.toolbar) {
+                    await pause(50);
+                }
+
+                await pause(100);
+
+                const ui = frame.contentWindow.toolbar;
+                const inside = [...ui.querySelectorAll('.tools button:not([hidden]), .tools .grip, .menu.open')].every((node) => {
+                    const rect = node.getBoundingClientRect();
+
+                    return rect.left >= 0 && rect.right <= width && rect.top >= 0 && rect.bottom <= 650;
+                });
+                const rows = new Set([...ui.querySelectorAll('.tools > button:not([hidden])')].map((node) => Math.round(node.getBoundingClientRect().top))).size;
+
+                frame.remove();
+
+                return `${inside ? 'all inside' : 'cut off'}, ${rows > 1 ? 'wrapped' : 'one row'}`;
+            };
+
+            equal(await measure(500), 'all inside, wrapped', '500 px: ');
+            equal(await measure(720), 'all inside, wrapped', '720 px: ');
+            equal(await measure(1200), 'all inside, one row', '1200 px: ');
+        });
+
+        // The practice page with the real tool running in it: each task ticks itself once done.
+        test('demo page: the tasks tick as they are done', async () => {
+            const frame = document.createElement('iframe');
+            const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+            frame.style.cssText = 'position:fixed;left:0;top:0;width:1200px;height:800px;opacity:.01;pointer-events:none';
+            frame.src = '/demo/index.html';
+            document.body.append(frame);
+
+            try {
+                await new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+
+                const page = frame.contentDocument;
+                const done = () => [...page.querySelectorAll('[data-step].done')].map((step) => step.dataset.step).join();
+                const run = (code) => new Promise((resolve, reject) => {
+                    frame.contentWindow.ranCode = resolve;
+                    frame.contentWindow.failedCode = reject;
+
+                    const script = page.createElement('script');
+
+                    script.type = 'module';
+                    script.textContent = `try { ${code}; ranCode(); } catch (error) { failedCode(error); }`;
+                    page.body.append(script);
+                });
+
+                equal(Boolean(page.querySelector('[data-step]')), true, 'the page has tasks: ');
+                await wait(700);
+                equal(done(), '', 'nothing done at first: ');
+
+                await run(`const { start } = await import('/src/main.js'); start();`);
+                await wait(700);
+                equal(done(), 'open', 'the tool is open: ');
+
+                await run(`const { nudge } = await import('/src/page/move.js'); nudge(document.querySelector('.task'), 40, 0);`);
+                await wait(700);
+                equal(done(), 'open,move', 'a card moved: ');
+
+                await run(`const { overrideFor, writeOverrides } = await import('/src/page/overrides.js');
+                    overrideFor(document.querySelector('#start')).styles['background-color'] = 'rgb(200, 30, 30)'; writeOverrides();`);
+                await wait(700);
+                equal(done(), 'open,move,button', 'the button changed: ');
+
+                await run(`const { buildReport } = await import('/src/share/report.js'); const { toAgentTask } = await import('/src/share/agent-task.js');
+                    const data = new DataTransfer(); data.setData('text/plain', toAgentTask(buildReport()));
+                    const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data });
+                    window.taskText = event.clipboardData?.getData('text/plain') ?? ''; document.body.dispatchEvent(event);`);
+                await wait(200);
+
+                // Some browsers give a scripted paste no data; a real one always has it.
+                if (frame.contentWindow.taskText) {
+                    equal(done(), 'open,move,button,agent', 'the task was pasted: ');
+                    equal(/#start|Start planning/.test(page.querySelector('.pasted pre').textContent), true, 'and shows on the page: ');
+                }
+            } finally {
+                frame.remove();
             }
         });
 

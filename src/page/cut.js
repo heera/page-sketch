@@ -1,5 +1,5 @@
 /**
- * Cut out: make part of an element see-through, shaped like what you drag.
+ * Cut out: make everything under a shape you drag see-through, or that part of the selected element only.
  *
  * Cuts are stored as fractions of the element's box, so they keep their place
  * when the element is resized or re-rendered. They are drawn with a CSS mask
@@ -9,7 +9,7 @@
 import { state } from '../state.js';
 import { record } from '../core/history.js';
 import { overrideFor, writeOverrides } from './overrides.js';
-import { componentOf, pickable } from './select.js';
+import { elementsUnder } from './under.js';
 import { hideToast, showToast } from '../ui/toolbar.js';
 
 /**
@@ -44,6 +44,15 @@ export function watchMaskPolicy() {
 }
 
 /**
+ * Keeps a finished drag (page coordinates) as the marked part. What it cuts is
+ * looked up now, while all of it is on screen.
+ */
+export function markCut(gesture, node) {
+    state.pendingCut = { gesture, node, targets: targetsOf(gesture) };
+    showToast(selectedUnder(gesture) ? 'Press Delete to cut this part of the selected element only · Esc cancels' : 'Press Delete to cut this part · Esc cancels');
+}
+
+/**
  * Cuts the marked part (Delete). Returns false when nothing is marked.
  */
 export function cutPending() {
@@ -54,7 +63,11 @@ export function cutPending() {
     }
 
     clearPendingCut();
-    applyCut(pending.gesture);
+
+    // Re-rendered since it was marked: look again.
+    const stillThere = pending.targets?.length && pending.targets.every((element) => element.isConnected);
+
+    applyCut(pending.gesture, stillThere ? pending.targets : targetsOf(pending.gesture));
 
     return true;
 }
@@ -73,43 +86,61 @@ export function clearPendingCut() {
 }
 
 /**
- * Applies a finished cut gesture (page coordinates) to the selected element,
- * or to the component under where the gesture started.
+ * Cuts the shape out of every target, as one step to undo. Nothing gets
+ * selected: the next cut may be anywhere, and Delete would remove a selection.
  */
-function applyCut(gesture) {
-    const element = cutTarget(gesture.startX, gesture.startY);
+function applyCut(gesture, targets) {
+    const cuts = targets.map((element) => [element, cutIn(element, gesture)]).filter(([, cut]) => cut);
 
-    if (!element) {
-        showToast('Select an element first (V), then cut');
+    if (!cuts.length) {
+        showToast('There is nothing to cut here');
         return;
     }
 
+    for (const [element, cut] of cuts) {
+        const override = overrideFor(element);
+
+        // Masks do not apply to plain inline boxes such as <a> or <span>.
+        if (getComputedStyle(element).display === 'inline') {
+            override.inlineBlock = true;
+        }
+
+        override.cuts.push(cut);
+    }
+
+    writeOverrides();
+    record();
+}
+
+/**
+ * The shape as fractions of the element's box, or null when it misses it.
+ */
+function cutIn(element, gesture) {
     const rect = element.getBoundingClientRect();
 
     if (rect.width < 1 || rect.height < 1) {
-        showToast('That element has no size to cut');
-        return;
+        return null;
     }
 
-    const box = { left: rect.left + scrollX, top: rect.top + scrollY, width: rect.width, height: rect.height };
-    const cut = toFractions(gesture, box);
+    const cut = toFractions(gesture, { left: rect.left + scrollX, top: rect.top + scrollY, width: rect.width, height: rect.height });
 
-    if (!touchesBox(cut)) {
-        showToast('The cut misses the selected element');
-        return;
-    }
+    return touchesBox(cut) ? cut : null;
+}
 
-    const override = overrideFor(element);
+/**
+ * The selected element when the shape is on it, else everything under the shape.
+ */
+function targetsOf(gesture) {
+    const only = selectedUnder(gesture);
 
-    // Masks do not apply to plain inline boxes such as <a> or <span>.
-    if (getComputedStyle(element).display === 'inline') {
-        override.inlineBlock = true;
-    }
+    return only ? [only] : elementsUnder(gesture);
+}
 
-    override.cuts.push(cut);
-    state.selected = element;
-    writeOverrides();
-    record();
+/**
+ * The element the user selected before cutting, when the shape is on it.
+ */
+function selectedUnder(gesture) {
+    return state.selected?.isConnected && cutIn(state.selected, gesture) ? state.selected : null;
 }
 
 /**
@@ -124,22 +155,7 @@ export function cutMaskDeclarations(override, element) {
     element.dataset.psMaskSize = maskSizeOf(element);
     sizeWatcher.observe(element);
 
-    return useClipPath ? clipPathDeclarations(override.cuts, width, height) : maskDeclarations(override.cuts, width, height);
-}
-
-function cutTarget(x, y) {
-    if (state.selected?.isConnected) {
-        return state.selected;
-    }
-
-    // Our drawing layer is on top while cutting; look underneath it.
-    const element = document
-        .elementsFromPoint(x - scrollX, y - scrollY)
-        .find((node) => node.localName !== 'page-sketch');
-
-    const picked = pickable(element);
-
-    return picked ? componentOf(picked) : null;
+    return useClipPath ? clipPathDeclarations(override.cuts, width, height, element) : maskDeclarations(override.cuts, width, height, element);
 }
 
 function toFractions(gesture, box) {
@@ -172,10 +188,11 @@ function touchesBox(cut) {
  * An SVG image: opaque everywhere except the cuts. Its own <mask> subtracts
  * the cuts, so overlapping cuts stay cut.
  */
-function maskDeclarations(cuts, width, height) {
+function maskDeclarations(cuts, width, height, element) {
     const pad = MASK_PADDING;
-    const fullWidth = width + pad * 2;
-    const fullHeight = height + pad * 2;
+    // Content may reach past the box (a page wrapper as high as the window): outside the image nothing shows.
+    const fullWidth = Math.max(width, element.scrollWidth) + pad * 2;
+    const fullHeight = Math.max(height, element.scrollHeight) + pad * 2;
     const shapes = cuts.map((cut) => svgShape(cut, width, height, pad)).join('');
     const image =
         `<svg xmlns="http://www.w3.org/2000/svg" width="${fullWidth}" height="${fullHeight}">`
@@ -218,9 +235,9 @@ function svgShape(cut, width, height, pad) {
 /**
  * Fallback: one path, an outer box with the cuts as holes (even-odd rule).
  */
-function clipPathDeclarations(cuts, width, height) {
+function clipPathDeclarations(cuts, width, height, element) {
     const pad = MASK_PADDING;
-    const outer = `M${-pad} ${-pad}H${width + pad}V${height + pad}H${-pad}Z`;
+    const outer = `M${-pad} ${-pad}H${Math.max(width, element.scrollWidth) + pad}V${Math.max(height, element.scrollHeight) + pad}H${-pad}Z`;
     const holes = cuts.map((cut) => pathShape(cut, width, height)).join('');
 
     return [`clip-path: path(evenodd, "${outer}${holes}") !important`];

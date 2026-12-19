@@ -4,6 +4,7 @@
 import { state } from '../state.js';
 import { record } from '../core/history.js';
 import { root, svg } from './layer.js';
+import { showToast } from '../ui/toolbar.js';
 import { onOtherScreen } from './screens.js';
 
 export const labels = new WeakMap();
@@ -45,6 +46,13 @@ export function labelAt(x, y) {
         return;
     }
 
+    editShapeText(shape);
+}
+
+/**
+ * Puts the caret in a drawing's text, giving it one when it has none.
+ */
+export function editShapeText(shape) {
     const existing = labelOfShape.get(shape);
 
     if (existing?.element.isConnected) {
@@ -119,8 +127,22 @@ export function createLabel({ shape, x, y, side, recorded = false, restored = nu
     makeLabelDraggable(item);
 
     text.addEventListener('focusout', () => {
+        // Being taken away already (Start fresh, undo).
+        if (!element.isConnected) {
+            return;
+        }
+
         if (!text.textContent.trim()) {
             element.remove();
+
+            // The box that opens after drawing is gone: say how to get it back.
+            // Not when an undo is taking the drawing away too.
+            queueMicrotask(() => {
+                if (shape?.isConnected && !restored) {
+                    showToast('No text added. To write some later, double-click the drawing');
+                }
+            });
+
             return;
         }
 

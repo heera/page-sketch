@@ -23,7 +23,8 @@ isolated world.
   - Vue 3 dev: `__vueParentComponent` (name + `__file`). Vue 3 production: the app container's
     `_vnode` tree (names, no files). Vue 2: `__vue__`.
   - React: fiber names (PascalCase, 3+ characters, so minified names are skipped); the file from
-    `_debugSource` (React 18 and older) or the first app frame of `_debugStack` (React 19).
+    `_debugSource` (React 18 and older) or the first app frame of `_debugStack` (React 19;
+    the file without a line, since that line counts in the dev server's converted code).
   - Svelte dev: `__svelte_meta.loc`. Angular dev: `ng.getOwningComponent` (name only).
 - Paths are cleaned before they go anywhere (`cleanPath`): origin, query, `webpack-internal://`
   and home folders (`/Users/<name>`, `/home/<name>`) are dropped; from `src/` on when present,

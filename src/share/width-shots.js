@@ -5,9 +5,11 @@
  * of the tab is cut down to the frame, with numbered markers on the changes.
  */
 import { ID_ATTRIBUTE, KEY_ATTRIBUTE } from '../config.js';
+import { blurFrame } from '../draw/blur-cover.js';
 import { layerHost, svg } from '../draw/layer.js';
+import { screenshot } from '../export/png.js';
 import { restoreScreenSizes, screenSizesSnapshot, showWidthForPicture } from '../ui/screen-sizes.js';
-import { uiHost } from '../ui/toolbar.js';
+import { showToast, uiHost } from '../ui/toolbar.js';
 import { nextFrames, wait } from '../util/dom.js';
 
 /**
@@ -53,9 +55,18 @@ export async function widthShots(report, { capture = captureTab, url = location.
                 await wait(BETWEEN_CAPTURES);
             }
 
-            const screenshot = await capture();
+            // Last thing before the picture: the page in the frame may have built more meanwhile.
+            if (!blurFrame(frame.contentDocument)) {
+                showToast(`Picture at ${width}px left out: something you blurred could not be found there to blur it`);
+                await wait(1500);
+                continue;
+            }
 
-            shots.push({ width, ...(await cropToFrame(screenshot, frame, targets)) });
+            await nextFrames(2);
+
+            const picture = await capture();
+
+            shots.push({ width, ...(await cropToFrame(picture, frame, targets)) });
         }
     } finally {
         restoreScreenSizes(saved);
@@ -131,8 +142,8 @@ function scrollToFirst(win, targets) {
 /**
  * The frame's part of the tab screenshot, and the markers as percentages of it.
  */
-async function cropToFrame(screenshot, frame, targets) {
-    const image = await loadImage(screenshot);
+async function cropToFrame(picture, frame, targets) {
+    const image = await loadImage(picture);
     const pixels = image.naturalWidth / innerWidth;
     const box = frame.getBoundingClientRect();
     const crop = {
@@ -189,13 +200,7 @@ async function captureTab() {
     try {
         await nextFrames(2);
 
-        const response = await chrome.runtime.sendMessage({ type: 'page-sketch:capture' });
-
-        if (!response?.dataUrl) {
-            throw new Error(response?.error ?? 'no screenshot returned');
-        }
-
-        return response.dataUrl;
+        return await screenshot();
     } finally {
         uiHost.removeAttribute('data-capturing-frame');
         layerHost.style.removeProperty('visibility');

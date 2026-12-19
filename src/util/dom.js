@@ -19,6 +19,20 @@ export function makeHost(position, zIndex) {
     return host;
 }
 
+/**
+ * Ends typing in our own notes, texts and fields, and takes the keyboard back from an embedded frame. A press on the page has to
+ * ask for it: the page never gets the press, so the browser moves no focus and
+ * the next key (V, Delete) would still go into the text.
+ */
+export function leaveOurFields() {
+    document.querySelectorAll('page-sketch').forEach((host) => host.shadowRoot?.activeElement?.blur());
+
+    // A video or map clicked before: while it has the keyboard, no key reaches us.
+    if (document.activeElement?.localName === 'iframe') {
+        document.activeElement.blur();
+    }
+}
+
 export function isOurs(event) {
     const path = event.composedPath();
 

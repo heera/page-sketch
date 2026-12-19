@@ -6,6 +6,7 @@
  * Only as the extension (chrome.storage); the console copy used for
  * development does not save.
  */
+import { leaveOurFields } from '../util/dom.js';
 import { sendSketchToPreview } from '../ui/screen-sizes.js';
 import { stopStress } from '../page/stress.js';
 import { state } from '../state.js';
@@ -86,7 +87,10 @@ export function acceptFrameSketch(sketch) {
 }
 
 async function save() {
-    rememberTargets();
+    // While the original page shows, drawings would be tied to the wrong spots: they keep the last ones.
+    if (!state.comparing) {
+        rememberTargets();
+    }
 
     const sketch = collect();
 
@@ -347,6 +351,9 @@ function tagScreen(node, { screen, target }) {
  * Takes every change and drawing off the page (texts go back to the original).
  */
 function wipe() {
+    // Removing a text that has the keyboard would run its own ending in the middle of this.
+    leaveOurFields();
+
     for (const override of overrides.values()) {
         if (override.text !== null) {
             putText(findTarget(override), override.originalText);

@@ -21,7 +21,7 @@ export function paintOutlines() {
     }
 
     // An added element taken out by a re-render comes back on the next check: keep it selected.
-    if (state.selected && !state.selected.isConnected && !isPending(state.selected)) {
+    if (state.selected && !state.comparing && !state.selected.isConnected && !isPending(state.selected)) {
         const id = state.selected.getAttribute(ID_ATTRIBUTE);
 
         state.selected = id && overrides.has(id) ? findTarget(overrides.get(id)) : null;

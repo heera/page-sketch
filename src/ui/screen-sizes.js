@@ -9,6 +9,8 @@
  * sketch from here by postMessage, so nothing is applied twice and the saved
  * sketch is never touched from the frame.
  */
+import { blurFrame } from '../draw/blur-cover.js';
+import { blurs } from '../draw/layer.js';
 import { state } from '../state.js';
 import { showSketch, sketchSnapshot } from '../core/persist.js';
 import { record, redo, undo } from '../core/history.js';
@@ -185,6 +187,30 @@ function send() {
         },
         location.origin,
     );
+    // Once the frame has drawn it: what is blurred on the page is private there too.
+    clearTimeout(blurTimer);
+    blurTimer = setTimeout(blurFrameNow, 150);
+}
+
+let blurTimer = 0;
+
+/**
+ * Again every second while something is blurred: the page in the frame loads and rebuilds its parts.
+ */
+function blurFrameNow() {
+    if (!screenSizesOpen()) {
+        return;
+    }
+
+    try {
+        blurFrame(frame.contentDocument);
+    } catch {
+        // The frame left for another site, or is loading.
+    }
+
+    if (blurs.children.length) {
+        blurTimer = setTimeout(blurFrameNow, 1000);
+    }
 }
 
 /**

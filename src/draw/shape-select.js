@@ -1,15 +1,21 @@
 /**
  * Selecting a finished drawing in Select mode: click its line to select it,
- * drag to move it (its text comes along), drag a handle to reshape it,
+ * drag it or anywhere inside its frame to move it (its text comes along), drag a handle to reshape it,
  * arrow keys nudge, Delete removes, and the colour and line width buttons
  * change it.
  */
+import { MODES } from '../config.js';
 import { state } from '../state.js';
+import { componentOf, elementAt } from '../page/select.js';
 import { record } from '../core/history.js';
-import { labelOfShape, placeLabel, shapeAt } from './labels.js';
+import { editShapeText, labelOfShape, placeLabel, shapeAt } from './labels.js';
 import { svg } from './layer.js';
 import { arrowHead, removeShape } from './shapes.js';
-import { setAttributes, svgElement } from '../util/dom.js';
+import { hint } from '../ui/toolbar.js';
+import { leaveOurFields, setAttributes, svgElement } from '../util/dom.js';
+
+const DRAWING_HINT = 'Double-click or Enter to write its text · drag inside the frame to move, a handle to reshape · colour and line width change it · Delete removes it';
+const BLUR_HINT = 'Drag to move · a corner to resize · Delete removes it';
 
 let outline = null;
 let handles = [];
@@ -34,6 +40,22 @@ export function pressShape(event) {
 }
 
 /**
+ * Select-mode double-click: writes or edits the text of the drawing under the
+ * pointer. Returns false when there is no drawing there.
+ */
+export function writeOnShape(event) {
+    const shape = shapeAt(event.pageX, event.pageY, { strokeOnly: true });
+
+    if (!shape || shape.classList.contains('blur')) {
+        return Boolean(shape);
+    }
+
+    editShapeText(shape);
+
+    return true;
+}
+
+/**
  * Blur tool: a press inside an existing blur moves it instead of drawing a new one.
  */
 export function grabBlur(event) {
@@ -50,6 +72,7 @@ export function grabBlur(event) {
 
 export function selectShape(shape) {
     state.selectedShape = shape;
+    hint.textContent = shape.classList.contains('blur') ? BLUR_HINT : DRAWING_HINT;
     paintShapeSelection();
 }
 
@@ -69,6 +92,10 @@ export function paintShapeSelection() {
     }
 
     if (!state.selectedShape) {
+        if (hint.textContent === DRAWING_HINT || hint.textContent === BLUR_HINT) {
+            hint.textContent = MODES.find((item) => item.id === state.mode).hint;
+        }
+
         outline?.remove();
         handles.forEach((handle) => handle.remove());
         outline = null;
@@ -84,15 +111,60 @@ export function paintShapeSelection() {
             'stroke-width': 1,
             'stroke-dasharray': '4 3',
         });
+        outline.addEventListener('pointerdown', pressFrame);
+        outline.addEventListener('dblclick', writeOnShape);
     }
-
-    svg.appendChild(outline);
 
     const box = state.selectedShape.getBBox();
     const pad = 6;
 
     setAttributes(outline, { x: box.x - pad, y: box.y - pad, width: box.width + pad * 2, height: box.height + pad * 2 });
     placeHandles(state.selectedShape);
+
+    // On top of every drawing. Only when they are not: putting them back each time would break double-clicks.
+    const ours = [outline, ...handles];
+    const last = [...svg.children].slice(-ours.length);
+
+    if (ours.some((element, index) => element !== last[index])) {
+        svg.append(...ours);
+    }
+}
+
+/**
+ * A press inside the frame of the selected drawing: a drag moves the drawing,
+ * a plain click beside its line picks what is under the pointer, as if the
+ * frame were not there.
+ */
+function pressFrame(event) {
+    if (event.button !== 0) {
+        return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+    leaveOurFields();
+
+    const under = shapeAt(event.pageX, event.pageY, { strokeOnly: true });
+
+    if (under && under !== state.selectedShape) {
+        selectShape(under);
+    }
+
+    const shape = state.selectedShape;
+
+    dragShape(event, (dx, dy) => moveShape(shape, dx, dy), null, () => {
+        if (!under) {
+            clearShapeSelection();
+            state.selected = componentUnder(event);
+        }
+    });
+}
+
+function componentUnder({ clientX, clientY }) {
+    const target = document.elementsFromPoint(clientX, clientY).find((node) => node.localName !== 'page-sketch');
+    const element = target && elementAt({ target, clientX, clientY });
+
+    return element ? componentOf(element) : null;
 }
 
 /**
@@ -118,7 +190,6 @@ function placeHandles(shape) {
     }
 
     points.forEach(([x, y], index) => {
-        svg.appendChild(handles[index]);
         setAttributes(handles[index], { x: x - 5, y: y - 5 });
     });
 }
@@ -150,9 +221,10 @@ function handlePoints(shape) {
 
 /**
  * Drags with the pointer. `onDelta` gets the step since the last move;
- * `onPoint` gets the pointer's page position. One undo step when something moved.
+ * `onPoint` gets the pointer's page position. One undo step when something moved,
+ * else `onClick`.
  */
-function dragShape(event, onDelta, onPoint = null) {
+function dragShape(event, onDelta, onPoint = null, onClick = null) {
     let last = { x: event.pageX, y: event.pageY };
     let moved = false;
 
@@ -178,9 +250,7 @@ function dragShape(event, onDelta, onPoint = null) {
         window.removeEventListener('pointermove', move, true);
         window.removeEventListener('pointerup', stop, true);
 
-        if (moved) {
-            record();
-        }
+        moved ? record() : onClick?.();
     };
 
     window.addEventListener('pointermove', move, true);
@@ -308,6 +378,11 @@ export function shapeKey(event) {
         removeShape(shape);
         clearShapeSelection();
         record();
+        return true;
+    }
+
+    if (event.key === 'Enter' && !shape.classList.contains('blur')) {
+        editShapeText(shape);
         return true;
     }
 

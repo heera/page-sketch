@@ -14,10 +14,10 @@ import { resizeBy } from '../page/resize.js';
 import { pickable, stepInto } from '../page/select.js';
 import { textBeingEdited } from '../page/text-edit.js';
 import { toggleStylesPanel } from '../ui/styles-panel.js';
-import { closeMenus, setCutShape, ui } from '../ui/toolbar.js';
-import { isOurs } from '../util/dom.js';
+import { closeMenus, openToolPop, setCutShape, ui } from '../ui/toolbar.js';
+import { isOurs, leaveOurFields } from '../util/dom.js';
 import { shapeKey } from '../draw/shape-select.js';
-import { showOriginal, showSketch } from '../page/compare.js';
+import { isTakingPictures, showOriginal, showSketch, stopPictures } from '../page/compare.js';
 import { clearMeasure, updateMeasure } from '../page/measure.js';
 
 /**
@@ -25,6 +25,12 @@ import { clearMeasure, updateMeasure } from '../page/measure.js';
  * selection is still where U left it.
  */
 const upSteps = [];
+
+/**
+ * Keys pressed as shortcuts and not let go yet: held down while a text box
+ * opens (V, then double-click a drawing), their repeats must not type into it.
+ */
+const held = new Set();
 
 export function onKeyDown(event) {
     if (!state.active || state.minimized) {
@@ -37,7 +43,9 @@ export function onKeyDown(event) {
     }
 
     const target = event.composedPath()[0];
-    const typing = target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? '');
+    // A field of the page can keep the keyboard from before the tool was on (a search box): only Interact types in it.
+    const typing = (target?.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target?.tagName ?? ''))
+        && (state.mode === 'browse' || isOurs(event) || textBeingEdited()?.contains(target));
 
     // Keep site shortcuts (e.g. "s" for search) from firing while typing in a note.
     // Stopping here also keeps the key from our own fields, so those that need
@@ -49,6 +57,26 @@ export function onKeyDown(event) {
         if (event.defaultPrevented) {
             return;
         }
+    }
+
+    if (!event.repeat) {
+        typing ? held.delete(event.code) : held.add(event.code);
+    }
+
+    if (typing && event.repeat && held.has(event.code)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+    }
+
+    // Undo is the sketch's unless there is typing in this text to take back.
+    if (typing && isUndoKey(event) && state.mode !== 'browse' && !(typed.has(target) && (target.value ?? target.textContent))) {
+        textBeingEdited()?.blur();
+        leaveOurFields();
+        handleKey(event);
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
     }
 
     if (typing) {
@@ -71,7 +99,28 @@ export function onKeyDown(event) {
     }
 }
 
+/**
+ * Texts and fields typed in since they got the keyboard.
+ */
+const typed = new WeakSet();
+
+export function onTyped(event) {
+    if (event.inputType) {
+        typed.add(event.composedPath()[0]);
+    }
+}
+
+export function onFocus(event) {
+    typed.delete(event.composedPath()[0]);
+}
+
+function isUndoKey(event) {
+    return (event.metaKey || event.ctrlKey) && !event.altKey && ['z', 'y'].includes(event.key.toLowerCase());
+}
+
 export function onKeyUp(event) {
+    held.delete(event.code);
+
     if (state.active && textBeingEdited()?.contains(event.composedPath()[0])) {
         event.stopImmediatePropagation();
     }
@@ -93,6 +142,15 @@ export function onKeyUp(event) {
 export function handleKey(event) {
     const key = event.key;
     const plain = !(event.metaKey || event.ctrlKey || event.altKey);
+
+    // Half a second of pictures: a key now would end up in one of them.
+    if (isTakingPictures()) {
+        if (key === 'Escape') {
+            stopPictures();
+        }
+
+        return plain;
+    }
 
     if (plain && (key.toLowerCase() === 'w' || (key === 'Escape' && screenSizesOpen()))) {
         toggleScreenSizes();
@@ -216,6 +274,7 @@ export function handleKey(event) {
         const index = CUT_SHAPES.findIndex((shape) => shape.id === (state.mode === 'blur' ? state.blurShape : state.cutShape));
 
         setCutShape(CUT_SHAPES[(index + 1) % CUT_SHAPES.length].id);
+        openToolPop();
         return true;
     }
 

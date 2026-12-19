@@ -14,6 +14,7 @@ import { deactivate, minimize, restoreFromMinimized, setMode } from '../core/lif
 import { root } from '../draw/layer.js';
 import { createKeepUi } from './keep-panel.js';
 import { canCapture, exportPng } from '../export/png.js';
+import { copyBeforeAfter } from '../share/before-after.js';
 import { copyNotes } from '../share/notes.js';
 import { copyAgentTask } from '../share/agent-task.js';
 import { saveShareFile } from '../share/share-file.js';
@@ -94,6 +95,7 @@ export function createToolbar() {
                 <button class="copy-agent">Copy for AI agent<small>A task for Claude Code, Cursor or Copilot: what to change, where in the code, with the page's tokens</small></button>
                 <button class="record">Record screen<small>A video of this tab (or your screen) with every edit, drawing and blur you make while it runs</small></button>
                 <hr data-capture>
+                <button class="copy-before-after" data-capture>Copy before/after picture<small>The original and your version of what is on screen, side by side</small></button>
                 <button data-export="copy" data-capture>Copy picture of visible area</button>
                 <button data-export="copy-element" data-capture>Copy picture of selected element</button>
                 <hr data-capture>
@@ -153,7 +155,11 @@ export function createToolbar() {
         // Clicking the tool in use again goes back to Select, as in most drawing apps.
         const pick = () => setMode(state.mode === mode.id && mode.id !== 'move' ? 'move' : mode.id);
 
-        modeButtons.set(mode.id, toolButton(mode.id, mode.label, pick, mode.key.toUpperCase(), mode.hint));
+        const button = toolButton(mode.id, mode.label, pick, mode.key.toUpperCase(), mode.hint);
+
+        modeButtons.set(mode.id, button);
+        button.addEventListener('pointerenter', () => state.mode === mode.id && openToolPop());
+        button.addEventListener('pointerleave', () => closeToolPopSoon(POP_LEAVE));
     }
 
     tools.append(divider());
@@ -199,7 +205,7 @@ export function createToolbar() {
     stylesButton = toolButton('styles', 'Styles', toggleStylesPanel, 'S',
         'Colours, sizes, spacing and fonts of the selected element, without DevTools');
     exportButton = toolButton('export', 'Share & export', () => toggleMenu('.export-menu'), '',
-        'A share file anyone can open, notes for an issue or chat, or a picture');
+        'A task for your AI coding agent, a share file anyone can open, notes, or a picture');
     const helpButton = toolButton('help', 'Help', () => toggleMenu('.help'), '', 'How it works and keyboard shortcuts');
     moreButton = toolButton('more', 'More', () => toggleMenu('.more-menu'), '', 'Show or hide drawings, start fresh');
 
@@ -223,6 +229,10 @@ export function createToolbar() {
     ui.querySelector('.copy-agent').addEventListener('click', () => {
         closeMenus();
         copyAgentTask();
+    });
+    ui.querySelector('.copy-before-after').addEventListener('click', () => {
+        closeMenus();
+        copyBeforeAfter();
     });
     ui.querySelector('.record').addEventListener('click', () => {
         closeMenus();
@@ -357,10 +367,17 @@ function buildCutOptions() {
         button.innerHTML = icon(shape.icon);
         button.dataset.shape = shape.id;
         describe(button, shape.label);
-        button.addEventListener('click', () => setCutShape(shape.id));
+        button.addEventListener('click', () => {
+            setCutShape(shape.id);
+            closeToolPop();
+        });
         cutOptions.append(button);
     }
 
+    const pop = ui.querySelector('.tool-pop');
+
+    pop.addEventListener('pointerenter', () => clearTimeout(popTimer));
+    pop.addEventListener('pointerleave', () => closeToolPopSoon(POP_LEAVE));
     setCutShape(state.cutShape);
 
     lineOptions = ui.querySelector('.line-options');
@@ -374,6 +391,7 @@ function buildCutOptions() {
         describe(button, `${option.label} line`);
         button.addEventListener('click', () => {
             setLineWidth(option.width);
+            closeToolPop();
 
             if (restyleSelectedShape({ width: option.width })) {
                 finishRestyle();
@@ -651,16 +669,56 @@ function makeBubbleDraggable() {
 }
 
 /**
+ * How long the choices stay, in ms: after the mouse left them (it crosses a gap
+ * on its way from the button), and when they were opened with a key.
+ */
+const POP_LEAVE = 400;
+const POP_KEY = 2000;
+
+let popOpen = false;
+let popTimer = 0;
+
+/**
+ * Shows the active tool's choices: when the tool is picked or pointed at.
+ */
+export function openToolPop() {
+    popOpen = true;
+    placeToolPop();
+    closeToolPopSoon(POP_KEY);
+}
+
+/**
+ * Hides them: a choice was made, or drawing started.
+ */
+export function closeToolPop() {
+    clearTimeout(popTimer);
+    popOpen = false;
+    placeToolPop();
+}
+
+function closeToolPopSoon(delay) {
+    clearTimeout(popTimer);
+    popTimer = setTimeout(() => {
+        const pointedAt = [ui.querySelector('.tool-pop'), modeButtons.get(state.mode)].some((element) => element?.matches(':hover'));
+
+        // Still pointed at: leaving closes them.
+        if (!pointedAt) {
+            closeToolPop();
+        }
+    }, delay);
+}
+
+/**
  * The active tool's choices (shapes, line widths) in a small popup over its
  * button, so the toolbar keeps its height. Below the bar when the bar sits at
- * the top of the screen. Hidden while no choice applies.
+ * the top of the screen. Hidden while closed or when no choice applies.
  */
 export function placeToolPop() {
     const pop = ui.querySelector('.tool-pop');
     const button = modeButtons.get(state.mode);
     const choices = [...pop.children].some((child) => !child.hidden);
 
-    pop.hidden = !choices || !button;
+    pop.hidden = !popOpen || !choices || !button;
 
     if (pop.hidden) {
         return;

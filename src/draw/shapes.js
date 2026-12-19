@@ -8,8 +8,8 @@ import { record } from '../core/history.js';
 import { createLabel, labelAnchor, labelAt, labelOfShape } from './labels.js';
 import { capture, defs, layer, sizeLayer, svg } from './layer.js';
 import { createNote } from './notes.js';
-import { clearPendingCut } from '../page/cut.js';
-import { showToast } from '../ui/toolbar.js';
+import { clearPendingCut, markCut } from '../page/cut.js';
+import { closeToolPop } from '../ui/toolbar.js';
 import { setAttributes, svgElement } from '../util/dom.js';
 
 export function startShape(event) {
@@ -76,6 +76,7 @@ export function startShape(event) {
 
     const node = shapes[state.mode]();
 
+    closeToolPop();
     svg.appendChild(node);
     state.draft = { mode: state.mode, node, x, y, color: state.color, cutShape: state.cutShape };
 }
@@ -194,8 +195,7 @@ function finishCut(draft, event) {
     }
 
     draft.node.classList.add('pending');
-    state.pendingCut = { gesture, node: draft.node };
-    showToast('Press Delete to cut this part · Esc cancels');
+    markCut(gesture, draft.node);
 }
 
 export function removeShape(shape) {

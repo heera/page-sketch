@@ -194,7 +194,8 @@
 
     /**
      * The first stack frame from the app's own code: not React, not a
-     * bundler's dependency folder. Keeps file:line, drops the column.
+     * bundler's dependency folder. The file only: the frame's line counts in the
+     * code the dev server sends (converted JSX), not in the file someone opens.
      */
     function appFrame(stack) {
         if (typeof stack !== 'string') {
@@ -202,10 +203,10 @@
         }
 
         for (const frame of stack.split('\n').slice(1)) {
-            const match = frame.match(/\(?((?:https?|file|webpack-internal):\/\/\/?[^\s)]+?):(\d+):\d+\)?\s*$/);
+            const match = frame.match(/\(?((?:https?|file|webpack-internal):\/\/\/?[^\s)]+?):\d+:\d+\)?\s*$/);
 
             if (match && !/node_modules|\/\.vite\/deps\/|react-dom|react-jsx|jsx-dev-runtime/.test(match[1])) {
-                return `${match[1]}:${match[2]}`;
+                return match[1];
             }
         }
 

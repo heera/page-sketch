@@ -4,7 +4,9 @@
  * the selected element.
  */
 import { state } from '../state.js';
+import { holdBlurs } from '../draw/blur-cover.js';
 import { layerHost, svg } from '../draw/layer.js';
+import { throwIfStopped } from '../page/compare.js';
 import { showToast, uiHost } from '../ui/toolbar.js';
 import { nextFrames, wait } from '../util/dom.js';
 
@@ -39,11 +41,9 @@ export async function exportPng(kind) {
 
     try {
         if (kind === 'copy' || kind === 'copy-element') {
-            // Handing the clipboard a promise keeps the click's permission while we capture.
             const png = kind === 'copy' ? grabViewport().then(dataUrlToBlob) : captureElement(element);
 
-            await navigator.clipboard.write([new ClipboardItem({ 'image/png': png })]);
-            showToast('Copied · paste it into chat, mail or a doc');
+            await copyPicture(png, 'Copied · paste it into chat, mail or a doc');
             return;
         }
 
@@ -52,35 +52,84 @@ export async function exportPng(kind) {
             full: captureFullPage,
             element: () => captureElement(element),
         };
-        const blob = await blobs[kind]();
-        const name = `page-sketch-${location.hostname}-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`;
-        const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
 
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
-        showToast(`Saved ${name}`);
+        showToast(`Saved ${savePicture(await blobs[kind]())}`);
     } catch (error) {
         showToast(`Could not export: ${error.message}`);
     }
 }
 
 /**
+ * Puts a picture (a promise of a PNG blob) on the clipboard. Where the page has
+ * no clipboard for pictures (http:// sites) or forbids it, saves it as a file.
+ * Fails only when the picture itself does.
+ */
+export async function copyPicture(picture, done, label = '') {
+    // Its own failure is reported below, not as an unhandled one.
+    picture.catch(() => {});
+
+    try {
+        // Focus may be in a frame (screen sizes); the clipboard wants it here.
+        window.focus();
+        // Handing the clipboard a promise keeps the click's permission while we capture.
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': picture })]);
+        showToast(done);
+    } catch {
+        showToast(`Copying was not allowed here, so the picture was saved: ${savePicture(await picture, label)}`);
+    }
+}
+
+/**
+ * Saves a PNG as a download and returns its name.
+ */
+function savePicture(blob, label = '') {
+    const name = `page-sketch-${label}${location.hostname}-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.png`;
+    const link = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: name });
+
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+
+    return name;
+}
+
+/**
+ * How long the browser gets for one screenshot; tests shorten it.
+ */
+export const patience = { screenshot: 10000 };
+
+/**
+ * A screenshot of the tab as it is, from the background worker. Gives up when
+ * the browser never answers, so the toolbar and the sketch always come back.
+ */
+export async function screenshot() {
+    const response = await Promise.race([
+        chrome.runtime.sendMessage({ type: 'page-sketch:capture' }),
+        wait(patience.screenshot).then(() => ({ error: 'the browser did not answer, try again' })),
+    ]);
+
+    if (!response?.dataUrl) {
+        throw new Error(response?.error ?? 'no screenshot returned');
+    }
+
+    return response.dataUrl;
+}
+
+/**
  * One screenshot of the viewport with the toolbar and outlines hidden.
  */
 export async function grabViewport() {
+    throwIfStopped();
     uiHost.style.setProperty('visibility', 'hidden', 'important');
     svg.classList.add('capturing');
 
     try {
         await nextFrames(2);
 
-        const response = await chrome.runtime.sendMessage({ type: 'page-sketch:capture' });
+        const picture = await screenshot();
 
-        if (!response?.dataUrl) {
-            throw new Error(response?.error ?? 'no screenshot returned');
-        }
+        throwIfStopped();
 
-        return response.dataUrl;
+        return picture;
     } finally {
         uiHost.style.removeProperty('visibility');
         svg.classList.remove('capturing');
@@ -170,6 +219,8 @@ async function captureRegion(scroller, region, { keepBarsFirst, keep = null, typ
     const hider = document.createElement('style');
     const bottom = region.top + region.height;
     const shots = [];
+    // Blurred details in a fixed header or a scrolling panel move over the page while we scroll.
+    const releaseBlurs = holdBlurs();
 
     try {
         if (!keepBarsFirst) {
@@ -206,6 +257,7 @@ async function captureRegion(scroller, region, { keepBarsFirst, keep = null, typ
             }
         }
     } finally {
+        releaseBlurs();
         hider.remove();
         document.querySelectorAll('[data-ps-fixed]').forEach((element) => element.removeAttribute('data-ps-fixed'));
         scrollTo(scroller, start.x, start.y);

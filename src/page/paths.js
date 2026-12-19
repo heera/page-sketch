@@ -38,14 +38,14 @@ export function cssPath(element) {
 
 /**
  * Finds the element a cssPath() points at, counting siblings the same way
- * cssPath() does: elements we added are skipped.
+ * cssPath() does: elements we added are skipped. `doc`: another copy of the page.
  */
-export function resolvePath(path) {
-    let node = document.documentElement;
+export function resolvePath(path, doc = document) {
+    let node = doc.documentElement;
 
     for (const step of path.split(' > ')) {
         if (step === 'body') {
-            node = document.body;
+            node = doc.body;
 
             if (!node) {
                 return null;
@@ -56,7 +56,7 @@ export function resolvePath(path) {
 
         if (step.startsWith('#')) {
             try {
-                node = document.querySelector(step);
+                node = doc.querySelector(step);
             } catch {
                 return null;
             }
@@ -84,7 +84,7 @@ export function resolvePath(path) {
         }
     }
 
-    return node === document.documentElement ? null : node;
+    return node === doc.documentElement ? null : node;
 }
 
 export function ownText(element) {
